@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.7 Object detection: lecture notes · AI Playground</title>
+<meta name="description" content="Detection outputs many candidate boxes with confidences, then cleans them up: drop the unsure ones, and merge duplicates with non-max suppression.">
+<meta property="og:title" content="4.7 Object detection: lecture notes · AI Playground">
+<meta property="og:description" content="Detection outputs many candidate boxes with confidences, then cleans them up: drop the unsure ones, and merge duplicates with non-max suppression.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 4 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 4</span>Convolutional networks and computer vision</a>
+  <ol><li><a href="image-grid.html"><span class="n">4.1</span>Image as numbers</a></li><li><a href="convolution.html"><span class="n">4.2</span>Convolution</a></li><li><a href="pooling.html"><span class="n">4.3</span>Pooling and stride</a></li><li><a href="cnn.html"><span class="n">4.4</span>CNN (LeNet-style)</a></li><li><a href="deep-cnn.html"><span class="n">4.5</span>Deep CNNs and ResNet</a></li><li><a href="transfer-learning.html"><span class="n">4.6</span>Transfer learning</a></li><li><a href="object-detection.html" aria-current="page"><span class="n">4.7</span>Object detection</a></li><li><a href="segmentation.html"><span class="n">4.8</span>Segmentation (U-Net)</a></li><li><a href="saliency.html"><span class="n">4.9</span>Saliency and Grad-CAM</a></li><li><a href="adversarial.html"><span class="n">4.10</span>Adversarial examples</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 4</a> / Lecture 4.7</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 4.7 <span class="tag t-plus">Plus</span> <span class="mins">30 min read</span></p>
+    <h1>Object detection</h1>
+    <p class="lead">Detection outputs many candidate boxes with confidences, then cleans them up: drop the unsure ones, and merge duplicates with non-max suppression.</p>
+  </header>
+  <a class="demo" href="../../module4/object-detection.html">
+    <img src="../img/m4-object-detection.jpg" alt="Screenshot of the Object detection lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 4.7</span><b>Grid-based boxes, confidence thresholds and non-max suppression, with precision and recall.</b><span class="demo-knobs">You control: threshold, NMS, IoU</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Classification gives one label per image. <b>Object detection</b> finds every object and draws a <b>bounding box</b> around each, with a class and a confidence. One-stage detectors in the YOLO family divide the image into a grid; the cell containing an object’s centre predicts boxes for it.</p><p>The raw output is messy: hundreds of candidate boxes, many overlapping on the same object. Two clean-up steps follow. <b>Confidence threshold</b>: discard boxes below it. <b>Non-max suppression</b> (NMS): sort by confidence, keep the best box, delete any box of the same class that overlaps it by more than an IoU limit, and repeat with the next best remaining box.</p><p><b>IoU</b> (intersection over union) measures overlap: the shared area divided by the combined area. It is also how detections are judged: a predicted box counts as correct if its IoU with a true box is above, say, 0.5. Raising the threshold improves precision and loses recall; an IoU limit that is too strict in NMS deletes real neighbouring objects in crowded scenes. In the lab, the candidate boxes come from a simulated detector so it runs instantly; the threshold and NMS steps are the real ones.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">IoU</span><span class="eq-f">area(A ∩ B) / area(A ∪ B)</span></div><div class="eq"><span class="eq-l">NMS</span><span class="eq-f">repeat: keep highest box; remove same-class boxes with IoU > limit</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Box A spans x 0–4, y 0–4 (area 16). Box B spans x 2–6, y 0–4 (area 16). Overlap: x 2–4, y 0–4 = 8. Union = 16 + 16 − 8 = 24. IoU = 8/24 ≈ 0.33. With an NMS limit of 0.5, both boxes survive; with 0.3, the lower-confidence one is removed.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module4/object-detection.html">Object detection lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Turn NMS off. How many boxes sit on each object? Turn it back on.</li><li>Raise the threshold to 0.9: precision goes up, but which objects disappear?</li><li>Set the IoU limit to 0.1 on the crowded scenes. Why do neighbouring objects vanish?</li><li>Switch to the sloppy detector and find the threshold that gives the best balance in the precision–recall chart.</li></ol>
+    <p class="also"><a class="btn" href="../../module4/object-detection.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m4/object-detection">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Turning NMS off and counting the same object several times.</li><li>Using a very low IoU limit on crowded scenes.</li><li>Judging a detector at one threshold only; look at the precision–recall curve.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Two identical boxes: what is their IoU?</summary><p>1.</p></details><details><summary><span class="qn">Q2</span>Raising the confidence threshold: what happens to precision and recall?</summary><p>Precision usually rises; recall falls because weaker true detections are dropped.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Bounding box</dt><dd>Rectangle around an object.</dd></div><div><dt>IoU</dt><dd>Intersection over union.</dd></div><div><dt>NMS</dt><dd>Non-max suppression, removes duplicate boxes.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="transfer-learning.html"><span>Previous</span>4.6 Transfer learning</a><a class="next" href="segmentation.html"><span>Next</span>4.8 Segmentation (U-Net)</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

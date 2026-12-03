@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.8 Segmentation (U-Net): lecture notes · AI Playground</title>
+<meta name="description" content="Give every pixel a class. Shrink the image to understand what is there, grow it back to say where, and copy fine detail across with skip links.">
+<meta property="og:title" content="4.8 Segmentation (U-Net): lecture notes · AI Playground">
+<meta property="og:description" content="Give every pixel a class. Shrink the image to understand what is there, grow it back to say where, and copy fine detail across with skip links.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 4 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 4</span>Convolutional networks and computer vision</a>
+  <ol><li><a href="image-grid.html"><span class="n">4.1</span>Image as numbers</a></li><li><a href="convolution.html"><span class="n">4.2</span>Convolution</a></li><li><a href="pooling.html"><span class="n">4.3</span>Pooling and stride</a></li><li><a href="cnn.html"><span class="n">4.4</span>CNN (LeNet-style)</a></li><li><a href="deep-cnn.html"><span class="n">4.5</span>Deep CNNs and ResNet</a></li><li><a href="transfer-learning.html"><span class="n">4.6</span>Transfer learning</a></li><li><a href="object-detection.html"><span class="n">4.7</span>Object detection</a></li><li><a href="segmentation.html" aria-current="page"><span class="n">4.8</span>Segmentation (U-Net)</a></li><li><a href="saliency.html"><span class="n">4.9</span>Saliency and Grad-CAM</a></li><li><a href="adversarial.html"><span class="n">4.10</span>Adversarial examples</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 4</a> / Lecture 4.8</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 4.8 <span class="tag t-stretch">Stretch</span> <span class="mins">30 min read</span></p>
+    <h1>Segmentation (U-Net)</h1>
+    <p class="lead">Give every pixel a class. Shrink the image to understand what is there, grow it back to say where, and copy fine detail across with skip links.</p>
+  </header>
+  <a class="demo" href="../../module4/segmentation.html">
+    <img src="../img/m4-segmentation.jpg" alt="Screenshot of the Segmentation (U-Net) lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 4.8</span><b>A tiny U-Net labels every pixel of a street scene. Remove the skip links and see edges blur.</b><span class="demo-knobs">You control: architecture, filters, epochs</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p><b>Semantic segmentation</b> labels every pixel: sky, road, car, plant. The output is an image of class labels the same size as the input. Self-driving cars, medical scans and satellite maps all rely on it.</p><p>The <b>U-Net</b> (2015) has an <b>encoder</b> that convolves and pools the image into a small, deep map that knows <i>what</i> is present, and a <b>decoder</b> that upsamples step by step back to full size so there is one prediction per pixel. On its own, the decoder only has the coarse map and has to guess <i>where</i> the edges were, so boundaries come out blurry. <b>Skip links</b> copy the detailed early feature maps straight across the U to the matching decoder level, restoring sharp edges.</p><p>The loss is cross-entropy averaged over all pixels. Quality is measured per class with IoU between predicted and true regions; the mean over classes is <b>mIoU</b>. Small or rare classes, such as a distant car, tend to score lowest.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Pixel loss</span><span class="eq-f">L = (1/HW) Σ<sub>pixels</sub> −log p(true class)</span></div><div class="eq"><span class="eq-l">Class IoU</span><span class="eq-f">|predicted ∩ true| / |predicted ∪ true|</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">True car pixels: 40. Predicted car pixels: 50, of which 30 are really car. Intersection 30, union 40 + 50 − 30 = 60, so car IoU = 0.5, even though 75% of the car was found.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module4/segmentation.html">Segmentation (U-Net) lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Train the U-Net, then the same network without skip links. Compare the car edges.</li><li>Try "pixel only": it sees one pixel at a time with no neighbours. What does it get wrong?</li><li>Scroll through test scenes. Which class has the lowest IoU, and why might small cars be hard?</li><li>Give it only 60 training scenes. Does it still learn the sky?</li></ol>
+    <p class="also"><a class="btn" href="../../module4/segmentation.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m4/segmentation">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Using pixel accuracy when one class (sky, background) covers most pixels.</li><li>Dropping skip links and wondering why edges blur.</li><li>Training on too few images for rare classes.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>What does the encoder contribute, and what do skip links contribute?</summary><p>The encoder provides context (what is there); skip links provide precise location detail.</p></details><details><summary><span class="qn">Q2</span>Why can pixel accuracy be misleading?</summary><p>A model that labels everything as the most common class can score high while missing small objects entirely.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Semantic segmentation</dt><dd>A class for every pixel.</dd></div><div><dt>Upsampling</dt><dd>Increasing spatial size.</dd></div><div><dt>mIoU</dt><dd>Mean IoU over classes.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="object-detection.html"><span>Previous</span>4.7 Object detection</a><a class="next" href="saliency.html"><span>Next</span>4.9 Saliency and Grad-CAM</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.6 t-SNE: lecture notes · AI Playground</title>
+<meta name="description" content="Draw a 2D map in which points that were neighbours in high dimensions stay neighbours, even if the global layout gets bent.">
+<meta property="og:title" content="2.6 t-SNE: lecture notes · AI Playground">
+<meta property="og:description" content="Draw a 2D map in which points that were neighbours in high dimensions stay neighbours, even if the global layout gets bent.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 2 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 2</span>Unsupervised learning</a>
+  <ol><li><a href="k-means.html"><span class="n">2.1</span>k-Means clustering</a></li><li><a href="hierarchical.html"><span class="n">2.2</span>Hierarchical clustering</a></li><li><a href="dbscan.html"><span class="n">2.3</span>DBSCAN</a></li><li><a href="gmm.html"><span class="n">2.4</span>Gaussian mixtures (EM)</a></li><li><a href="pca.html"><span class="n">2.5</span>PCA</a></li><li><a href="tsne.html" aria-current="page"><span class="n">2.6</span>t-SNE</a></li><li><a href="isolation-forest.html"><span class="n">2.7</span>Isolation Forest</a></li><li><a href="apriori.html"><span class="n">2.8</span>Association rules (Apriori)</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 2</a> / Lecture 2.6</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 2.6 <span class="tag t-plus">Plus</span> <span class="mins">25 min read</span></p>
+    <h1>t-SNE</h1>
+    <p class="lead">Draw a 2D map in which points that were neighbours in high dimensions stay neighbours, even if the global layout gets bent.</p>
+  </header>
+  <a class="demo" href="../../module2/tsne.html">
+    <img src="../img/m2-tsne.jpg" alt="Screenshot of the t-SNE lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 2.6</span><b>A 2D map that keeps neighbours together. Replay how it forms.</b><span class="demo-knobs">You control: perplexity, steps, learning rate</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>t-SNE is a visualisation method. It does not try to keep distances; it tries to keep <b>neighbourhoods</b>. For each point it turns distances to the others into probabilities: close points get high probability of being “neighbours”, far points almost none. <b>Perplexity</b> sets roughly how many neighbours each point cares about.</p><p>It then scatters points randomly on a 2D map, computes the same kind of probabilities there, and moves the map points step by step so that the two sets of probabilities match, minimising the <b>KL divergence</b>. On the map it uses a heavy-tailed Student-t distribution, which lets moderately distant points spread far apart and gives clusters clear space between them.</p><p>t-SNE maps are beautiful and easy to misread. Cluster sizes and the gaps between clusters do not mean much. Different runs give different maps. Small perplexity breaks data into crumbs; large perplexity shows broader structure. Use it to look, not to measure. UMAP is a popular newer alternative with similar caveats.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">High-dimensional neighbour probability</span><span class="eq-f">p<sub>j|i</sub> ∝ exp(−‖x<sub>i</sub> − x<sub>j</sub>‖² / 2σ<sub>i</sub>²)</span></div><div class="eq"><span class="eq-l">Map probability (Student t)</span><span class="eq-f">q<sub>ij</sub> ∝ (1 + ‖y<sub>i</sub> − y<sub>j</sub>‖²)<sup>−1</sup></span></div><div class="eq"><span class="eq-l">Cost</span><span class="eq-f">KL(P‖Q) = Σ p<sub>ij</sub> log(p<sub>ij</sub>/q<sub>ij</sub>)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Perplexity 30 means each point’s σ is tuned so that it effectively spreads its attention over about 30 neighbours. In a dense region σ is small; in a sparse region it is large. That is why t-SNE tends to make all clusters look similarly sized.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module2/tsne.html">t-SNE lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Drag the replay slider from 0% to 100% to watch the map form from a random cloud.</li><li>Compare the neighbour scores of t-SNE and PCA on the Swiss roll and on 5 groups in 10D.</li><li>Set perplexity to 2, then to 50. Small values break the data into crumbs; large values show the big picture.</li><li>Press New random sample: the map changes. The sizes of the gaps between clusters on a t-SNE map are not meaningful.</li></ol>
+    <p class="also"><a class="btn" href="../../module2/tsne.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m2/tsne">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Reading distances between clusters as meaningful.</li><li>Running once and trusting the picture.</li><li>Using t-SNE coordinates as input features for another model; the map cannot place new points.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Does t-SNE preserve global distances?</summary><p>No. It preserves local neighbourhoods; global layout and gaps are not reliable.</p></details><details><summary><span class="qn">Q2</span>What does very low perplexity produce?</summary><p>Many tiny fragments, because each point only cares about a couple of neighbours.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Perplexity</dt><dd>Effective number of neighbours per point.</dd></div><div><dt>KL divergence</dt><dd>How different two probability distributions are.</dd></div><div><dt>Manifold</dt><dd>A curved low-dimensional surface inside a higher-dimensional space.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="pca.html"><span>Previous</span>2.5 PCA</a><a class="next" href="isolation-forest.html"><span>Next</span>2.7 Isolation Forest</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.3 DBSCAN: lecture notes · AI Playground</title>
+<meta name="description" content="A cluster is a crowded region. Points with many close neighbours form the core; isolated points are labelled noise.">
+<meta property="og:title" content="2.3 DBSCAN: lecture notes · AI Playground">
+<meta property="og:description" content="A cluster is a crowded region. Points with many close neighbours form the core; isolated points are labelled noise.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 2 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 2</span>Unsupervised learning</a>
+  <ol><li><a href="k-means.html"><span class="n">2.1</span>k-Means clustering</a></li><li><a href="hierarchical.html"><span class="n">2.2</span>Hierarchical clustering</a></li><li><a href="dbscan.html" aria-current="page"><span class="n">2.3</span>DBSCAN</a></li><li><a href="gmm.html"><span class="n">2.4</span>Gaussian mixtures (EM)</a></li><li><a href="pca.html"><span class="n">2.5</span>PCA</a></li><li><a href="tsne.html"><span class="n">2.6</span>t-SNE</a></li><li><a href="isolation-forest.html"><span class="n">2.7</span>Isolation Forest</a></li><li><a href="apriori.html"><span class="n">2.8</span>Association rules (Apriori)</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 2</a> / Lecture 2.3</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 2.3 <span class="tag t-plus">Plus</span> <span class="mins">20 min read</span></p>
+    <h1>DBSCAN</h1>
+    <p class="lead">A cluster is a crowded region. Points with many close neighbours form the core; isolated points are labelled noise.</p>
+  </header>
+  <a class="demo" href="../../module2/dbscan.html">
+    <img src="../img/m2-dbscan.jpg" alt="Screenshot of the DBSCAN lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 2.3</span><b>Clusters as crowded places; lonely points become noise.</b><span class="demo-knobs">You control: ε radius, min points</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>DBSCAN defines clusters by <b>density</b>. Two settings: a radius ε and a minimum count. A point with at least that many neighbours within ε is a <b>core point</b>. Core points within ε of each other belong to the same cluster, and the cluster grows outwards through chains of core points. Points near a core point but not dense themselves are <b>border points</b>. Everything else is <b>noise</b>.</p><p>You never choose the number of clusters; it comes out of the data. DBSCAN can find curved and odd shapes that k-means cuts wrongly, and it labels outliers instead of forcing them into a cluster.</p><p>Its weakness is one global density. If one cluster is tight and another spread out, no single ε suits both. Too small an ε makes everything noise; too large merges everything into one cluster. A common heuristic: plot each point’s distance to its k-th nearest neighbour, sorted, and pick ε at the bend.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Core point</span><span class="eq-f">|{ y : d(x, y) ≤ ε }| ≥ minPts</span></div><div class="eq"><span class="eq-l">Density-reachable</span><span class="eq-f">connected to a core point through a chain of core points, each step ≤ ε</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">ε = 1, minPts = 3 (counting the point itself). On a line: 0, 0.5, 1, 1.5, 5, 9, 9.4, 9.8. Points 0–1.5 each have 3 or more points within 1, so they form cluster 1. 9, 9.4, 9.8 form cluster 2. Point 5 has no neighbours: noise.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module2/dbscan.html">DBSCAN lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>On Two moons and Circle in a ring, DBSCAN finds the curved shapes that k-Means cuts wrongly.</li><li>Hover over the plot: the circle shows ε, and the readout counts the neighbours inside it.</li><li>Make ε very small: almost everything becomes noise. Make it large: everything merges into one cluster.</li><li>Try Uneven sizes. One ε cannot fit a tight cluster and a spread-out one at the same time.</li></ol>
+    <p class="also"><a class="btn" href="../../module2/dbscan.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m2/dbscan">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Using it on data with very different densities.</li><li>Forgetting to scale features; ε is a distance.</li><li>Expecting it to work in very high dimensions, where density loses meaning.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Does DBSCAN need the number of clusters?</summary><p>No, only ε and minPts.</p></details><details><summary><span class="qn">Q2</span>What happens if ε is huge?</summary><p>Every point is a core point within reach of every other, so all points form one cluster.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Core point</dt><dd>Has enough neighbours within ε.</dd></div><div><dt>Border point</dt><dd>Near a core point but not dense itself.</dd></div><div><dt>Noise</dt><dd>Neither core nor border.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="hierarchical.html"><span>Previous</span>2.2 Hierarchical clustering</a><a class="next" href="gmm.html"><span>Next</span>2.4 Gaussian mixtures (EM)</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

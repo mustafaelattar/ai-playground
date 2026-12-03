@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.2 Distance and similarity: lecture notes · AI Playground</title>
+<meta name="description" content="“Close” is a choice. Different distance measures draw different shapes around a point and can change every prediction.">
+<meta property="og:title" content="0.2 Distance and similarity: lecture notes · AI Playground">
+<meta property="og:description" content="“Close” is a choice. Different distance measures draw different shapes around a point and can change every prediction.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 0 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 0</span>Foundations</a>
+  <ol><li><a href="vectors.html"><span class="n">0.1</span>Data as vectors</a></li><li><a href="distance.html" aria-current="page"><span class="n">0.2</span>Distance and similarity</a></li><li><a href="loss.html"><span class="n">0.3</span>Loss functions</a></li><li><a href="gradient-descent.html"><span class="n">0.4</span>Gradient descent</a></li><li><a href="cross-validation.html"><span class="n">0.5</span>Train/test and cross-validation</a></li><li><a href="bias-variance.html"><span class="n">0.6</span>Bias and variance</a></li><li><a href="metrics.html"><span class="n">0.7</span>Evaluation metrics</a></li><li><a href="feature-scaling.html"><span class="n">0.8</span>Feature scaling</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 0</a> / Lecture 0.2</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 0.2 <span class="tag t-core">Core</span> <span class="mins">20 min read</span></p>
+    <h1>Distance and similarity</h1>
+    <p class="lead">“Close” is a choice. Different distance measures draw different shapes around a point and can change every prediction.</p>
+  </header>
+  <a class="demo" href="../../module0/distance.html">
+    <img src="../img/m0-distance.jpg" alt="Screenshot of the Distance and similarity lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 0.2</span><b>Euclidean, Manhattan, Chebyshev and cosine: four ideas of &quot;close&quot;, each with its own shape.</b><span class="demo-knobs">You control: distance measure, k</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Once data are points, we need a rule for how far apart two points are. The everyday straight-line distance is called <b>Euclidean</b>. It is not the only option, and it is not always the best.</p><p><b>Manhattan</b> distance walks along the grid, like a taxi in a city of square blocks: add up the gaps in each feature. <b>Chebyshev</b> distance only counts the largest single gap, like a king on a chessboard. <b>Cosine</b> distance ignores how long the vectors are and compares only their <i>direction</i> from the origin. That makes it popular for text, where a long document and a short one about the same topic should count as similar.</p><p>A good way to see a distance is to draw every point at distance 1 from the centre. For Euclidean that is a circle, for Manhattan a diamond, for Chebyshev a square. Classifiers built on distance, such as k-nearest neighbours, inherit these shapes in their boundaries.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Euclidean</span><span class="eq-f">d(a,b) = √( Σ (a<sub>i</sub> − b<sub>i</sub>)² )</span></div><div class="eq"><span class="eq-l">Manhattan</span><span class="eq-f">d(a,b) = Σ |a<sub>i</sub> − b<sub>i</sub>|</span></div><div class="eq"><span class="eq-l">Chebyshev</span><span class="eq-f">d(a,b) = max<sub>i</sub> |a<sub>i</sub> − b<sub>i</sub>|</span></div><div class="eq"><span class="eq-l">Cosine distance</span><span class="eq-f">d(a,b) = 1 − (a·b) / (‖a‖ ‖b‖)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">a = (1, 2), b = (4, 6). Gaps: 3 and 4. Euclidean = √(9 + 16) = 5. Manhattan = 3 + 4 = 7. Chebyshev = max(3, 4) = 4. Cosine: a·b = 4 + 12 = 16, ‖a‖ = √5 ≈ 2.236, ‖b‖ = √52 ≈ 7.211, so similarity = 16 / 16.12 ≈ 0.992 and cosine distance ≈ 0.008. The two vectors point in almost the same direction even though they are 5 units apart.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module0/distance.html">Distance and similarity lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Hover over the plot: the shape drawn around the cursor shows all spots at the same distance as the nearest point. A circle for Euclidean, a diamond for Manhattan, a square for Chebyshev.</li><li>Pick Cosine on the Circle in a ring. The inner and outer points point in the same directions, so cosine cannot tell them apart.</li><li>Pick Cosine on Three blobs. The blobs sit in different directions from the centre, so it works well.</li><li>Compare the test scores for all four distances in the table below the results.</li></ol>
+    <p class="also"><a class="btn" href="../../module0/distance.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m0/distance">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Using cosine when the length of the vector matters (for example, inner and outer rings of points share directions).</li><li>Forgetting that every distance assumes the features are on comparable scales.</li><li>Believing Euclidean is “the correct” distance. It is just the most familiar.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Points (0,0) and (3,3): which distance is largest, Euclidean, Manhattan or Chebyshev?</summary><p>Manhattan = 6, Euclidean ≈ 4.24, Chebyshev = 3. Manhattan is largest; it is always at least as large as Euclidean.</p></details><details><summary><span class="qn">Q2</span>Why does cosine distance fail on the “circle in a ring” data?</summary><p>Inner and outer points lie in the same directions from the centre, so their angles match even though they belong to different classes.</p></details><details><summary><span class="qn">Q3</span>What shape is the set of points at Manhattan distance 1 from the origin?</summary><p>A diamond (a square rotated by 45°) with corners at (±1, 0) and (0, ±1).</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Metric</dt><dd>A rule for distance between two points.</dd></div><div><dt>Norm ‖a‖</dt><dd>The length of a vector, its distance from the origin.</dd></div><div><dt>Dot product a·b</dt><dd>Σ a<sub>i</sub>b<sub>i</sub>; large when two vectors point the same way.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="vectors.html"><span>Previous</span>0.1 Data as vectors</a><a class="next" href="loss.html"><span>Next</span>0.3 Loss functions</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

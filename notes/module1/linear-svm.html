@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.9 Linear SVM: lecture notes · AI Playground</title>
+<meta name="description" content="Among all lines that separate the classes, choose the one with the widest empty street around it.">
+<meta property="og:title" content="1.9 Linear SVM: lecture notes · AI Playground">
+<meta property="og:description" content="Among all lines that separate the classes, choose the one with the widest empty street around it.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 1 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 1</span>Classic supervised learning</a>
+  <ol><li><a href="linear-regression.html"><span class="n">1.1</span>Linear regression</a></li><li><a href="polynomial-regression.html"><span class="n">1.2</span>Polynomial regression</a></li><li><a href="logistic-regression.html"><span class="n">1.3</span>Logistic regression</a></li><li><a href="knn.html"><span class="n">1.4</span>k-Nearest Neighbours</a></li><li><a href="naive-bayes.html"><span class="n">1.5</span>Naive Bayes</a></li><li><a href="decision-tree.html"><span class="n">1.6</span>Decision tree</a></li><li><a href="random-forest.html"><span class="n">1.7</span>Random forest</a></li><li><a href="boosting.html"><span class="n">1.8</span>Boosting (AdaBoost)</a></li><li><a href="linear-svm.html" aria-current="page"><span class="n">1.9</span>Linear SVM</a></li><li><a href="kernel-svm.html"><span class="n">1.10</span>Kernel SVM</a></li><li><a href="ridge-lasso.html"><span class="n">1.11</span>Ridge and Lasso</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 1</a> / Lecture 1.9</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 1.9 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>Linear SVM</h1>
+    <p class="lead">Among all lines that separate the classes, choose the one with the widest empty street around it.</p>
+  </header>
+  <a class="demo" href="../../module1/linear-svm.html">
+    <img src="../img/m1-linear-svm.jpg" alt="Screenshot of the Linear SVM lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 1.9</span><b>The widest street between classes, held up by support vectors.</b><span class="demo-knobs">You control: C, training passes</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Many lines can separate two clouds of points. A <b>support vector machine</b> picks the one that leaves the widest margin, an empty “street” between the classes. Intuitively, a line far from every point is less likely to be fooled by new points.</p><p>The boundary is w·x + b = 0, and the street edges are w·x + b = ±1. The street’s width is 2/‖w‖, so a wide street means small weights. Points on or inside the street edges are the <b>support vectors</b>. Only they determine the boundary; move any other point and nothing changes.</p><p>Real data overlap, so the soft-margin SVM allows points inside the street or on the wrong side, each paying a <b>hinge loss</b>. The constant C sets the price. Small C: wide street, many violations, smooth and tolerant. Large C: narrow street, few violations, risk of overfitting. Choose C by cross-validation.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Objective</span><span class="eq-f">minimise ½‖w‖² + C Σ max(0, 1 − y<sub>i</sub>(w·x<sub>i</sub> + b))</span></div><div class="eq"><span class="eq-l">Margin width</span><span class="eq-f">2 / ‖w‖</span></div><div class="eq"><span class="eq-l">Labels</span><span class="eq-f">y<sub>i</sub> ∈ {−1, +1}</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">w = (3, 4), so ‖w‖ = 5 and the street is 2/5 = 0.4 wide. A point with label +1 and w·x + b = 0.6 is on the right side but inside the street: hinge loss 1 − 0.6 = 0.4. A point with w·x + b = 1.5 pays nothing.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module1/linear-svm.html">Linear SVM lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>On Two blobs with low noise, find the support vectors (black rings). Count them.</li><li>Lower C to 0.01. The street gets wide and many points end up inside it. Raise C to 100: the street narrows to avoid mistakes.</li><li>Turn up the noise. Which C gives the best test accuracy now?</li><li>Try Two moons. A straight street cannot follow the curve. The kernel SVM (next page) can.</li></ol>
+    <p class="also"><a class="btn" href="../../module1/linear-svm.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m1/linear-svm">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Forgetting to scale features; the margin is measured in feature units.</li><li>Setting C huge on noisy data.</li><li>Reading the SVM score as a probability; it is a distance-like score.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>If you delete a point that is not a support vector, what happens to the boundary?</summary><p>Nothing; only support vectors determine it.</p></details><details><summary><span class="qn">Q2</span>What does a very small C do?</summary><p>Mistakes are cheap, so the SVM prefers a very wide street and tolerates many points inside it.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Margin</dt><dd>Width of the empty street.</dd></div><div><dt>Support vector</dt><dd>A point on or inside the margin.</dd></div><div><dt>Hinge loss</dt><dd>max(0, 1 − y·score).</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="boosting.html"><span>Previous</span>1.8 Boosting (AdaBoost)</a><a class="next" href="kernel-svm.html"><span>Next</span>1.10 Kernel SVM</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

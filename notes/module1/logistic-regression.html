@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.3 Logistic regression: lecture notes · AI Playground</title>
+<meta name="description" content="Compute a weighted sum, squash it into a probability with the sigmoid, and train by making the probability of the right class as high as possible.">
+<meta property="og:title" content="1.3 Logistic regression: lecture notes · AI Playground">
+<meta property="og:description" content="Compute a weighted sum, squash it into a probability with the sigmoid, and train by making the probability of the right class as high as possible.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 1 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 1</span>Classic supervised learning</a>
+  <ol><li><a href="linear-regression.html"><span class="n">1.1</span>Linear regression</a></li><li><a href="polynomial-regression.html"><span class="n">1.2</span>Polynomial regression</a></li><li><a href="logistic-regression.html" aria-current="page"><span class="n">1.3</span>Logistic regression</a></li><li><a href="knn.html"><span class="n">1.4</span>k-Nearest Neighbours</a></li><li><a href="naive-bayes.html"><span class="n">1.5</span>Naive Bayes</a></li><li><a href="decision-tree.html"><span class="n">1.6</span>Decision tree</a></li><li><a href="random-forest.html"><span class="n">1.7</span>Random forest</a></li><li><a href="boosting.html"><span class="n">1.8</span>Boosting (AdaBoost)</a></li><li><a href="linear-svm.html"><span class="n">1.9</span>Linear SVM</a></li><li><a href="kernel-svm.html"><span class="n">1.10</span>Kernel SVM</a></li><li><a href="ridge-lasso.html"><span class="n">1.11</span>Ridge and Lasso</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 1</a> / Lecture 1.3</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 1.3 <span class="tag t-core">Core</span> <span class="mins">30 min read</span></p>
+    <h1>Logistic regression</h1>
+    <p class="lead">Compute a weighted sum, squash it into a probability with the sigmoid, and train by making the probability of the right class as high as possible.</p>
+  </header>
+  <a class="demo" href="../../module1/logistic-regression.html">
+    <img src="../img/m1-logistic-regression.jpg" alt="Screenshot of the Logistic regression lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 1.3</span><b>Probabilities from weighted sums; curved features let the line bend.</b><span class="demo-knobs">You control: features, learning rate, steps, L2</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Despite its name, logistic regression is a <b>classifier</b>. For two classes it computes a score z = w·x + b, exactly like linear regression, then passes it through the <b>sigmoid</b> σ(z) = 1/(1+e<sup>−z</sup>), which squeezes any number into a probability between 0 and 1. Where z = 0 the probability is 0.5: that line is the decision boundary.</p><p>Training does not use squared error. It uses <b>cross-entropy</b> (log loss): −log of the probability given to the correct class. Confident and right costs almost nothing; confident and wrong costs a lot. There is no exact formula, so the weights are found with gradient descent. With more than two classes, <b>softmax</b> generalises the sigmoid.</p><p>With plain features the boundary is straight. Add curved features such as x₁², x₂² and x₁x₂ and the same model draws circles and other curves, the same trick as polynomial regression. Logistic regression is also, exactly, a single neuron: Module 3 starts here.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Sigmoid</span><span class="eq-f">P(class 1) = σ(z) = 1 / (1 + e<sup>−z</sup>),  z = w·x + b</span></div><div class="eq"><span class="eq-l">Cross-entropy for one point</span><span class="eq-f">L = −[ y log p + (1−y) log(1−p) ]</span></div><div class="eq"><span class="eq-l">Softmax for K classes</span><span class="eq-f">P(k) = e<sup>z<sub>k</sub></sup> / Σ<sub>j</sub> e<sup>z<sub>j</sub></sup></span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">w = (2, −1), b = 0.5, point x = (1, 2). z = 2 − 2 + 0.5 = 0.5. p = σ(0.5) ≈ 0.62. If the true class is 1, loss = −log 0.62 ≈ 0.48. If it is 0, loss = −log 0.38 ≈ 0.97.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module1/logistic-regression.html">Logistic regression lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>On Two blobs the straight boundary works well. Raise the noise and watch the faded band of uncertainty widen.</li><li>Switch to Circle in a ring. A straight line fails at around 50%. Now choose degree 2 features.</li><li>Try XOR corners with degree 1, then degree 2. Why does x₁·x₂ solve it?</li><li>Set a strong penalty (L2) and see the boundary become less sharp.</li></ol>
+    <p class="also"><a class="btn" href="../../module1/logistic-regression.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m1/logistic-regression">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Treating the output as certain. 0.51 and 0.99 both mean “class 1”, but are very different.</li><li>Expecting a straight boundary to solve circular or XOR-shaped data without extra features.</li><li>Using accuracy alone on imbalanced classes (see 0.7).</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>What is P(class 1) when z = 0? When z is very large?</summary><p>0.5 at z = 0; close to 1 when z is very large.</p></details><details><summary><span class="qn">Q2</span>Why does the product feature x₁x₂ solve XOR?</summary><p>In XOR the class depends on whether x₁ and x₂ have the same sign, which is exactly the sign of x₁x₂.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Sigmoid</dt><dd>S-shaped squashing function.</dd></div><div><dt>Log loss / cross-entropy</dt><dd>−log(probability of the true class).</dd></div><div><dt>Logit</dt><dd>The score z before the sigmoid.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="polynomial-regression.html"><span>Previous</span>1.2 Polynomial regression</a><a class="next" href="knn.html"><span>Next</span>1.4 k-Nearest Neighbours</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

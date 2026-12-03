@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.8 Hidden Markov models: lecture notes · AI Playground</title>
+<meta name="description" content="A hidden state changes over time and produces things you can see. From the observations alone, work out the most likely hidden story.">
+<meta property="og:title" content="5.8 Hidden Markov models: lecture notes · AI Playground">
+<meta property="og:description" content="A hidden state changes over time and produces things you can see. From the observations alone, work out the most likely hidden story.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 5 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 5</span>Text and sequence models</a>
+  <ol><li><a href="bag-of-words.html"><span class="n">5.1</span>Bag of words and TF-IDF</a></li><li><a href="tokenization.html"><span class="n">5.2</span>Tokenisation (BPE)</a></li><li><a href="n-gram.html"><span class="n">5.3</span>N-gram models</a></li><li><a href="word-embeddings.html"><span class="n">5.4</span>Word embeddings</a></li><li><a href="rnn.html"><span class="n">5.5</span>Recurrent networks</a></li><li><a href="lstm-gru.html"><span class="n">5.6</span>LSTM and GRU</a></li><li><a href="seq2seq.html"><span class="n">5.7</span>Encoder–decoder</a></li><li><a href="hmm.html" aria-current="page"><span class="n">5.8</span>Hidden Markov models</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 5</a> / Lecture 5.8</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 5.8 <span class="tag t-plus">Plus</span> <span class="mins">30 min read</span></p>
+    <h1>Hidden Markov models</h1>
+    <p class="lead">A hidden state changes over time and produces things you can see. From the observations alone, work out the most likely hidden story.</p>
+  </header>
+  <a class="demo" href="../../module5/hmm.html">
+    <img src="../img/m5-hmm.jpg" alt="Screenshot of the Hidden Markov models lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 5.8</span><b>Work out hidden weather or a loaded die from what you can see, with Viterbi and forward–backward.</b><span class="demo-knobs">You control: assumed probabilities, click to change</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A <b>hidden Markov model</b> has hidden states (rainy or dry) that follow each other with <b>transition probabilities</b>, for example “the weather stays the same 70% of the time”. Each state produces observations with <b>emission probabilities</b>, for example “people carry umbrellas on 90% of rainy days and 20% of dry days”. You see only the umbrellas, never the weather.</p><p>Two questions are answered by dynamic programming over a grid of days × states called the <b>trellis</b>. <b>Forward–backward</b> combines all the evidence before and after each day to give P(rain on day t). <b>Viterbi</b> finds the single most likely sequence of hidden states, keeping at each day only the best path into each state.</p><p>Transition probabilities control how much the decoder trusts continuity. If states are “sticky”, a single odd observation is overruled by its neighbours. HMMs were the workhorse of speech recognition and part-of-speech tagging before neural networks, and they are a clear example of reasoning about hidden causes from noisy evidence.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Forward</span><span class="eq-f">α<sub>t</sub>(s) = P(o<sub>t</sub> | s) Σ<sub>s′</sub> α<sub>t−1</sub>(s′) P(s | s′)</span></div><div class="eq"><span class="eq-l">Viterbi</span><span class="eq-f">v<sub>t</sub>(s) = P(o<sub>t</sub> | s) max<sub>s′</sub> v<sub>t−1</sub>(s′) P(s | s′)</span></div><div class="eq"><span class="eq-l">Posterior</span><span class="eq-f">P(state<sub>t</sub> = s | all obs) ∝ α<sub>t</sub>(s) β<sub>t</sub>(s)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Start 50/50. Day 1: umbrella. Rain: 0.5 × 0.9 = 0.45; dry: 0.5 × 0.2 = 0.10. Day 2: umbrella again, stay probability 0.7. Rain: 0.9 × max(0.45 × 0.7, 0.10 × 0.3) = 0.9 × 0.315 ≈ 0.28; dry: 0.2 × max(0.45 × 0.3, 0.10 × 0.7) = 0.2 × 0.135 = 0.027. Viterbi says rain, rain.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module5/hmm.html">Hidden Markov models lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Set "stays the same" to 0.5. Viterbi now just follows each day's observation. Why?</li><li>Raise it to 0.95. Which single odd days does Viterbi now ignore?</li><li>Click one day in the middle of a rainy run to "no umbrella". Does the decoder believe it?</li><li>Switch to the casino. How many rolls does it take before the decoder suspects the loaded die?</li></ol>
+    <p class="also"><a class="btn" href="../../module5/hmm.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m5/hmm">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Assuming the model’s probabilities are correct; a wrong model gives confident wrong answers.</li><li>Confusing Viterbi’s single best path with the per-day most likely states (they can differ).</li><li>Forgetting the Markov assumption: the next state depends only on the current one.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>With “stays the same” at 0.5, what does Viterbi do?</summary><p>Transitions carry no information, so it follows each day’s observation independently.</p></details><details><summary><span class="qn">Q2</span>What is the difference between forward–backward and Viterbi?</summary><p>Forward–backward gives each day’s probability of each state; Viterbi gives the single most likely whole sequence.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Hidden state</dt><dd>The unobserved cause.</dd></div><div><dt>Emission</dt><dd>Probability of an observation given a state.</dd></div><div><dt>Trellis</dt><dd>Grid of time steps × states.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="seq2seq.html"><span>Previous</span>5.7 Encoder–decoder</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

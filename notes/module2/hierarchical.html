@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.2 Hierarchical clustering: lecture notes · AI Playground</title>
+<meta name="description" content="Start with every point as its own cluster and keep merging the two closest clusters. The history of merges is a tree you can cut at any level.">
+<meta property="og:title" content="2.2 Hierarchical clustering: lecture notes · AI Playground">
+<meta property="og:description" content="Start with every point as its own cluster and keep merging the two closest clusters. The history of merges is a tree you can cut at any level.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 2 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 2</span>Unsupervised learning</a>
+  <ol><li><a href="k-means.html"><span class="n">2.1</span>k-Means clustering</a></li><li><a href="hierarchical.html" aria-current="page"><span class="n">2.2</span>Hierarchical clustering</a></li><li><a href="dbscan.html"><span class="n">2.3</span>DBSCAN</a></li><li><a href="gmm.html"><span class="n">2.4</span>Gaussian mixtures (EM)</a></li><li><a href="pca.html"><span class="n">2.5</span>PCA</a></li><li><a href="tsne.html"><span class="n">2.6</span>t-SNE</a></li><li><a href="isolation-forest.html"><span class="n">2.7</span>Isolation Forest</a></li><li><a href="apriori.html"><span class="n">2.8</span>Association rules (Apriori)</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 2</a> / Lecture 2.2</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 2.2 <span class="tag t-plus">Plus</span> <span class="mins">20 min read</span></p>
+    <h1>Hierarchical clustering</h1>
+    <p class="lead">Start with every point as its own cluster and keep merging the two closest clusters. The history of merges is a tree you can cut at any level.</p>
+  </header>
+  <a class="demo" href="../../module2/hierarchical.html">
+    <img src="../img/m2-hierarchical.jpg" alt="Screenshot of the Hierarchical clustering lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 2.2</span><b>Merge the closest groups into a dendrogram, then cut it.</b><span class="demo-knobs">You control: linkage, number of clusters</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Agglomerative hierarchical clustering does not need k up front. Every point starts alone. At each step, the two closest clusters merge, until one cluster remains. The record of merges, drawn as a <b>dendrogram</b>, shows which groups joined and at what distance.</p><p>“Closest” between two groups needs a rule, the <b>linkage</b>. Single linkage uses the closest pair of points, so it follows chains and can trace curved shapes, but a few stray points can glue clusters together. Complete linkage uses the farthest pair and makes compact groups. Average linkage sits between. <b>Ward</b> linkage merges the pair that increases total within-cluster spread the least, giving round, k-means-like clusters.</p><p>Cut the dendrogram with a horizontal line to get clusters. A long vertical gap with no merges suggests a natural cut. The cost is speed: comparing all pairs makes it slow for large datasets.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Single linkage</span><span class="eq-f">d(A,B) = min d(a,b)</span></div><div class="eq"><span class="eq-l">Complete linkage</span><span class="eq-f">d(A,B) = max d(a,b)</span></div><div class="eq"><span class="eq-l">Average linkage</span><span class="eq-f">d(A,B) = mean d(a,b)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Points on a line at 0, 1, 5, 6, 20. Merges: {0,1} at distance 1, {5,6} at 1, then {0,1}+{5,6} (single linkage distance 4), then everything + {20} at distance 14. The big jump from 4 to 14 suggests cutting into 2 clusters: {0,1,5,6} and {20}.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module2/hierarchical.html">Hierarchical clustering lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Move the number of clusters slider and watch the cut line move up and down the dendrogram.</li><li>On Two moons, compare Single linkage (follows chains of points) with Ward (makes round blobs).</li><li>Look for a big vertical gap in the dendrogram. Cutting inside it gives a natural number of clusters.</li><li>Add noise and try Single linkage again. A few stray points can glue two clusters together ("chaining").</li></ol>
+    <p class="also"><a class="btn" href="../../module2/hierarchical.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m2/hierarchical">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Using single linkage on noisy data (chaining).</li><li>Running on tens of thousands of points: time and memory grow with the square of n.</li><li>Over-interpreting the left-to-right order of leaves in a dendrogram; it is arbitrary.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Which linkage would you choose for long, snake-like clusters?</summary><p>Single linkage, which follows chains of nearby points.</p></details><details><summary><span class="qn">Q2</span>How do you get 3 clusters from a dendrogram?</summary><p>Cut it at a height that crosses exactly 3 vertical lines.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Dendrogram</dt><dd>Tree diagram of merges.</dd></div><div><dt>Linkage</dt><dd>Rule for distance between groups.</dd></div><div><dt>Agglomerative</dt><dd>Bottom-up: start small and merge.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="k-means.html"><span>Previous</span>2.1 k-Means clustering</a><a class="next" href="dbscan.html"><span>Next</span>2.3 DBSCAN</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

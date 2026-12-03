@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.1 Image as numbers: lecture notes · AI Playground</title>
+<meta name="description" content="To a computer a picture is just a grid of numbers: one per pixel for grey, three per pixel for colour.">
+<meta property="og:title" content="4.1 Image as numbers: lecture notes · AI Playground">
+<meta property="og:description" content="To a computer a picture is just a grid of numbers: one per pixel for grey, three per pixel for colour.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 4 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 4</span>Convolutional networks and computer vision</a>
+  <ol><li><a href="image-grid.html" aria-current="page"><span class="n">4.1</span>Image as numbers</a></li><li><a href="convolution.html"><span class="n">4.2</span>Convolution</a></li><li><a href="pooling.html"><span class="n">4.3</span>Pooling and stride</a></li><li><a href="cnn.html"><span class="n">4.4</span>CNN (LeNet-style)</a></li><li><a href="deep-cnn.html"><span class="n">4.5</span>Deep CNNs and ResNet</a></li><li><a href="transfer-learning.html"><span class="n">4.6</span>Transfer learning</a></li><li><a href="object-detection.html"><span class="n">4.7</span>Object detection</a></li><li><a href="segmentation.html"><span class="n">4.8</span>Segmentation (U-Net)</a></li><li><a href="saliency.html"><span class="n">4.9</span>Saliency and Grad-CAM</a></li><li><a href="adversarial.html"><span class="n">4.10</span>Adversarial examples</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 4</a> / Lecture 4.1</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 4.1 <span class="tag t-core">Core</span> <span class="mins">15 min read</span></p>
+    <h1>Image as numbers</h1>
+    <p class="lead">To a computer a picture is just a grid of numbers: one per pixel for grey, three per pixel for colour.</p>
+  </header>
+  <a class="demo" href="../../module4/image-grid.html">
+    <img src="../img/m4-image-grid.jpg" alt="Screenshot of the Image as numbers lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 4.1</span><b>Zoom into a picture until it is just numbers. Draw on it and change the resolution and colour channels.</b><span class="demo-knobs">You control: resolution, channels, brush</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A digital image is cut into a grid of tiny squares, <b>pixels</b>. A greyscale image stores one brightness value per pixel, usually from 0 (black) to 255 (white), or 0 to 1 after scaling. A colour image stores three: red, green and blue (<b>RGB</b>). You can think of it as three greyscale images stacked, called <b>channels</b>.</p><p>So a picture is a 3D block of numbers, height × width × channels, called a <b>tensor</b>. A 224 × 224 colour photo, a common network input, holds 224 × 224 × 3 = 150,528 numbers. This list of numbers is all a neural network ever receives: no shapes, no objects, no meaning.</p><p>Resolution trades detail against cost. Fewer pixels means fewer numbers to process but less detail; a handwritten digit is still readable at 16 × 16, a face in a crowd is not.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Size of an image tensor</span><span class="eq-f">height × width × channels</span></div><div class="eq"><span class="eq-l">Common scaling</span><span class="eq-f">value / 255 → range 0–1</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">A pure yellow pixel is (R, G, B) = (255, 255, 0): full red, full green, no blue. A mid-grey pixel is (128, 128, 128). A 16 × 16 colour icon holds 16 × 16 × 3 = 768 numbers.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module4/image-grid.html">Image as numbers lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Hover over the sun in the painted scene. Which channel is largest? Now hover over the sky.</li><li>Switch to 8 × 8. Can you still tell what the picture shows? How many numbers does it take now?</li><li>Choose "Red only": bright cells have lots of red. Where is the house roof bright, and why is the grass dark?</li><li>Pick the blank picture and draw a digit with the white brush. Turn on the numbers and read your digit as a grid.</li></ol>
+    <p class="also"><a class="btn" href="../../module4/image-grid.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m4/image-grid">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Forgetting that neighbouring pixels are strongly related; a dense network that flattens the image throws this away.</li><li>Mixing up channel orders (RGB vs BGR) between libraries.</li><li>Feeding unscaled 0–255 values into a network expecting 0–1.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>How many numbers in a 32 × 32 greyscale image? In colour?</summary><p>1024 greyscale; 3072 in colour.</p></details><details><summary><span class="qn">Q2</span>What colour is (0, 0, 255)?</summary><p>Pure blue.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Pixel</dt><dd>One cell of the image grid.</dd></div><div><dt>Channel</dt><dd>One layer of values, such as the red channel.</dd></div><div><dt>Tensor</dt><dd>A multi-dimensional array of numbers.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="index.html"><span>Back to</span>Module 4 overview</a><a class="next" href="convolution.html"><span>Next</span>4.2 Convolution</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

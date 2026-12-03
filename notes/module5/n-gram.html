@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.3 N-gram models: lecture notes · AI Playground</title>
+<meta name="description" content="Predict the next word by counting what followed the previous n − 1 words in the training text.">
+<meta property="og:title" content="5.3 N-gram models: lecture notes · AI Playground">
+<meta property="og:description" content="Predict the next word by counting what followed the previous n − 1 words in the training text.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 5 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 5</span>Text and sequence models</a>
+  <ol><li><a href="bag-of-words.html"><span class="n">5.1</span>Bag of words and TF-IDF</a></li><li><a href="tokenization.html"><span class="n">5.2</span>Tokenisation (BPE)</a></li><li><a href="n-gram.html" aria-current="page"><span class="n">5.3</span>N-gram models</a></li><li><a href="word-embeddings.html"><span class="n">5.4</span>Word embeddings</a></li><li><a href="rnn.html"><span class="n">5.5</span>Recurrent networks</a></li><li><a href="lstm-gru.html"><span class="n">5.6</span>LSTM and GRU</a></li><li><a href="seq2seq.html"><span class="n">5.7</span>Encoder–decoder</a></li><li><a href="hmm.html"><span class="n">5.8</span>Hidden Markov models</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 5</a> / Lecture 5.3</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 5.3 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>N-gram models</h1>
+    <p class="lead">Predict the next word by counting what followed the previous n − 1 words in the training text.</p>
+  </header>
+  <a class="demo" href="../../module5/n-gram.html">
+    <img src="../img/m5-n-gram.jpg" alt="Screenshot of the N-gram models lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 5.3</span><b>Count runs of n words, generate text, and see exactly where it starts copying the training text.</b><span class="demo-knobs">You control: n, words or characters, start words</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A <b>language model</b> assigns probabilities to the next token given the ones before. The simplest is an <b>n-gram</b> model: count every run of n words in the training text, then for a given context of n − 1 words, turn the counts of what came next into probabilities. A bigram (n = 2) looks one word back, a trigram two.</p><p>To generate text, pick a next word at random according to those probabilities, append it, slide the context forward, and repeat. Small n gives the right kind of words in a meaningless order. Larger n gives grammatical text, but with few examples per context there is often only one option, and the model starts copying the training text word for word.</p><p>When a context never appeared in training, the model has no counts. <b>Back-off</b> uses a shorter context instead; <b>smoothing</b> reserves a little probability for unseen events. Large language models do the same job, predicting the next token, but with a neural network that generalises between similar contexts instead of a lookup table that only knows exact matches.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Bigram probability</span><span class="eq-f">P(w | prev) = count(prev, w) / count(prev)</span></div><div class="eq"><span class="eq-l">Chain rule for a sentence</span><span class="eq-f">P(w₁…w<sub>T</sub>) = Π P(w<sub>t</sub> | previous n−1 words)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Training text: “the cat sat. the cat ran. the dog sat.” After “the”: cat 2, dog 1, so P(cat | the) = 2/3 and P(dog | the) = 1/3. After “cat”: sat 1, ran 1, so 1/2 each. The sentence “the dog ran” gets probability 0 from a bigram model, because “dog ran” never occurred, unless smoothing or back-off is used.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module5/n-gram.html">N-gram models lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Generate with n = 1. Are the words at least the right ones? Is the order meaningful?</li><li>Go to n = 3 and n = 5. How much of the output is highlighted as copied word for word?</li><li>Switch to characters with n = 4. Does it invent new words?</li><li>Change the start words to something the text never says. What happens with backing off?</li></ol>
+    <p class="also"><a class="btn" href="../../module5/n-gram.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m5/n-gram">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Mistaking copied text for creativity at large n.</li><li>Assigning zero probability to anything unseen.</li><li>Expecting long-range coherence; the model sees only n − 1 words.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why does a 5-gram model copy the training text?</summary><p>Most 4-word contexts appear only once, so there is exactly one possible next word.</p></details><details><summary><span class="qn">Q2</span>What does back-off do?</summary><p>If the full context was never seen, it uses a shorter context that was.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Language model</dt><dd>Assigns probabilities to sequences.</dd></div><div><dt>n-gram</dt><dd>A run of n tokens.</dd></div><div><dt>Back-off</dt><dd>Falling back to a shorter context.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="tokenization.html"><span>Previous</span>5.2 Tokenisation (BPE)</a><a class="next" href="word-embeddings.html"><span>Next</span>5.4 Word embeddings</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

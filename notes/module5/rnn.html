@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.5 Recurrent networks: lecture notes · AI Playground</title>
+<meta name="description" content="Read one word at a time, mixing each new word into a running memory vector. The same weights are reused at every step.">
+<meta property="og:title" content="5.5 Recurrent networks: lecture notes · AI Playground">
+<meta property="og:description" content="Read one word at a time, mixing each new word into a running memory vector. The same weights are reused at every step.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 5 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 5</span>Text and sequence models</a>
+  <ol><li><a href="bag-of-words.html"><span class="n">5.1</span>Bag of words and TF-IDF</a></li><li><a href="tokenization.html"><span class="n">5.2</span>Tokenisation (BPE)</a></li><li><a href="n-gram.html"><span class="n">5.3</span>N-gram models</a></li><li><a href="word-embeddings.html"><span class="n">5.4</span>Word embeddings</a></li><li><a href="rnn.html" aria-current="page"><span class="n">5.5</span>Recurrent networks</a></li><li><a href="lstm-gru.html"><span class="n">5.6</span>LSTM and GRU</a></li><li><a href="seq2seq.html"><span class="n">5.7</span>Encoder–decoder</a></li><li><a href="hmm.html"><span class="n">5.8</span>Hidden Markov models</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 5</a> / Lecture 5.5</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 5.5 <span class="tag t-core">Core</span> <span class="mins">30 min read</span></p>
+    <h1>Recurrent networks</h1>
+    <p class="lead">Read one word at a time, mixing each new word into a running memory vector. The same weights are reused at every step.</p>
+  </header>
+  <a class="demo" href="../../module5/rnn.html">
+    <img src="../img/m5-rnn.jpg" alt="Screenshot of the Recurrent networks lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 5.5</span><b>An RNN reads reviews word by word. See its hidden state and where &quot;not … good&quot; gets forgotten.</b><span class="demo-knobs">You control: hidden units, gap, your sentence</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Bags of words lose order, and n-grams see only a few words back. A <b>recurrent neural network</b> reads a sequence step by step and carries a <b>hidden state</b> h, a vector that summarises everything read so far. At each step it combines the new input with the previous state: h(t) = tanh(W·[x(t), h(t−1)] + b). The same weights W are used at every step, so it handles sequences of any length.</p><p>For classification (is this review positive?), a final layer reads the last hidden state. Training <b>unrolls</b> the network across the sequence, like a very deep network with shared weights, and runs <b>backpropagation through time</b>: the error flows back through every step.</p><p>That is also the weakness. The gradient is multiplied by the recurrent weights and the tanh slope at every step back, so information from many steps ago contributes almost nothing to learning: the <b>vanishing gradient</b> again. A plain RNN learns that “not good” is negative, but struggles with “not really very quite good” where the gap is long.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Recurrence</span><span class="eq-f">h<sub>t</sub> = tanh(W<sub>x</sub> x<sub>t</sub> + W<sub>h</sub> h<sub>t−1</sub> + b)</span></div><div class="eq"><span class="eq-l">Output</span><span class="eq-f">ŷ = softmax(V h<sub>T</sub> + c)</span></div><div class="eq"><span class="eq-l">Gradient across k steps (rough)</span><span class="eq-f">≈ Π (W<sub>h</sub><sup>ᵀ</sup> · tanh′) over k steps</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">If each step back multiplies the gradient by about 0.5, a word 3 steps before the end receives 0.125 of the signal, and one 10 steps back only 0.001. The network effectively cannot learn from words that far back.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module5/rnn.html">Recurrent networks lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Train with a longest gap of 0 and look at the accuracy-by-gap chart. Does it work beyond what it saw?</li><li>Type your own sentence: "the plot was not really very good". Watch P(positive) change word by word.</li><li>Set the shortest gap to 5 and the longest to 8, so every example is long-distance. Can the RNN learn at all? (This is the vanishing gradient.)</li><li>Give it only 3 hidden units. Can it still do negation?</li></ol>
+    <p class="also"><a class="btn" href="../../module5/rnn.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m5/rnn">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Expecting a plain RNN to remember over long gaps.</li><li>Testing only on sequence lengths seen in training.</li><li>Forgetting that the same weights are applied at every step.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>What does the hidden state represent?</summary><p>A learned summary of the sequence read so far.</p></details><details><summary><span class="qn">Q2</span>Why are RNNs slow to train on long texts compared with transformers?</summary><p>Each step depends on the previous one, so steps cannot be computed in parallel.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Hidden state</dt><dd>The RNN’s memory vector.</dd></div><div><dt>Unrolling</dt><dd>Viewing the RNN as one layer per time step.</dd></div><div><dt>BPTT</dt><dd>Backpropagation through time.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="word-embeddings.html"><span>Previous</span>5.4 Word embeddings</a><a class="next" href="lstm-gru.html"><span>Next</span>5.6 LSTM and GRU</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

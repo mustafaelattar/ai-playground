@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.5 Train/test and cross-validation: lecture notes · AI Playground</title>
+<meta name="description" content="Judge a model on data it never saw. Use the test set once, at the end, and choose settings with cross-validation instead.">
+<meta property="og:title" content="0.5 Train/test and cross-validation: lecture notes · AI Playground">
+<meta property="og:description" content="Judge a model on data it never saw. Use the test set once, at the end, and choose settings with cross-validation instead.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 0 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 0</span>Foundations</a>
+  <ol><li><a href="vectors.html"><span class="n">0.1</span>Data as vectors</a></li><li><a href="distance.html"><span class="n">0.2</span>Distance and similarity</a></li><li><a href="loss.html"><span class="n">0.3</span>Loss functions</a></li><li><a href="gradient-descent.html"><span class="n">0.4</span>Gradient descent</a></li><li><a href="cross-validation.html" aria-current="page"><span class="n">0.5</span>Train/test and cross-validation</a></li><li><a href="bias-variance.html"><span class="n">0.6</span>Bias and variance</a></li><li><a href="metrics.html"><span class="n">0.7</span>Evaluation metrics</a></li><li><a href="feature-scaling.html"><span class="n">0.8</span>Feature scaling</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 0</a> / Lecture 0.5</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 0.5 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>Train/test and cross-validation</h1>
+    <p class="lead">Judge a model on data it never saw. Use the test set once, at the end, and choose settings with cross-validation instead.</p>
+  </header>
+  <a class="demo" href="../../module0/cross-validation.html">
+    <img src="../img/m0-cross-validation.jpg" alt="Screenshot of the Train/test and cross-validation lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 0.5</span><b>Choose a polynomial degree with k folds, without peeking at the test set.</b><span class="demo-knobs">You control: degree, number of folds</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A model that has seen the answers can look perfect. To know how it will do on new data, we hide some data: the <b>training set</b> is for learning, the <b>test set</b> is for the final grade.</p><p>Most models have settings that we choose rather than learn, called <b>hyperparameters</b>, such as the degree of a polynomial. If we try ten degrees and pick the one with the best test score, the test set has quietly become part of training and the score is too optimistic.</p><p><b>k-fold cross-validation</b> solves this using only the training data. Split it into k equal folds. Train k times, each time holding out one fold and measuring the error on it. Average the k errors: that is the <b>CV error</b>. Choose the setting with the lowest CV error, retrain on all the training data, and only then look at the test set, once.</p><p>More folds means each model trains on more data and the estimate is less biased, but it takes k times the work and individual fold scores can vary a lot. Five or ten folds are common choices.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">CV error</span><span class="eq-f">CV = (1/k) Σ<sub>j=1..k</sub> error on fold j (model trained on the other k−1 folds)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">100 training points, 5 folds of 20. For degree 3 the five fold errors are 0.12, 0.10, 0.15, 0.11, 0.12, so CV = 0.12. For degree 9 they are 0.08, 0.31, 0.09, 0.44, 0.10, so CV = 0.20. Degree 3 wins, even though degree 9 had some very good folds: it is unreliable.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module0/cross-validation.html">Train/test and cross-validation lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Compare the CV curve and the test curve in the chart. CV is a good stand-in for the test error, without ever using the test set.</li><li>Raise the degree until training error is tiny. CV error shoots up: that is overfitting, caught without peeking at the test set.</li><li>Use 2 folds, then 10. With more folds each model trains on more data, but the estimate takes longer.</li><li>Press New random sample several times and watch how much the fold errors jump around with few points.</li></ol>
+    <p class="also"><a class="btn" href="../../module0/cross-validation.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m0/cross-validation">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Tuning on the test set (“peeking”). The final score is then no longer honest.</li><li>Scaling or selecting features using all the data before splitting. Information leaks from test to train.</li><li>Shuffling time-series data. Future points end up predicting the past.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why not simply pick the degree with the lowest training error?</summary><p>Training error keeps falling as the model gets more flexible, so it always favours the most complex model, even when it overfits.</p></details><details><summary><span class="qn">Q2</span>With 10 folds, how many models are trained to score one setting?</summary><p>Ten, each on 90% of the training data.</p></details><details><summary><span class="qn">Q3</span>When is it acceptable to look at the test set?</summary><p>Once, after every choice has been made, to report the final performance.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Hyperparameter</dt><dd>A setting chosen before training, not learned from data.</dd></div><div><dt>Fold</dt><dd>One of k equal parts of the training data.</dd></div><div><dt>Data leakage</dt><dd>Information about the test data reaching the training process.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="gradient-descent.html"><span>Previous</span>0.4 Gradient descent</a><a class="next" href="bias-variance.html"><span>Next</span>0.6 Bias and variance</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.2 Tokenisation (BPE): lecture notes · AI Playground</title>
+<meta name="description" content="Byte-pair encoding starts from characters and repeatedly glues the most frequent neighbouring pair into a new token, ending somewhere between letters and words.">
+<meta property="og:title" content="5.2 Tokenisation (BPE): lecture notes · AI Playground">
+<meta property="og:description" content="Byte-pair encoding starts from characters and repeatedly glues the most frequent neighbouring pair into a new token, ending somewhere between letters and words.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 5 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 5</span>Text and sequence models</a>
+  <ol><li><a href="bag-of-words.html"><span class="n">5.1</span>Bag of words and TF-IDF</a></li><li><a href="tokenization.html" aria-current="page"><span class="n">5.2</span>Tokenisation (BPE)</a></li><li><a href="n-gram.html"><span class="n">5.3</span>N-gram models</a></li><li><a href="word-embeddings.html"><span class="n">5.4</span>Word embeddings</a></li><li><a href="rnn.html"><span class="n">5.5</span>Recurrent networks</a></li><li><a href="lstm-gru.html"><span class="n">5.6</span>LSTM and GRU</a></li><li><a href="seq2seq.html"><span class="n">5.7</span>Encoder–decoder</a></li><li><a href="hmm.html"><span class="n">5.8</span>Hidden Markov models</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 5</a> / Lecture 5.2</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 5.2 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>Tokenisation (BPE)</h1>
+    <p class="lead">Byte-pair encoding starts from characters and repeatedly glues the most frequent neighbouring pair into a new token, ending somewhere between letters and words.</p>
+  </header>
+  <a class="demo" href="../../module5/tokenization.html">
+    <img src="../img/m5-tokenization.jpg" alt="Screenshot of the Tokenisation (BPE) lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 5.2</span><b>Watch byte-pair encoding glue letters into tokens, merge by merge, and split words it has never seen.</b><span class="demo-knobs">You control: merges, tokeniser, new word</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Before a language model sees text, a <b>tokeniser</b> splits it into <b>tokens</b>, each mapped to a number. Whole words make a huge vocabulary and fail on any new word. Single characters handle everything but make every text very long. Modern models use <b>sub-word</b> tokens.</p><p><b>Byte-pair encoding</b> (BPE) learns them from data. Start with every word split into characters, plus an end-of-word marker. Count every pair of neighbouring symbols across the corpus, weighted by word frequency. Merge the most frequent pair into a new symbol everywhere. Repeat for a chosen number of merges. Common words become single tokens; rare words are built from pieces like “un”, “believ”, “able”.</p><p>An unseen word is never a problem: it is split into the longest known pieces, down to single characters if needed. GPT-style models use tens of thousands to a few hundred thousand BPE tokens. Tokenisation explains several LLM quirks: they count letters badly because they see tokens, not letters, and prices are quoted per token.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">One merge</span><span class="eq-f">(a, b) = most frequent adjacent pair;  replace every “a b” with “ab”</span></div><div class="eq"><span class="eq-l">Vocabulary size</span><span class="eq-f">characters + number of merges</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Words: “low” ×5, “lower” ×2, “newest” ×6, “widest” ×3. The pairs (e, s) and (s, t) both appear 6 + 3 = 9 times, more than any other pair. Merge (e, s) into “es”; now (es, t) appears 9 times, so merge it into “est”. The common suffix has become a token after two merges.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module5/tokenization.html">Tokenisation (BPE) lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Drag the merges slider from 0 upwards. Which pieces appear first?</li><li>Type a word that is not in the text into "Try a new word". How does BPE split it? What does whole-word mode do?</li><li>Use the word-family preset. Do -er and -est become tokens?</li><li>Watch the chart: how fast does the token count drop for the first merges, and for the last ones?</li></ol>
+    <p class="also"><a class="btn" href="../../module5/tokenization.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m5/tokenization">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Assuming one token = one word (in English, a token is roughly ¾ of a word).</li><li>Comparing token counts across tokenisers.</li><li>Forgetting that languages under-represented in training get split into many more tokens.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>What happens to a word that never appeared in training?</summary><p>It is split into smaller known pieces, at worst single characters.</p></details><details><summary><span class="qn">Q2</span>Why not use whole words as tokens?</summary><p>The vocabulary would be enormous and every new word would be unknown.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Token</dt><dd>A unit of text the model sees.</dd></div><div><dt>BPE</dt><dd>Byte-pair encoding.</dd></div><div><dt>Sub-word</dt><dd>A piece smaller than a word, larger than a character.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="bag-of-words.html"><span>Previous</span>5.1 Bag of words and TF-IDF</a><a class="next" href="n-gram.html"><span>Next</span>5.3 N-gram models</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

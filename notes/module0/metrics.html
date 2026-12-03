@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.7 Evaluation metrics: lecture notes · AI Playground</title>
+<meta name="description" content="Accuracy is not enough. Precision, recall, F1 and ROC/AUC each answer a different question about a classifier’s mistakes.">
+<meta property="og:title" content="0.7 Evaluation metrics: lecture notes · AI Playground">
+<meta property="og:description" content="Accuracy is not enough. Precision, recall, F1 and ROC/AUC each answer a different question about a classifier’s mistakes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 0 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 0</span>Foundations</a>
+  <ol><li><a href="vectors.html"><span class="n">0.1</span>Data as vectors</a></li><li><a href="distance.html"><span class="n">0.2</span>Distance and similarity</a></li><li><a href="loss.html"><span class="n">0.3</span>Loss functions</a></li><li><a href="gradient-descent.html"><span class="n">0.4</span>Gradient descent</a></li><li><a href="cross-validation.html"><span class="n">0.5</span>Train/test and cross-validation</a></li><li><a href="bias-variance.html"><span class="n">0.6</span>Bias and variance</a></li><li><a href="metrics.html" aria-current="page"><span class="n">0.7</span>Evaluation metrics</a></li><li><a href="feature-scaling.html"><span class="n">0.8</span>Feature scaling</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 0</a> / Lecture 0.7</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 0.7 <span class="tag t-core">Core</span> <span class="mins">30 min read</span></p>
+    <h1>Evaluation metrics</h1>
+    <p class="lead">Accuracy is not enough. Precision, recall, F1 and ROC/AUC each answer a different question about a classifier’s mistakes.</p>
+  </header>
+  <a class="demo" href="../../module0/metrics.html">
+    <img src="../img/m0-metrics.jpg" alt="Screenshot of the Evaluation metrics lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 0.7</span><b>Precision, recall, F1 and the ROC curve, live as you slide the decision threshold.</b><span class="demo-knobs">You control: threshold, boundary shape</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A classifier can be wrong in two ways. A <b>false positive</b> says “yes” when the truth is no (a healthy patient flagged as ill). A <b>false negative</b> says “no” when the truth is yes (an ill patient missed). Counting all four outcomes gives the <b>confusion matrix</b>.</p><p><b>Accuracy</b> is the share of correct answers. It is misleading when one class is rare: if 1% of emails are fraud, a model that always says “not fraud” is 99% accurate and useless.</p><p><b>Precision</b> asks: of everything I flagged, how much was right? <b>Recall</b> asks: of everything I should have flagged, how much did I find? Many models output a probability and use a <b>threshold</b> to decide. Lowering it flags more points: recall rises, precision falls. <b>F1</b> combines the two in one number.</p><p>The <b>ROC curve</b> plots true-positive rate against false-positive rate for every threshold. The <b>area under the curve</b> (AUC) measures how well the model ranks positives above negatives, independent of any threshold: 1.0 is perfect, 0.5 is coin-flipping. Choosing the threshold is a decision about which mistake costs more, and that is a question about the real problem, not about the model.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Precision</span><span class="eq-f">TP / (TP + FP)</span></div><div class="eq"><span class="eq-l">Recall (true-positive rate)</span><span class="eq-f">TP / (TP + FN)</span></div><div class="eq"><span class="eq-l">False-positive rate</span><span class="eq-f">FP / (FP + TN)</span></div><div class="eq"><span class="eq-l">F1</span><span class="eq-f">2 · precision · recall / (precision + recall)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">100 patients, 10 ill. The model flags 15; 8 of them are ill. TP = 8, FP = 7, FN = 2, TN = 83. Accuracy = 91%. Precision = 8/15 ≈ 0.53. Recall = 8/10 = 0.80. F1 = 2 · 0.53 · 0.80 / 1.33 ≈ 0.64.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module0/metrics.html">Evaluation metrics lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Choose "Rare class B". Accuracy looks great even for a model that always says A. Check recall instead.</li><li>Lower the threshold to 0.1: recall goes up, precision goes down. Raise it to 0.9: the opposite.</li><li>Watch the red dot move along the ROC curve as you slide the threshold. The curve itself does not change.</li><li>Think of a disease test or a spam filter: which mistake is worse, and which threshold would you choose?</li></ol>
+    <p class="also"><a class="btn" href="../../module0/metrics.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m0/metrics">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Reporting accuracy on imbalanced data.</li><li>Choosing a threshold of 0.5 by habit instead of by the cost of each mistake.</li><li>Reading AUC as accuracy. It measures ranking, not the error rate at your threshold.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>A spam filter that sends real mail to spam is very annoying. Which metric should be high?</summary><p>Precision for the spam class: when it says spam, it should be right.</p></details><details><summary><span class="qn">Q2</span>For a cancer screening test, which mistake is worse and which metric matters most?</summary><p>A missed case (false negative) is usually worse, so recall matters most; follow-up tests can sort out false alarms.</p></details><details><summary><span class="qn">Q3</span>Does moving the threshold change the ROC curve?</summary><p>No. The curve already includes every threshold; moving it only moves your position along the curve.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Confusion matrix</dt><dd>Table of TP, FP, FN, TN.</dd></div><div><dt>Threshold</dt><dd>Probability above which the model says yes.</dd></div><div><dt>AUC</dt><dd>Area under the ROC curve; ranking quality.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="bias-variance.html"><span>Previous</span>0.6 Bias and variance</a><a class="next" href="feature-scaling.html"><span>Next</span>0.8 Feature scaling</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

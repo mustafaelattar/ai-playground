@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.1 Linear regression: lecture notes · AI Playground</title>
+<meta name="description" content="Fit the straight line that makes the average squared error as small as possible, either exactly with algebra or step by step with gradient descent.">
+<meta property="og:title" content="1.1 Linear regression: lecture notes · AI Playground">
+<meta property="og:description" content="Fit the straight line that makes the average squared error as small as possible, either exactly with algebra or step by step with gradient descent.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 1 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 1</span>Classic supervised learning</a>
+  <ol><li><a href="linear-regression.html" aria-current="page"><span class="n">1.1</span>Linear regression</a></li><li><a href="polynomial-regression.html"><span class="n">1.2</span>Polynomial regression</a></li><li><a href="logistic-regression.html"><span class="n">1.3</span>Logistic regression</a></li><li><a href="knn.html"><span class="n">1.4</span>k-Nearest Neighbours</a></li><li><a href="naive-bayes.html"><span class="n">1.5</span>Naive Bayes</a></li><li><a href="decision-tree.html"><span class="n">1.6</span>Decision tree</a></li><li><a href="random-forest.html"><span class="n">1.7</span>Random forest</a></li><li><a href="boosting.html"><span class="n">1.8</span>Boosting (AdaBoost)</a></li><li><a href="linear-svm.html"><span class="n">1.9</span>Linear SVM</a></li><li><a href="kernel-svm.html"><span class="n">1.10</span>Kernel SVM</a></li><li><a href="ridge-lasso.html"><span class="n">1.11</span>Ridge and Lasso</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 1</a> / Lecture 1.1</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 1.1 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>Linear regression</h1>
+    <p class="lead">Fit the straight line that makes the average squared error as small as possible, either exactly with algebra or step by step with gradient descent.</p>
+  </header>
+  <a class="demo" href="../../module1/linear-regression.html">
+    <img src="../img/m1-linear-regression.jpg" alt="Screenshot of the Linear regression lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 1.1</span><b>The best straight line, solved exactly or by gradient descent.</b><span class="demo-knobs">You control: method, learning rate, steps</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Linear regression predicts a number from features with a weighted sum: ŷ = w·x + b. With one feature that is a line; with more features it is a flat plane or hyperplane. The weight w tells you how much the prediction changes when x goes up by one unit.</p><p>Training chooses w and b to minimise mean squared error. For this one model there is an exact answer, the <b>normal equation</b>, solved in one step. Gradient descent reaches the same answer by many small steps; it is slower here but is the method that scales to every model later in the course.</p><p>A line cannot bend. If the data follow a curve, training and test error both stay high: underfitting. The fix is not a better training method but a more flexible model, which is the next lecture.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Model</span><span class="eq-f">ŷ = w₁x₁ + w₂x₂ + … + b</span></div><div class="eq"><span class="eq-l">Exact solution (normal equation)</span><span class="eq-f">w = (XᵀX)⁻¹ Xᵀy</span></div><div class="eq"><span class="eq-l">One-feature closed form</span><span class="eq-f">w = Σ(x−x̄)(y−ȳ) / Σ(x−x̄)²,   b = ȳ − w x̄</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Points (1, 2), (2, 4), (3, 5). x̄ = 2, ȳ = 11/3 ≈ 3.67. Σ(x−x̄)(y−ȳ) = (−1)(−1.67) + 0 + (1)(1.33) = 3. Σ(x−x̄)² = 2. So w = 1.5 and b = 3.67 − 3 = 0.67. Prediction at x = 4: 6.67.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module1/linear-regression.html">Linear regression lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Pick Gradient descent and set the learning rate very low. Watch the loss curve fall slowly and the line stop short.</li><li>Push the learning rate above 1. The loss explodes: the steps are too big and overshoot.</li><li>Choose the Parabola. A straight line cannot bend, so both errors stay high. This is underfitting.</li><li>Drop the number of points to 10 and press New random sample a few times. How much does the line move?</li></ol>
+    <p class="also"><a class="btn" href="../../module1/linear-regression.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m1/linear-regression">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Reading a weight as cause and effect. It measures association in this data only.</li><li>Extrapolating far beyond the range of the training data.</li><li>Comparing weights of features on different scales to decide which is “more important”.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Gradient descent and the exact method give the same line. Why learn gradient descent at all?</summary><p>The exact method only exists for a few models; gradient descent works for almost any model, including neural networks.</p></details><details><summary><span class="qn">Q2</span>Both training and test error are high on a curved dataset. What is the problem?</summary><p>Underfitting (high bias): a straight line cannot represent the curve.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Regression</dt><dd>Predicting a number.</dd></div><div><dt>Weight / coefficient</dt><dd>Multiplier for one feature.</dd></div><div><dt>Intercept / bias b</dt><dd>Prediction when all features are zero.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="index.html"><span>Back to</span>Module 1 overview</a><a class="next" href="polynomial-regression.html"><span>Next</span>1.2 Polynomial regression</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

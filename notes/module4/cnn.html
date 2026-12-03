@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.4 CNN (LeNet-style): lecture notes · AI Playground</title>
+<meta name="description" content="Stack convolution, ReLU and pooling a few times, then finish with a dense layer. Early layers find strokes; later layers combine them into parts; the end decides the class.">
+<meta property="og:title" content="4.4 CNN (LeNet-style): lecture notes · AI Playground">
+<meta property="og:description" content="Stack convolution, ReLU and pooling a few times, then finish with a dense layer. Early layers find strokes; later layers combine them into parts; the end decides the class.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 4 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 4</span>Convolutional networks and computer vision</a>
+  <ol><li><a href="image-grid.html"><span class="n">4.1</span>Image as numbers</a></li><li><a href="convolution.html"><span class="n">4.2</span>Convolution</a></li><li><a href="pooling.html"><span class="n">4.3</span>Pooling and stride</a></li><li><a href="cnn.html" aria-current="page"><span class="n">4.4</span>CNN (LeNet-style)</a></li><li><a href="deep-cnn.html"><span class="n">4.5</span>Deep CNNs and ResNet</a></li><li><a href="transfer-learning.html"><span class="n">4.6</span>Transfer learning</a></li><li><a href="object-detection.html"><span class="n">4.7</span>Object detection</a></li><li><a href="segmentation.html"><span class="n">4.8</span>Segmentation (U-Net)</a></li><li><a href="saliency.html"><span class="n">4.9</span>Saliency and Grad-CAM</a></li><li><a href="adversarial.html"><span class="n">4.10</span>Adversarial examples</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 4</a> / Lecture 4.4</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 4.4 <span class="tag t-core">Core</span> <span class="mins">35 min read</span></p>
+    <h1>CNN (LeNet-style)</h1>
+    <p class="lead">Stack convolution, ReLU and pooling a few times, then finish with a dense layer. Early layers find strokes; later layers combine them into parts; the end decides the class.</p>
+  </header>
+  <a class="demo" href="../../module4/cnn.html">
+    <img src="../img/m4-cnn.jpg" alt="Screenshot of the CNN (LeNet-style) lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 4.4</span><b>Train a small CNN on digits or shapes, then test it on your own drawing and see its feature maps.</b><span class="demo-knobs">You control: filters, kernel size, epochs</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A classic <b>CNN</b> (like LeNet, 1998, which read handwritten cheques) repeats a block: convolution with several filters, ReLU, pooling. Layer 1 filters see raw pixels and learn edges and corners. Layer 2 filters see layer-1 maps and combine them into larger parts such as loops and crossings. The final maps are flattened into a list and a dense layer with softmax gives class probabilities.</p><p>Compared with a dense network on raw pixels, a CNN has far fewer weights, because filters are small and shared, and it builds in a sensible assumption: nearby pixels belong together, and a pattern means the same thing wherever it appears. That is why CNNs dominated computer vision from 2012 (AlexNet) until vision transformers arrived.</p><p>Everything is trained end to end with backpropagation and an optimiser such as Adam. More filters usually means better accuracy and slower training. More varied training data, including <b>data augmentation</b> (small shifts, rotations, distortions), usually helps most on real-world inputs such as your own drawings.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Weights in a conv layer</span><span class="eq-f">k × k × C<sub>in</sub> × C<sub>out</sub> + C<sub>out</sub></span></div><div class="eq"><span class="eq-l">Typical pipeline</span><span class="eq-f">[conv → ReLU → pool] × 2 → flatten → dense → softmax</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">A 16 × 16 grey input. Conv with 8 filters of 3 × 3: 3·3·1·8 + 8 = 80 weights. Pool to 8 × 8. Conv with 16 filters: 3·3·8·16 + 16 = 1168. Pool to 4 × 4 × 16 = 256 values. Dense to 10 classes: 2570. Total about 3800 weights. A dense layer from 256 pixels to just 64 hidden neurons would already need 16,448.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module4/cnn.html">CNN (LeNet-style) lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Draw a digit on the pad. The probabilities update as you draw. Which digits does it confuse?</li><li>Look at the feature maps beside the pad: which layer-1 maps light up for vertical strokes?</li><li>Train with 2 filters in each layer, then with 8 and 16. How much does test accuracy change, and how much slower is it?</li><li>Raise the distortion and the number of images together. More varied training data usually helps your drawings most.</li></ol>
+    <p class="also"><a class="btn" href="../../module4/cnn.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m4/cnn">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Testing on drawings that look different from the training data (thicker strokes, off-centre).</li><li>Assuming more filters always help with little data.</li><li>Reading individual filters as human concepts; many are hard to interpret.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why does a CNN need fewer weights than a dense network on images?</summary><p>Each filter is small and shared across all positions.</p></details><details><summary><span class="qn">Q2</span>What do layer-2 filters look at?</summary><p>The feature maps from layer 1, not the raw pixels.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>CNN</dt><dd>Convolutional neural network.</dd></div><div><dt>Flatten</dt><dd>Turn a stack of maps into one list.</dd></div><div><dt>Data augmentation</dt><dd>Making varied copies of training images.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="pooling.html"><span>Previous</span>4.3 Pooling and stride</a><a class="next" href="deep-cnn.html"><span>Next</span>4.5 Deep CNNs and ResNet</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

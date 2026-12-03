@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.1 Bag of words and TF-IDF: lecture notes · AI Playground</title>
+<meta name="description" content="Turn each document into a vector of word counts, give rare words more weight with TF-IDF, and compare documents by the angle between their vectors.">
+<meta property="og:title" content="5.1 Bag of words and TF-IDF: lecture notes · AI Playground">
+<meta property="og:description" content="Turn each document into a vector of word counts, give rare words more weight with TF-IDF, and compare documents by the angle between their vectors.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 5 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 5</span>Text and sequence models</a>
+  <ol><li><a href="bag-of-words.html" aria-current="page"><span class="n">5.1</span>Bag of words and TF-IDF</a></li><li><a href="tokenization.html"><span class="n">5.2</span>Tokenisation (BPE)</a></li><li><a href="n-gram.html"><span class="n">5.3</span>N-gram models</a></li><li><a href="word-embeddings.html"><span class="n">5.4</span>Word embeddings</a></li><li><a href="rnn.html"><span class="n">5.5</span>Recurrent networks</a></li><li><a href="lstm-gru.html"><span class="n">5.6</span>LSTM and GRU</a></li><li><a href="seq2seq.html"><span class="n">5.7</span>Encoder–decoder</a></li><li><a href="hmm.html"><span class="n">5.8</span>Hidden Markov models</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 5</a> / Lecture 5.1</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 5.1 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>Bag of words and TF-IDF</h1>
+    <p class="lead">Turn each document into a vector of word counts, give rare words more weight with TF-IDF, and compare documents by the angle between their vectors.</p>
+  </header>
+  <a class="demo" href="../../module5/bag-of-words.html">
+    <img src="../img/m5-bag-of-words.jpg" alt="Screenshot of the Bag of words and TF-IDF lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 5.1</span><b>Count words per document, weigh them with TF-IDF, and compare documents with cosine similarity.</b><span class="demo-knobs">You control: weighting, stop words, your own text</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Models need numbers, so text must be converted. The simplest method: split every document into words, collect the <b>vocabulary</b> of all distinct words, and describe each document by how many times it uses each word. That is a <b>bag of words</b>, because the order is thrown away: “dog bites man” and “man bites dog” become the same vector.</p><p>Raw counts over-weight words like “the” that appear everywhere and say nothing about the topic. One fix is removing a list of <b>stop words</b>. A better one is <b>TF-IDF</b>: multiply each count (term frequency) by the inverse document frequency, which is large for words that appear in few documents and small for words that appear in all of them.</p><p>Documents are compared with <b>cosine similarity</b>, the angle between their vectors, so a long and a short article about the same topic still match. Bag of words with TF-IDF powered search engines and spam filters for decades and is still a strong, fast baseline.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">TF-IDF</span><span class="eq-f">tfidf(w, d) = count(w, d) · idf(w)</span></div><div class="eq"><span class="eq-l">IDF (smoothed)</span><span class="eq-f">idf(w) = log( (1 + N) / (1 + df(w)) ) + 1</span></div><div class="eq"><span class="eq-l">Cosine similarity</span><span class="eq-f">cos(a, b) = a·b / (‖a‖ ‖b‖)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">N = 4 documents. “the” appears in all 4: idf = log(5/5) + 1 = 1. “goalkeeper” appears in 1: idf = log(5/2) + 1 ≈ 1.92. A document saying “the” 5 times and “goalkeeper” twice gets weights 5 and 3.8: the rare, topical word has caught up.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module5/bag-of-words.html">Bag of words and TF-IDF lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Switch between counts and TF-IDF. Which columns fade, and why?</li><li>Untick "remove stop words" with counts. Which pairs of documents suddenly look similar?</li><li>Edit the text: add a document that mixes two topics. Which documents is it closest to?</li><li>Write "dog bites man" and "man bites dog" as two documents. What is their similarity?</li></ol>
+    <p class="also"><a class="btn" href="../../module5/bag-of-words.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m5/bag-of-words">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Forgetting that order is lost (negation, “not good”).</li><li>Huge, sparse vectors for large vocabularies.</li><li>Treating synonyms as unrelated: “car” and “automobile” share nothing in a bag of words.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Similarity of “dog bites man” and “man bites dog”?</summary><p>1.0: they contain exactly the same words with the same counts.</p></details><details><summary><span class="qn">Q2</span>Which words get the smallest IDF?</summary><p>Words that appear in every document.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Vocabulary</dt><dd>Set of distinct words.</dd></div><div><dt>Term frequency</dt><dd>How often a word appears in a document.</dd></div><div><dt>IDF</dt><dd>Inverse document frequency.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="index.html"><span>Back to</span>Module 5 overview</a><a class="next" href="tokenization.html"><span>Next</span>5.2 Tokenisation (BPE)</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

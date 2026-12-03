@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.6 Regularisation: lecture notes · AI Playground</title>
+<meta name="description" content="Networks can memorise noise. Penalise big weights, switch random neurons off, or stop training at the right moment.">
+<meta property="og:title" content="3.6 Regularisation: lecture notes · AI Playground">
+<meta property="og:description" content="Networks can memorise noise. Penalise big weights, switch random neurons off, or stop training at the right moment.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 3 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 3</span>Neural networks</a>
+  <ol><li><a href="perceptron.html"><span class="n">3.1</span>Perceptron</a></li><li><a href="activations.html"><span class="n">3.2</span>Activation functions</a></li><li><a href="mlp.html"><span class="n">3.3</span>Multi-layer perceptron</a></li><li><a href="backprop.html"><span class="n">3.4</span>Backpropagation</a></li><li><a href="optimizers.html"><span class="n">3.5</span>Optimisers</a></li><li><a href="regularisation.html" aria-current="page"><span class="n">3.6</span>Regularisation</a></li><li><a href="deep-networks.html"><span class="n">3.7</span>Deep networks</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 3</a> / Lecture 3.6</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 3.6 <span class="tag t-plus">Plus</span> <span class="mins">25 min read</span></p>
+    <h1>Regularisation</h1>
+    <p class="lead">Networks can memorise noise. Penalise big weights, switch random neurons off, or stop training at the right moment.</p>
+  </header>
+  <a class="demo" href="../../module3/regularisation.html">
+    <img src="../img/m3-regularisation.jpg" alt="Screenshot of the Regularisation lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 3.6</span><b>L2, dropout and early stopping against a network that memorises noisy labels.</b><span class="demo-knobs">You control: L2, dropout, early stopping</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A network with enough weights can fit every training point, including mislabelled ones. Training loss keeps falling, test loss turns upwards: overfitting. <b>Regularisation</b> is any trick that makes the network prefer simpler solutions.</p><p><b>L2 regularisation</b> (weight decay) adds a penalty on squared weights, exactly like ridge regression. Smaller weights mean smoother functions. <b>Dropout</b> switches off a random share of hidden neurons on every training step, so no single neuron can be relied on to memorise a point; the network learns redundant, robust features. At test time all neurons are used (with outputs scaled to match).</p><p><b>Early stopping</b> holds back part of the training data as a validation set, watches its loss after every epoch, and keeps the weights from the epoch where validation loss was lowest. <b>Patience</b> sets how many epochs without improvement to wait before stopping. Other common regularisers are data augmentation (Module 4) and simply getting more data.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">L2-penalised loss</span><span class="eq-f">L + λ Σ w²</span></div><div class="eq"><span class="eq-l">Dropout (training)</span><span class="eq-f">ã = a · mask / (1 − p),  mask ~ Bernoulli(1 − p)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Dropout 0.3 on a layer of 10 neurons: on each step about 3 random neurons output zero, and the rest are scaled by 1/0.7 ≈ 1.43 so the expected total stays the same. At test time no neurons are dropped and no scaling is needed.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module3/regularisation.html">Regularisation lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>With everything off, train on the moons with wrong labels. The boundary wraps around single noisy points and test loss climbs.</li><li>Turn on L2 step by step. The boundary smooths out. Too much and it underfits.</li><li>Try dropout 0.3 instead. Training loss becomes noisy but test accuracy improves.</li><li>Turn on early stopping and look at where the dashed line lands on the loss chart.</li></ol>
+    <p class="also"><a class="btn" href="../../module3/regularisation.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m3/regularisation">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Using dropout at test time by mistake.</li><li>Choosing the early-stopping epoch with the test set.</li><li>Too much regularisation: the model underfits.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why does training loss become noisy with dropout?</summary><p>Each step uses a different random sub-network, so the loss changes from step to step.</p></details><details><summary><span class="qn">Q2</span>What does early stopping need that the other methods do not?</summary><p>A validation set held out from training.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Weight decay</dt><dd>Another name for L2 regularisation.</dd></div><div><dt>Dropout</dt><dd>Randomly zeroing neurons during training.</dd></div><div><dt>Validation set</dt><dd>Data held out from training to make choices.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="optimizers.html"><span>Previous</span>3.5 Optimisers</a><a class="next" href="deep-networks.html"><span>Next</span>3.7 Deep networks</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

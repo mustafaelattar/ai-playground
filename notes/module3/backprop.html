@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.4 Backpropagation: lecture notes · AI Playground</title>
+<meta name="description" content="Run the input forward to get a loss, then send the error backwards layer by layer with the chain rule, so every weight learns how it contributed.">
+<meta property="og:title" content="3.4 Backpropagation: lecture notes · AI Playground">
+<meta property="og:description" content="Run the input forward to get a loss, then send the error backwards layer by layer with the chain rule, so every weight learns how it contributed.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 3 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 3</span>Neural networks</a>
+  <ol><li><a href="perceptron.html"><span class="n">3.1</span>Perceptron</a></li><li><a href="activations.html"><span class="n">3.2</span>Activation functions</a></li><li><a href="mlp.html"><span class="n">3.3</span>Multi-layer perceptron</a></li><li><a href="backprop.html" aria-current="page"><span class="n">3.4</span>Backpropagation</a></li><li><a href="optimizers.html"><span class="n">3.5</span>Optimisers</a></li><li><a href="regularisation.html"><span class="n">3.6</span>Regularisation</a></li><li><a href="deep-networks.html"><span class="n">3.7</span>Deep networks</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 3</a> / Lecture 3.4</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 3.4 <span class="tag t-plus">Plus</span> <span class="mins">35 min read</span></p>
+    <h1>Backpropagation</h1>
+    <p class="lead">Run the input forward to get a loss, then send the error backwards layer by layer with the chain rule, so every weight learns how it contributed.</p>
+  </header>
+  <a class="demo" href="../../module3/backprop.html">
+    <img src="../img/m3-backprop.jpg" alt="Screenshot of the Backpropagation lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 3.4</span><b>Follow one point forward to a prediction and backward as gradients, with every number shown.</b><span class="demo-knobs">You control: hidden neurons, point, direction</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A network may have millions of weights, and gradient descent needs the slope of the loss with respect to each one. <b>Backpropagation</b> computes them all in one backward sweep, at roughly the cost of one forward pass.</p><p><b>Forward pass</b>: each neuron computes z = Σ w·a + b and a = f(z); the output gives probabilities and the loss for this point. <b>Backward pass</b>: start at the output. With softmax and cross-entropy, the error signal at each output is simply δ = p − y (predicted probability minus the true answer, 1 or 0). A hidden neuron’s δ is the weighted sum of the δs above it, times its own slope f′(z). The gradient of a weight is the δ of the neuron it feeds times the activation coming into it.</p><p>This is just the chain rule from calculus applied systematically. Two consequences matter. A point the network already gets right with confidence has δ near zero and contributes almost nothing. And every δ is multiplied by slopes on the way back, which is the root of the vanishing-gradient problem in deep networks.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Output error (softmax + cross-entropy)</span><span class="eq-f">δ<sub>k</sub> = p<sub>k</sub> − y<sub>k</sub></span></div><div class="eq"><span class="eq-l">Hidden error</span><span class="eq-f">δ<sub>j</sub> = f′(z<sub>j</sub>) · Σ<sub>k</sub> w<sub>jk</sub> δ<sub>k</sub></span></div><div class="eq"><span class="eq-l">Weight gradient</span><span class="eq-f">∂L/∂w<sub>ij</sub> = a<sub>i</sub> · δ<sub>j</sub></span></div><div class="eq"><span class="eq-l">Update</span><span class="eq-f">w ← w − η · ∂L/∂w</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Output probability for the true class is 0.7, so δ = 0.7 − 1 = −0.3. A hidden ReLU neuron with z = 1.2 (slope 1) and output a = 1.2 feeds it with weight 0.5. Weight gradient = 1.2 × (−0.3) = −0.36, so gradient descent increases that weight. The hidden neuron’s own δ = 1 × 0.5 × (−0.3) = −0.15, which then flows to the weights below it.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module3/backprop.html">Backpropagation lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Set the replay to 0%: the network is untrained, the probabilities are near 50/50 and the errors are big.</li><li>At 100%, pick a point the network gets right. The deltas and gradients are tiny: nothing left to learn from it.</li><li>Find a misclassified point (marked with a red ring). Its gradients are the biggest.</li><li>Switch between Forward and Backward to see values flow right, then errors flow left.</li></ol>
+    <p class="also"><a class="btn" href="../../module3/backprop.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m3/backprop">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Thinking backprop is a learning algorithm; it only computes gradients. The optimiser does the learning.</li><li>Forgetting the activation slope: zero slope blocks the signal.</li><li>Expecting large gradients from points that are already right.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why is backprop efficient?</summary><p>It reuses each layer’s δ to compute the layer below, so all gradients cost about one extra pass.</p></details><details><summary><span class="qn">Q2</span>A confidently correct point has p = 0.99 for the right class. What is its output δ?</summary><p>−0.01: almost nothing to learn from it.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Forward pass</dt><dd>Computing outputs from inputs.</dd></div><div><dt>Backward pass</dt><dd>Computing gradients from the loss back to the inputs.</dd></div><div><dt>Chain rule</dt><dd>Derivative of a composition is the product of derivatives.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="mlp.html"><span>Previous</span>3.3 Multi-layer perceptron</a><a class="next" href="optimizers.html"><span>Next</span>3.5 Optimisers</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

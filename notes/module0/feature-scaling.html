@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.8 Feature scaling: lecture notes · AI Playground</title>
+<meta name="description" content="When one feature is much bigger than another, the loss landscape becomes a narrow valley and gradient descent crawls. Standardising makes it a round bowl.">
+<meta property="og:title" content="0.8 Feature scaling: lecture notes · AI Playground">
+<meta property="og:description" content="When one feature is much bigger than another, the loss landscape becomes a narrow valley and gradient descent crawls. Standardising makes it a round bowl.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 0 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 0</span>Foundations</a>
+  <ol><li><a href="vectors.html"><span class="n">0.1</span>Data as vectors</a></li><li><a href="distance.html"><span class="n">0.2</span>Distance and similarity</a></li><li><a href="loss.html"><span class="n">0.3</span>Loss functions</a></li><li><a href="gradient-descent.html"><span class="n">0.4</span>Gradient descent</a></li><li><a href="cross-validation.html"><span class="n">0.5</span>Train/test and cross-validation</a></li><li><a href="bias-variance.html"><span class="n">0.6</span>Bias and variance</a></li><li><a href="metrics.html"><span class="n">0.7</span>Evaluation metrics</a></li><li><a href="feature-scaling.html" aria-current="page"><span class="n">0.8</span>Feature scaling</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 0</a> / Lecture 0.8</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 0.8 <span class="tag t-plus">Plus</span> <span class="mins">20 min read</span></p>
+    <h1>Feature scaling</h1>
+    <p class="lead">When one feature is much bigger than another, the loss landscape becomes a narrow valley and gradient descent crawls. Standardising makes it a round bowl.</p>
+  </header>
+  <a class="demo" href="../../module0/feature-scaling.html">
+    <img src="../img/m0-feature-scaling.jpg" alt="Screenshot of the Feature scaling lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 0.8</span><b>One big feature turns the loss bowl into a thin valley. Standardise and watch training speed up.</b><span class="demo-knobs">You control: scaling, learning rate, steps</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Suppose a model uses two features: x₁ between −1 and 1, and x₂ up to ±100. A small change to w₂ changes predictions a hundred times more than the same change to w₁. The loss is therefore very steep in the w₂ direction and almost flat in the w₁ direction: a long, thin valley.</p><p>Gradient descent uses one learning rate for all weights. To avoid bouncing out of the steep direction it must be tiny, and then progress along the flat direction is painfully slow. The path zig-zags across the valley.</p><p><b>Standardising</b> each feature (subtract its mean, divide by its standard deviation) puts every feature on a similar scale, about −1 to 1. The valley becomes a round bowl, the gradient points straight at the bottom, and a larger learning rate works. Compute the mean and spread on the <i>training</i> data only, then apply the same numbers to test data.</p><p>Scaling also matters for distance-based methods (k-NN, k-means, SVMs) and for regularisation, which compares weight sizes. Tree-based models do not care, because they only ever compare a feature with a threshold.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Standardisation (z-score)</span><span class="eq-f">z = (x − mean) / standard deviation</span></div><div class="eq"><span class="eq-l">Min–max scaling</span><span class="eq-f">x' = (x − min) / (max − min)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">House sizes 50, 100, 150 m²: mean 100, standard deviation ≈ 40.8. Standardised: −1.22, 0, 1.22. Bedroom counts 1, 2, 3: mean 2, standard deviation ≈ 0.82. Standardised: −1.22, 0, 1.22. Both features now speak the same language.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module0/feature-scaling.html">Feature scaling lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Pick "x₂ is 10× bigger" with scaling off. Watch the path bounce across the valley. Now tick scaling.</li><li>With "x₂ is 100× bigger" and no scaling, find any learning rate that converges in 100 steps. It is very hard.</li><li>Look at the left view: it is drawn with equal axes, so the unscaled data looks like a thin vertical line.</li><li>Compare the "steps to converge" tiles: they always show both versions.</li></ol>
+    <p class="also"><a class="btn" href="../../module0/feature-scaling.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m0/feature-scaling">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Fitting the scaler on all data before splitting (leakage).</li><li>Forgetting to apply the same scaling to new data at prediction time.</li><li>Scaling the target or label by accident and then reading predictions in the wrong units.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why can’t you just pick a bigger learning rate instead of scaling?</summary><p>The steep direction would overshoot and diverge. One learning rate cannot suit both directions at once.</p></details><details><summary><span class="qn">Q2</span>Does a decision tree need scaled features?</summary><p>No. A tree asks “is x above t?”, and rescaling x just rescales t.</p></details><details><summary><span class="qn">Q3</span>Which statistics do you use to scale the test set?</summary><p>The mean and standard deviation computed on the training set.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Standardise</dt><dd>Rescale to mean 0, spread 1.</dd></div><div><dt>Condition (of a problem)</dt><dd>How stretched the loss valley is; badly conditioned problems are slow to optimise.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="metrics.html"><span>Previous</span>0.7 Evaluation metrics</a><a class="next" href="../module1/index.html"><span>Next module</span>Module 1 overview</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

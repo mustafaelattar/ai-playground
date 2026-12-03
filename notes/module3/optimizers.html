@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.5 Optimisers: lecture notes · AI Playground</title>
+<meta name="description" content="Plain gradient descent takes the same-sized step in every direction. Momentum, RMSprop and Adam adapt the step to make training faster and steadier.">
+<meta property="og:title" content="3.5 Optimisers: lecture notes · AI Playground">
+<meta property="og:description" content="Plain gradient descent takes the same-sized step in every direction. Momentum, RMSprop and Adam adapt the step to make training faster and steadier.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 3 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 3</span>Neural networks</a>
+  <ol><li><a href="perceptron.html"><span class="n">3.1</span>Perceptron</a></li><li><a href="activations.html"><span class="n">3.2</span>Activation functions</a></li><li><a href="mlp.html"><span class="n">3.3</span>Multi-layer perceptron</a></li><li><a href="backprop.html"><span class="n">3.4</span>Backpropagation</a></li><li><a href="optimizers.html" aria-current="page"><span class="n">3.5</span>Optimisers</a></li><li><a href="regularisation.html"><span class="n">3.6</span>Regularisation</a></li><li><a href="deep-networks.html"><span class="n">3.7</span>Deep networks</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 3</a> / Lecture 3.5</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 3.5 <span class="tag t-plus">Plus</span> <span class="mins">25 min read</span></p>
+    <h1>Optimisers</h1>
+    <p class="lead">Plain gradient descent takes the same-sized step in every direction. Momentum, RMSprop and Adam adapt the step to make training faster and steadier.</p>
+  </header>
+  <a class="demo" href="../../module3/optimizers.html">
+    <img src="../img/m3-optimizers.jpg" alt="Screenshot of the Optimisers lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 3.5</span><b>SGD, Momentum, RMSprop and Adam race from the same start.</b><span class="demo-knobs">You control: learning rate, epochs, batch size</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p><b>SGD</b> steps by learning rate × gradient. On real loss surfaces some directions are steep and others flat, so a single learning rate is too big for some weights and too small for others.</p><p><b>Momentum</b> keeps a running velocity: each step adds the new gradient to a fraction of the previous step. Consistent directions build speed; zig-zags cancel. <b>RMSprop</b> keeps a running average of each weight’s squared gradient and divides the step by its square root, so weights with large gradients take smaller steps and weights with tiny gradients take larger ones.</p><p><b>Adam</b> combines both: momentum for direction and RMSprop-style scaling for size, with a small correction for the first steps. It works well with little tuning and is the usual default for neural networks. SGD with momentum and a well-tuned schedule is still common for image models, where it sometimes generalises slightly better.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Momentum</span><span class="eq-f">v ← βv + g,   w ← w − ηv</span></div><div class="eq"><span class="eq-l">RMSprop</span><span class="eq-f">s ← ρs + (1−ρ)g²,   w ← w − η g / (√s + ε)</span></div><div class="eq"><span class="eq-l">Adam</span><span class="eq-f">m ← β₁m + (1−β₁)g,  s ← β₂s + (1−β₂)g²,  w ← w − η m̂ / (√ŝ + ε)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Two weights with gradients 100 and 0.01. SGD with η = 0.001 moves them by 0.1 and 0.00001: one overshoots, the other barely moves. RMSprop divides each by about its own size, so both move by roughly η = 0.001 per step.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module3/optimizers.html">Optimisers lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Look at the loss curves. Which optimiser gets lowest fastest?</li><li>Lower the learning rate a lot. SGD nearly stops; Adam and RMSprop still move, because they rescale their steps.</li><li>Raise the learning rate to the top. Which ones become unstable?</li><li>Use "Show the boundary of" to compare what each network has learned after the same number of epochs.</li></ol>
+    <p class="also"><a class="btn" href="../../module3/optimizers.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m3/optimizers">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Assuming Adam needs no learning-rate tuning at all.</li><li>Comparing optimisers at one learning rate only.</li><li>Forgetting the batch size changes the best learning rate.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why does RMSprop keep moving when the learning rate is tiny and gradients are small?</summary><p>It divides by the recent gradient size, so small gradients still produce steps of a useful size.</p></details><details><summary><span class="qn">Q2</span>What two ideas does Adam combine?</summary><p>Momentum (averaged gradient direction) and per-weight step scaling (RMSprop).</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Optimiser</dt><dd>Rule that turns gradients into weight updates.</dd></div><div><dt>Velocity</dt><dd>Running average of past steps.</dd></div><div><dt>Adaptive learning rate</dt><dd>Per-weight step size based on gradient history.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="backprop.html"><span>Previous</span>3.4 Backpropagation</a><a class="next" href="regularisation.html"><span>Next</span>3.6 Regularisation</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

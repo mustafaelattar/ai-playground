@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.7 Deep networks: lecture notes · AI Playground</title>
+<meta name="description" content="In a deep network the error signal is multiplied at every layer. If those factors are small it vanishes; if large it explodes. Good activations, initialisation and normalisation keep it healthy.">
+<meta property="og:title" content="3.7 Deep networks: lecture notes · AI Playground">
+<meta property="og:description" content="In a deep network the error signal is multiplied at every layer. If those factors are small it vanishes; if large it explodes. Good activations, initialisation and normalisation keep it healthy.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 3 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 3</span>Neural networks</a>
+  <ol><li><a href="perceptron.html"><span class="n">3.1</span>Perceptron</a></li><li><a href="activations.html"><span class="n">3.2</span>Activation functions</a></li><li><a href="mlp.html"><span class="n">3.3</span>Multi-layer perceptron</a></li><li><a href="backprop.html"><span class="n">3.4</span>Backpropagation</a></li><li><a href="optimizers.html"><span class="n">3.5</span>Optimisers</a></li><li><a href="regularisation.html"><span class="n">3.6</span>Regularisation</a></li><li><a href="deep-networks.html" aria-current="page"><span class="n">3.7</span>Deep networks</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 3</a> / Lecture 3.7</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 3.7 <span class="tag t-stretch">Stretch</span> <span class="mins">30 min read</span></p>
+    <h1>Deep networks</h1>
+    <p class="lead">In a deep network the error signal is multiplied at every layer. If those factors are small it vanishes; if large it explodes. Good activations, initialisation and normalisation keep it healthy.</p>
+  </header>
+  <a class="demo" href="../../module3/deep-networks.html">
+    <img src="../img/m3-deep-networks.jpg" alt="Screenshot of the Deep networks lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 3.7</span><b>Vanishing gradients, good initialisation and layer normalisation, layer by layer.</b><span class="demo-knobs">You control: depth, activation, init, layer norm</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Backpropagation multiplies the error signal by a weight and an activation slope at every layer. With sigmoid, the slope is at most 0.25, so after 8 layers the signal can be reduced to 0.25<sup>8</sup> ≈ 0.00002 of its size. The first layers then hardly learn: the <b>vanishing gradient</b> problem. If the weights are large, the opposite happens and gradients explode.</p><p>Three fixes made deep learning work. <b>ReLU</b> activations have slope 1 where active. <b>Careful initialisation</b> sets the starting weight size so that signals keep roughly the same variance from layer to layer: Xavier/Glorot initialisation for tanh, He initialisation for ReLU. <b>Normalisation layers</b> (batch norm, layer norm) rescale each layer’s values to mean 0 and spread 1 during training, which keeps them in a healthy range at any depth.</p><p>A fourth fix, skip connections, appears in Module 4 (ResNet) and is used in every transformer. Together these let networks with hundreds of layers train reliably.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Signal after L layers (rough)</span><span class="eq-f">δ<sub>1</sub> ≈ δ<sub>L</sub> · Π (w · f′)</span></div><div class="eq"><span class="eq-l">Xavier init</span><span class="eq-f">Var(w) = 2 / (n<sub>in</sub> + n<sub>out</sub>)</span></div><div class="eq"><span class="eq-l">He init</span><span class="eq-f">Var(w) = 2 / n<sub>in</sub></span></div><div class="eq"><span class="eq-l">Layer norm</span><span class="eq-f">â = (a − mean) / √(var + ε),  then scale and shift</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">A layer with 100 inputs and ReLU. He initialisation draws weights with variance 2/100 = 0.02, standard deviation about 0.14. Weights of standard deviation 1 instead would multiply the signal’s size by roughly √50 ≈ 7 per layer: after 10 layers, about 10<sup>8</sup> times too big.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module3/deep-networks.html">Deep networks lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Depth 8 with sigmoid: the gradient chart drops off a cliff towards layer 1 (about a million times smaller) and the network does not learn.</li><li>Same depth, ReLU with He init. The line becomes nearly flat, so every layer gets a useful signal, and training works.</li><li>Tanh with "small" init: the signal shrinks layer by layer until nothing reaches the start. Xavier fixes it.</li><li>Tanh with "large" init: neurons get stuck at ±1 and training stalls. Now turn on layer normalisation: it rescues training.</li></ol>
+    <p class="also"><a class="btn" href="../../module3/deep-networks.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m3/deep-networks">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Initialising all weights to zero: every neuron in a layer stays identical forever.</li><li>Deep sigmoid networks without normalisation.</li><li>Blaming the optimiser when the real problem is initialisation.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why does the gradient shrink layer by layer with sigmoid?</summary><p>Each layer multiplies it by a slope of at most 0.25 (times the weights), so the product shrinks geometrically.</p></details><details><summary><span class="qn">Q2</span>What does He initialisation try to keep constant?</summary><p>The variance of activations (and gradients) from layer to layer.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Vanishing gradient</dt><dd>Gradients shrinking towards the first layers.</dd></div><div><dt>Exploding gradient</dt><dd>Gradients growing uncontrollably.</dd></div><div><dt>Normalisation layer</dt><dd>Rescales activations to a standard range.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="regularisation.html"><span>Previous</span>3.6 Regularisation</a><a class="next" href="../module4/index.html"><span>Next module</span>Module 4 overview</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

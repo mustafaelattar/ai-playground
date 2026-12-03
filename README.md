@@ -1,6 +1,6 @@
 # AI Playground
 
-Interactive labs that show how AI algorithms really work, from basic machine learning up to CNNs and sequence models. Every lab runs entirely in the browser: no server, no install.
+A hands-on course in how AI works: 52 short lectures, each built around an interactive lab, from basic machine learning up to CNNs and sequence models. Every lab runs entirely in the browser: no server, no install.
 
 **Live site:** https://ai-playground.melattar.com
 
@@ -8,9 +8,12 @@ Interactive labs that show how AI algorithms really work, from basic machine lea
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The whole playground in one self-contained file (all modules, sidebar navigation) |
-| `module0/` … `module5/` | The same labs as separate pages, one folder per module, each with its own overview `index.html` |
+| `index.html` | Course home: how the course works and the full syllabus |
+| `notes/` | Lecture notes: one overview per module (`notes/moduleN/index.html`) and one lecture per lab, with lab screenshots in `notes/img/` |
+| `playground.html` | The whole playground in one self-contained file (all modules, sidebar navigation) |
+| `module0/` … `module5/` | The labs as separate pages, one folder per module, each with its own overview `index.html` |
 | `source/` | The shared lab engine and the Python scripts that generate the pages |
+| `source/site/` | The course site generator: lecture text in `content/mN.py`, `build_site.py`, `notes.css`, and the screenshot scripts |
 
 ## Modules
 
@@ -23,7 +26,11 @@ Interactive labs that show how AI algorithms really work, from basic machine lea
 
 ## Running locally
 
-Open `index.html` in any modern browser. That's it.
+Open `index.html` in any modern browser. That's it. For the labs on their own, open `playground.html`, which works offline as a single file.
+
+## Updating the lecture notes
+
+Edit the text in `source/site/content/mN.py`, then run `python3 source/site/build_site.py` from the repository root. It rebuilds `index.html` and `notes/`, and adds the "Notes" button to any lab page that lacks it (safe to run again after regenerating labs). To refresh screenshots, serve the folder on port 8765 and run `node source/site/shoot.js RAW_DIR`, then `python3 source/site/shrink.py RAW_DIR notes/img`.
 
 ## Hosting
 

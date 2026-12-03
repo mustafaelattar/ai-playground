@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.6 Bias and variance: lecture notes · AI Playground</title>
+<meta name="description" content="Errors come from two sources: a model too simple to capture the pattern (bias) and a model so flexible it chases noise (variance).">
+<meta property="og:title" content="0.6 Bias and variance: lecture notes · AI Playground">
+<meta property="og:description" content="Errors come from two sources: a model too simple to capture the pattern (bias) and a model so flexible it chases noise (variance).">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 0 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 0</span>Foundations</a>
+  <ol><li><a href="vectors.html"><span class="n">0.1</span>Data as vectors</a></li><li><a href="distance.html"><span class="n">0.2</span>Distance and similarity</a></li><li><a href="loss.html"><span class="n">0.3</span>Loss functions</a></li><li><a href="gradient-descent.html"><span class="n">0.4</span>Gradient descent</a></li><li><a href="cross-validation.html"><span class="n">0.5</span>Train/test and cross-validation</a></li><li><a href="bias-variance.html" aria-current="page"><span class="n">0.6</span>Bias and variance</a></li><li><a href="metrics.html"><span class="n">0.7</span>Evaluation metrics</a></li><li><a href="feature-scaling.html"><span class="n">0.8</span>Feature scaling</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 0</a> / Lecture 0.6</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 0.6 <span class="tag t-plus">Plus</span> <span class="mins">25 min read</span></p>
+    <h1>Bias and variance</h1>
+    <p class="lead">Errors come from two sources: a model too simple to capture the pattern (bias) and a model so flexible it chases noise (variance).</p>
+  </header>
+  <a class="demo" href="../../module0/bias-variance.html">
+    <img src="../img/m0-bias-variance.jpg" alt="Screenshot of the Bias and variance lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 0.6</span><b>Retrain on many fresh samples. Too simple is consistently wrong; too complex is all over the place.</b><span class="demo-knobs">You control: degree, L2 penalty, samples</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Imagine collecting a fresh training set many times from the same process and fitting the same kind of model to each. If the model is very simple, say a straight line through a wave, all the fits look alike, and they all miss in the same way. That consistent miss is <b>bias</b>.</p><p>If the model is very flexible, such as a degree-12 polynomial, each fit chases the particular noise in its sample, and the fits disagree wildly with each other. That spread is <b>variance</b>.</p><p>The expected test error splits into bias² + variance + irreducible noise. Making a model more flexible lowers bias and raises variance. The best model sits where the sum is lowest. Two practical tools move this balance: <b>more data</b> lowers variance (but not bias), and <b>regularisation</b>, a penalty on large weights, trades a little bias for a big drop in variance.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Decomposition</span><span class="eq-f">Expected test error = bias² + variance + noise</span></div><div class="eq"><span class="eq-l">Bias²</span><span class="eq-f">(average prediction − true value)²</span></div><div class="eq"><span class="eq-l">Variance</span><span class="eq-f">average of (prediction − average prediction)²</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">True value at x = 0.5 is 1.0. Five straight-line fits predict 0.6, 0.62, 0.58, 0.61, 0.59: average 0.6, bias² = 0.16, variance ≈ 0.0002. Five degree-12 fits predict 1.4, 0.5, 1.2, 0.7, 1.2: average 1.0, bias² = 0, variance = 0.124. The flexible model is right on average but unreliable on any single sample.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module0/bias-variance.html">Bias and variance lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Degree 1 on the Wave: the faint curves agree with each other but all miss the wave. High bias, low variance.</li><li>Degree 12: the curves go everywhere. Low bias, high variance. Find the degree where the total in the chart is lowest.</li><li>At degree 12, raise the penalty. The spaghetti calms down.</li><li>Increase the number of points. Variance shrinks, bias does not.</li></ol>
+    <p class="also"><a class="btn" href="../../module0/bias-variance.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m0/bias-variance">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Thinking high variance means “the data are noisy”. It describes how much the model changes between samples.</li><li>Adding data to fix underfitting. More data reduces variance, not bias.</li><li>Treating the decomposition as something you compute on a real project. It needs many samples from the true process; in practice you use it as a way of thinking.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Training error 2%, test error 25%. High bias or high variance?</summary><p>High variance (overfitting): the model fits training data much better than new data.</p></details><details><summary><span class="qn">Q2</span>Training error 30%, test error 31%. What would you try?</summary><p>High bias (underfitting): a more flexible model, better features, or less regularisation.</p></details><details><summary><span class="qn">Q3</span>Why does a penalty on large weights lower variance?</summary><p>It stops the model from using extreme weights to bend through individual points, so fits from different samples look more alike.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Underfitting</dt><dd>Too simple; high bias.</dd></div><div><dt>Overfitting</dt><dd>Too flexible; high variance.</dd></div><div><dt>Regularisation</dt><dd>Any technique that discourages overly complex models.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="cross-validation.html"><span>Previous</span>0.5 Train/test and cross-validation</a><a class="next" href="metrics.html"><span>Next</span>0.7 Evaluation metrics</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

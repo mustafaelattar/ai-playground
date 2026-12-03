@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.5 PCA: lecture notes · AI Playground</title>
+<meta name="description" content="Find the directions in which the data spread the most, and describe each point by its position along the first few of them.">
+<meta property="og:title" content="2.5 PCA: lecture notes · AI Playground">
+<meta property="og:description" content="Find the directions in which the data spread the most, and describe each point by its position along the first few of them.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 2 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 2</span>Unsupervised learning</a>
+  <ol><li><a href="k-means.html"><span class="n">2.1</span>k-Means clustering</a></li><li><a href="hierarchical.html"><span class="n">2.2</span>Hierarchical clustering</a></li><li><a href="dbscan.html"><span class="n">2.3</span>DBSCAN</a></li><li><a href="gmm.html"><span class="n">2.4</span>Gaussian mixtures (EM)</a></li><li><a href="pca.html" aria-current="page"><span class="n">2.5</span>PCA</a></li><li><a href="tsne.html"><span class="n">2.6</span>t-SNE</a></li><li><a href="isolation-forest.html"><span class="n">2.7</span>Isolation Forest</a></li><li><a href="apriori.html"><span class="n">2.8</span>Association rules (Apriori)</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 2</a> / Lecture 2.5</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 2.5 <span class="tag t-core">Core</span> <span class="mins">30 min read</span></p>
+    <h1>PCA</h1>
+    <p class="lead">Find the directions in which the data spread the most, and describe each point by its position along the first few of them.</p>
+  </header>
+  <a class="demo" href="../../module2/pca.html">
+    <img src="../img/m2-pca.jpg" alt="Screenshot of the PCA lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 2.5</span><b>The directions of greatest spread, and what is lost when you drop the rest.</b><span class="demo-knobs">You control: components, scaling</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Many datasets have more columns than they really need. Height in cm and height in inches carry the same information; pixel values in a photo are strongly linked to their neighbours. <b>Principal component analysis</b> finds a new set of axes that capture the spread more efficiently.</p><p>Centre the data (subtract the mean). The first principal component (PC1) is the direction along which the points vary most. PC2 is the direction of greatest remaining spread at right angles to PC1, and so on. Each component has an <b>eigenvalue</b>, the variance along it. The share of the total variance each one captures tells you how many are worth keeping.</p><p>Keep the first few components and each point becomes a short list of coordinates: <b>dimensionality reduction</b>. Mapping back gives a reconstruction; the gap is what was lost. PCA is linear: it can only rotate and flatten. A rolled-up sheet (a Swiss roll) cannot be unrolled by flattening, which is what non-linear methods like t-SNE address.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Covariance matrix</span><span class="eq-f">C = (1/n) XᵀX   (X centred)</span></div><div class="eq"><span class="eq-l">Principal components</span><span class="eq-f">eigenvectors of C, sorted by eigenvalue λ</span></div><div class="eq"><span class="eq-l">Explained variance of component k</span><span class="eq-f">λ<sub>k</sub> / Σ λ</span></div><div class="eq"><span class="eq-l">Projection</span><span class="eq-f">z = Wᵀ(x − mean),  reconstruction x̂ = mean + Wz</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Eigenvalues of 3D data are 8, 1.5 and 0.5. Total 10. PC1 explains 80%, PC1+PC2 explain 95%. Keeping 2 of 3 numbers per point loses only 5% of the variance.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module2/pca.html">PCA lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Drag the 3D view on the Tilted pancake until you see it edge-on. PC 1 and PC 2 lie in the pancake, and PC 3 points out of it.</li><li>Keep 1 component on the Cigar: almost all the variance survives. Do the same on the pancake and see the test error jump.</li><li>Turn on the reconstruction lines: each test point is joined to where PCA puts it back.</li><li>Try the Swiss roll. PCA can only flatten with straight cuts, so the roll's colours get mixed. t-SNE (next lab) does better.</li><li>On 5 groups in 10D, PCA squeezes 10 numbers into 2, yet the groups still show in the right-hand view.</li></ol>
+    <p class="also"><a class="btn" href="../../module2/pca.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m2/pca">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Skipping standardisation when features have different units; PCA will simply pick the biggest-unit feature.</li><li>Reading components as meaningful “factors” without checking.</li><li>Expecting PCA to separate classes; it maximises spread, not class separation.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Are PC1 and PC2 correlated?</summary><p>No. They are at right angles, and the coordinates along them are uncorrelated.</p></details><details><summary><span class="qn">Q2</span>A pancake-shaped cloud in 3D: how many components are needed?</summary><p>Two; the third (the pancake’s thickness) carries little variance.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Principal component</dt><dd>A direction of maximum remaining variance.</dd></div><div><dt>Eigenvalue</dt><dd>Variance along a component.</dd></div><div><dt>Explained variance ratio</dt><dd>Share of total variance kept.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="gmm.html"><span>Previous</span>2.4 Gaussian mixtures (EM)</a><a class="next" href="tsne.html"><span>Next</span>2.6 t-SNE</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

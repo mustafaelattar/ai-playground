@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.7 Isolation Forest: lecture notes · AI Playground</title>
+<meta name="description" content="Cut the data with random lines. Unusual points end up alone after only a few cuts; normal points take many.">
+<meta property="og:title" content="2.7 Isolation Forest: lecture notes · AI Playground">
+<meta property="og:description" content="Cut the data with random lines. Unusual points end up alone after only a few cuts; normal points take many.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 2 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 2</span>Unsupervised learning</a>
+  <ol><li><a href="k-means.html"><span class="n">2.1</span>k-Means clustering</a></li><li><a href="hierarchical.html"><span class="n">2.2</span>Hierarchical clustering</a></li><li><a href="dbscan.html"><span class="n">2.3</span>DBSCAN</a></li><li><a href="gmm.html"><span class="n">2.4</span>Gaussian mixtures (EM)</a></li><li><a href="pca.html"><span class="n">2.5</span>PCA</a></li><li><a href="tsne.html"><span class="n">2.6</span>t-SNE</a></li><li><a href="isolation-forest.html" aria-current="page"><span class="n">2.7</span>Isolation Forest</a></li><li><a href="apriori.html"><span class="n">2.8</span>Association rules (Apriori)</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 2</a> / Lecture 2.7</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 2.7 <span class="tag t-stretch">Stretch</span> <span class="mins">20 min read</span></p>
+    <h1>Isolation Forest</h1>
+    <p class="lead">Cut the data with random lines. Unusual points end up alone after only a few cuts; normal points take many.</p>
+  </header>
+  <a class="demo" href="../../module2/isolation-forest.html">
+    <img src="../img/m2-isolation-forest.jpg" alt="Screenshot of the Isolation Forest lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 2.7</span><b>Random cuts isolate outliers quickly. Hover to watch it happen.</b><span class="demo-knobs">You control: trees, sample size, share to flag</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Most anomaly detectors model what normal looks like. Isolation forest flips the question: how easy is it to isolate a point? Pick a random feature and a random cut value, split the data, and keep splitting each side until every point sits alone. That is one <b>isolation tree</b>.</p><p>A point far from the crowd is likely to be separated by one of the first random cuts. A point deep in a dense cluster needs many cuts. So the <b>path length</b>, the number of cuts needed, is a strangeness score: short path, likely anomaly. Averaging over many trees, each built on a small random sample, makes the score stable.</p><p>Isolation forests are fast, need no distance computations, and work in many dimensions. You choose the share of points to flag (the contamination). Anomalies hidden between clusters, such as a point between two moons, are harder to catch than ones far outside.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Anomaly score</span><span class="eq-f">s(x) = 2<sup>−E[h(x)] / c(n)</sup></span></div><div class="eq"><span class="eq-l">Meaning</span><span class="eq-f">E[h(x)] = average path length; c(n) = average path length expected for n points; s near 1 = anomaly, below 0.5 = normal</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">With 256-point samples, an average path is about 10 cuts. A point isolated after 3 cuts on average has a score of about 2<sup>−3/10.2</sup> ≈ 0.82: strongly anomalous. A point needing 12 cuts scores about 0.44: normal.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module2/isolation-forest.html">Isolation Forest lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Hover anywhere: the lines show the random cuts one tree used to isolate that spot, and how many it took.</li><li>Raise the share of outliers in the data, then match the share to flag. Do precision and recall go up?</li><li>Use only 1 tree. The heat map gets blocky and noisy. 100 trees average it out.</li><li>Try Two moons: outliers between the moons are harder to catch than ones far outside.</li></ol>
+    <p class="also"><a class="btn" href="../../module2/isolation-forest.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m2/isolation-forest">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Setting the share to flag without knowing roughly how many anomalies there are.</li><li>Expecting it to explain why a point is odd.</li><li>Using huge sample sizes per tree; small samples actually isolate anomalies better.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why do anomalies have short path lengths?</summary><p>They sit in sparse areas, so a random cut is likely to separate them from everything else early.</p></details><details><summary><span class="qn">Q2</span>Why use many trees?</summary><p>A single random tree is noisy; averaging path lengths gives a stable score.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Anomaly / outlier</dt><dd>A point unlike the rest.</dd></div><div><dt>Path length</dt><dd>Number of cuts to isolate a point.</dd></div><div><dt>Contamination</dt><dd>Assumed share of anomalies.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="tsne.html"><span>Previous</span>2.6 t-SNE</a><a class="next" href="apriori.html"><span>Next</span>2.8 Association rules (Apriori)</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

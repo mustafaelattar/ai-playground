@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.10 Kernel SVM: lecture notes · AI Playground</title>
+<meta name="description" content="Replace dot products with a similarity function, and the SVM draws curved boundaries without ever computing curved features.">
+<meta property="og:title" content="1.10 Kernel SVM: lecture notes · AI Playground">
+<meta property="og:description" content="Replace dot products with a similarity function, and the SVM draws curved boundaries without ever computing curved features.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 1 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 1</span>Classic supervised learning</a>
+  <ol><li><a href="linear-regression.html"><span class="n">1.1</span>Linear regression</a></li><li><a href="polynomial-regression.html"><span class="n">1.2</span>Polynomial regression</a></li><li><a href="logistic-regression.html"><span class="n">1.3</span>Logistic regression</a></li><li><a href="knn.html"><span class="n">1.4</span>k-Nearest Neighbours</a></li><li><a href="naive-bayes.html"><span class="n">1.5</span>Naive Bayes</a></li><li><a href="decision-tree.html"><span class="n">1.6</span>Decision tree</a></li><li><a href="random-forest.html"><span class="n">1.7</span>Random forest</a></li><li><a href="boosting.html"><span class="n">1.8</span>Boosting (AdaBoost)</a></li><li><a href="linear-svm.html"><span class="n">1.9</span>Linear SVM</a></li><li><a href="kernel-svm.html" aria-current="page"><span class="n">1.10</span>Kernel SVM</a></li><li><a href="ridge-lasso.html"><span class="n">1.11</span>Ridge and Lasso</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 1</a> / Lecture 1.10</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 1.10 <span class="tag t-plus">Plus</span> <span class="mins">30 min read</span></p>
+    <h1>Kernel SVM</h1>
+    <p class="lead">Replace dot products with a similarity function, and the SVM draws curved boundaries without ever computing curved features.</p>
+  </header>
+  <a class="demo" href="../../module1/kernel-svm.html">
+    <img src="../img/m1-kernel-svm.jpg" alt="Screenshot of the Kernel SVM lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 1.10</span><b>The kernel trick: curved boundaries from a similarity measure.</b><span class="demo-knobs">You control: kernel, γ, degree, C</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A linear SVM cannot separate a ring from its centre. One fix is to add curved features, as in polynomial regression, but with many features that gets expensive. The <b>kernel trick</b> notices that the SVM only ever uses dot products between points. Replace each dot product with a <b>kernel</b> K(a, b), a similarity score, and the SVM behaves as if it worked in a much larger feature space.</p><p>The most popular kernel is the <b>RBF</b> (Gaussian) kernel: K(a, b) = exp(−γ‖a − b‖²). Close points score near 1, distant points near 0. The prediction becomes a weighted sum of similarities to the support vectors: each support vector spreads a little hill or valley of influence, and the boundary is where they balance.</p><p>γ sets the reach of each hill. Small γ: wide, gentle hills and smooth boundaries. Large γ: narrow spikes, an island around each point, and overfitting. C plays the same role as before. Tune γ and C together with cross-validation.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Prediction</span><span class="eq-f">f(x) = Σ<sub>i</sub> α<sub>i</sub> y<sub>i</sub> K(x<sub>i</sub>, x) + b</span></div><div class="eq"><span class="eq-l">RBF kernel</span><span class="eq-f">K(a,b) = exp(−γ ‖a − b‖²)</span></div><div class="eq"><span class="eq-l">Polynomial kernel</span><span class="eq-f">K(a,b) = (a·b + 1)<sup>d</sup></span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Two points at distance 1. With γ = 0.5, K = e<sup>−0.5</sup> ≈ 0.61: they influence each other strongly. With γ = 10, K = e<sup>−10</sup> ≈ 0.00005: they hardly know about each other, so each point gets its own island.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module1/kernel-svm.html">Kernel SVM lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>On Circle in a ring, compare the linear kernel with RBF. The RBF finds the ring.</li><li>With RBF, set γ very high (100). Each point gets its own little island: overfitting. Set it very low (0.1): too smooth.</li><li>Find a γ and C pair that gives the best test accuracy on the Spiral.</li><li>Try the polynomial kernel with degree 2 on XOR corners.</li></ol>
+    <p class="also"><a class="btn" href="../../module1/kernel-svm.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m1/kernel-svm">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Very large γ with large C: a memorising model.</li><li>Using an SVM with RBF on very large datasets; training cost grows quickly with the number of points.</li><li>Forgetting to scale features before using a distance-based kernel.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Which kernel turns the kernel SVM back into a linear SVM?</summary><p>The linear kernel K(a,b) = a·b.</p></details><details><summary><span class="qn">Q2</span>Why does a degree-2 polynomial kernel solve XOR?</summary><p>Its implicit features include the product x₁x₂, which separates XOR.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Kernel</dt><dd>A similarity function equal to a dot product in some feature space.</dd></div><div><dt>RBF / Gaussian kernel</dt><dd>Similarity that decays with squared distance.</dd></div><div><dt>γ (gamma)</dt><dd>How fast RBF similarity decays.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="linear-svm.html"><span>Previous</span>1.9 Linear SVM</a><a class="next" href="ridge-lasso.html"><span>Next</span>1.11 Ridge and Lasso</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.6 Transfer learning: lecture notes · AI Playground</title>
+<meta name="description" content="Reuse a network trained on a big task. Keep its filters, replace the last layer, and train only that on a handful of new examples.">
+<meta property="og:title" content="4.6 Transfer learning: lecture notes · AI Playground">
+<meta property="og:description" content="Reuse a network trained on a big task. Keep its filters, replace the last layer, and train only that on a handful of new examples.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 4 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 4</span>Convolutional networks and computer vision</a>
+  <ol><li><a href="image-grid.html"><span class="n">4.1</span>Image as numbers</a></li><li><a href="convolution.html"><span class="n">4.2</span>Convolution</a></li><li><a href="pooling.html"><span class="n">4.3</span>Pooling and stride</a></li><li><a href="cnn.html"><span class="n">4.4</span>CNN (LeNet-style)</a></li><li><a href="deep-cnn.html"><span class="n">4.5</span>Deep CNNs and ResNet</a></li><li><a href="transfer-learning.html" aria-current="page"><span class="n">4.6</span>Transfer learning</a></li><li><a href="object-detection.html"><span class="n">4.7</span>Object detection</a></li><li><a href="segmentation.html"><span class="n">4.8</span>Segmentation (U-Net)</a></li><li><a href="saliency.html"><span class="n">4.9</span>Saliency and Grad-CAM</a></li><li><a href="adversarial.html"><span class="n">4.10</span>Adversarial examples</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 4</a> / Lecture 4.6</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 4.6 <span class="tag t-plus">Plus</span> <span class="mins">25 min read</span></p>
+    <h1>Transfer learning</h1>
+    <p class="lead">Reuse a network trained on a big task. Keep its filters, replace the last layer, and train only that on a handful of new examples.</p>
+  </header>
+  <a class="demo" href="../../module4/transfer-learning.html">
+    <img src="../img/m4-transfer-learning.jpg" alt="Screenshot of the Transfer learning lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 4.6</span><b>Reuse a digit network for a new task with only a few examples, and compare with starting from scratch.</b><span class="demo-knobs">You control: frozen layers, examples, epochs</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Training a CNN from scratch needs a lot of labelled pictures. But the early filters of a trained network, edges, curves, textures, are useful for almost any picture. <b>Transfer learning</b> takes a network trained on a large <b>source task</b> and adapts it to a new <b>target task</b>.</p><p>The simplest form: <b>freeze</b> the pretrained layers (do not update their weights), remove the old output layer, add a new one with the right number of classes, and train only that. With few examples this works far better than training everything from random weights, which overfits immediately. With more data you can <b>fine-tune</b>: unfreeze some or all layers and train them gently with a small learning rate.</p><p>This is how most practical vision systems are built: start from a network trained on millions of photos (ImageNet), then adapt it to X-rays, plant diseases or factory parts. The same idea, pretrain big then adapt, is the foundation of modern language models.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Frozen features</span><span class="eq-f">h = f<sub>pretrained</sub>(x)   (no updates)</span></div><div class="eq"><span class="eq-l">New head</span><span class="eq-f">ŷ = softmax(W<sub>new</sub> h + b<sub>new</sub>)   (trained)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">A base network ends in 64 features. A new 2-class head has 64·2 + 2 = 130 weights. With 3 examples per class (6 in total), training 130 weights is feasible. Training all the network’s thousands of weights from scratch on 6 pictures is hopeless.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module4/transfer-learning.html">Transfer learning lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Use 3 examples per class. Which approach wins on the test pictures?</li><li>Raise to 30 examples per class. Does training from scratch catch up?</li><li>Tick "also fine-tune the filters". With very few examples, does unfreezing help or hurt?</li><li>Try letters A vs B: the base network has never seen letters. Do digit filters still help?</li></ol>
+    <p class="also"><a class="btn" href="../../module4/transfer-learning.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m4/transfer-learning">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Fine-tuning everything with a large learning rate on a tiny dataset: the useful filters get destroyed.</li><li>Expecting big gains when source and target are very different.</li><li>Forgetting to preprocess new inputs the same way as the source data.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>With 3 examples per class, should you freeze or fine-tune?</summary><p>Freeze: there is too little data to adjust the many filter weights safely.</p></details><details><summary><span class="qn">Q2</span>Why do digit filters help with letters?</summary><p>Both are made of strokes, edges and curves, which the early filters already detect.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Pretrained</dt><dd>Trained earlier on another task.</dd></div><div><dt>Freeze</dt><dd>Keep weights fixed during training.</dd></div><div><dt>Fine-tune</dt><dd>Continue training pretrained weights on new data.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="deep-cnn.html"><span>Previous</span>4.5 Deep CNNs and ResNet</a><a class="next" href="object-detection.html"><span>Next</span>4.7 Object detection</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

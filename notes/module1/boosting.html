@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.8 Boosting (AdaBoost): lecture notes · AI Playground</title>
+<meta name="description" content="Add small trees one at a time, each focusing on the points the previous ones got wrong, and combine them with a weighted vote.">
+<meta property="og:title" content="1.8 Boosting (AdaBoost): lecture notes · AI Playground">
+<meta property="og:description" content="Add small trees one at a time, each focusing on the points the previous ones got wrong, and combine them with a weighted vote.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 1 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 1</span>Classic supervised learning</a>
+  <ol><li><a href="linear-regression.html"><span class="n">1.1</span>Linear regression</a></li><li><a href="polynomial-regression.html"><span class="n">1.2</span>Polynomial regression</a></li><li><a href="logistic-regression.html"><span class="n">1.3</span>Logistic regression</a></li><li><a href="knn.html"><span class="n">1.4</span>k-Nearest Neighbours</a></li><li><a href="naive-bayes.html"><span class="n">1.5</span>Naive Bayes</a></li><li><a href="decision-tree.html"><span class="n">1.6</span>Decision tree</a></li><li><a href="random-forest.html"><span class="n">1.7</span>Random forest</a></li><li><a href="boosting.html" aria-current="page"><span class="n">1.8</span>Boosting (AdaBoost)</a></li><li><a href="linear-svm.html"><span class="n">1.9</span>Linear SVM</a></li><li><a href="kernel-svm.html"><span class="n">1.10</span>Kernel SVM</a></li><li><a href="ridge-lasso.html"><span class="n">1.11</span>Ridge and Lasso</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 1</a> / Lecture 1.8</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 1.8 <span class="tag t-plus">Plus</span> <span class="mins">25 min read</span></p>
+    <h1>Boosting (AdaBoost)</h1>
+    <p class="lead">Add small trees one at a time, each focusing on the points the previous ones got wrong, and combine them with a weighted vote.</p>
+  </header>
+  <a class="demo" href="../../module1/boosting.html">
+    <img src="../img/m1-boosting.jpg" alt="Screenshot of the Boosting (AdaBoost) lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 1.8</span><b>Small trees added one by one, each fixing earlier mistakes.</b><span class="demo-knobs">You control: rounds, tree depth, learning rate</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Boosting builds a strong model from many <b>weak learners</b>, typically stumps (one-cut trees) that are only a little better than guessing. Unlike a forest, the trees are trained in sequence, and each depends on the last.</p><p>In <b>AdaBoost</b> every training point carries a weight, starting equal. Train a stump on the weighted points. Measure its weighted error and give it a say α: accurate stumps get a bigger say. Then increase the weights of the points it got wrong, so the next stump concentrates on them. The final prediction is the α-weighted vote of all stumps.</p><p>Boosting lowers bias step by step. With too many rounds it can start to fit noise, especially mislabelled points, which keep gaining weight. A learning rate below 1 shrinks each stump’s say, needing more rounds but usually generalising better. Modern gradient boosting (XGBoost, LightGBM) applies the same idea to any loss and wins many competitions on table data.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Stump’s say</span><span class="eq-f">α = ½ ln((1 − error) / error)</span></div><div class="eq"><span class="eq-l">Weight update</span><span class="eq-f">w<sub>i</sub> ← w<sub>i</sub> · e<sup>α</sup> if wrong, w<sub>i</sub> · e<sup>−α</sup> if right, then normalise</span></div><div class="eq"><span class="eq-l">Final model</span><span class="eq-f">sign( Σ<sub>t</sub> α<sub>t</sub> h<sub>t</sub>(x) )</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">A stump has weighted error 0.2. Its say α = ½ ln(0.8/0.2) = ½ ln 4 ≈ 0.69. Wrong points are multiplied by e<sup>0.69</sup> ≈ 2, right ones by 0.5, so after normalising, the misclassified 20% carry half of the total weight.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module1/boosting.html">Boosting (AdaBoost) lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Start with 1 round and stumps: one straight cut. Then raise the rounds to 5, 20 and 100 and watch the boundary build up.</li><li>Look at the halos around training points: bigger halos are points with more weight, the "hard" ones.</li><li>Read the error chart. Does test error keep falling, or does it rise again after many rounds?</li><li>Lower the learning rate to 0.2. It needs more rounds, but is the result smoother?</li></ol>
+    <p class="also"><a class="btn" href="../../module1/boosting.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m1/boosting">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Boosting on very noisy labels: wrong labels get ever more weight.</li><li>Using deep trees as weak learners and overfitting quickly.</li><li>Stopping by training error instead of validation error.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>What is α for a stump with error 0.5?</summary><p>0: it is no better than guessing, so it gets no say.</p></details><details><summary><span class="qn">Q2</span>Forest vs boosting: which mainly reduces variance, which bias?</summary><p>Forests mainly reduce variance; boosting mainly reduces bias.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Weak learner</dt><dd>A model only slightly better than chance.</dd></div><div><dt>AdaBoost</dt><dd>Adaptive boosting by reweighting points.</dd></div><div><dt>Gradient boosting</dt><dd>Each new tree fits the gradient of the loss.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="random-forest.html"><span>Previous</span>1.7 Random forest</a><a class="next" href="linear-svm.html"><span>Next</span>1.9 Linear SVM</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

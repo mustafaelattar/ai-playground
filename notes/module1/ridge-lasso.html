@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.11 Ridge and Lasso: lecture notes · AI Playground</title>
+<meta name="description" content="Add a penalty on the size of the weights to the loss. Ridge shrinks all weights smoothly; lasso pushes some exactly to zero.">
+<meta property="og:title" content="1.11 Ridge and Lasso: lecture notes · AI Playground">
+<meta property="og:description" content="Add a penalty on the size of the weights to the loss. Ridge shrinks all weights smoothly; lasso pushes some exactly to zero.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 1 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 1</span>Classic supervised learning</a>
+  <ol><li><a href="linear-regression.html"><span class="n">1.1</span>Linear regression</a></li><li><a href="polynomial-regression.html"><span class="n">1.2</span>Polynomial regression</a></li><li><a href="logistic-regression.html"><span class="n">1.3</span>Logistic regression</a></li><li><a href="knn.html"><span class="n">1.4</span>k-Nearest Neighbours</a></li><li><a href="naive-bayes.html"><span class="n">1.5</span>Naive Bayes</a></li><li><a href="decision-tree.html"><span class="n">1.6</span>Decision tree</a></li><li><a href="random-forest.html"><span class="n">1.7</span>Random forest</a></li><li><a href="boosting.html"><span class="n">1.8</span>Boosting (AdaBoost)</a></li><li><a href="linear-svm.html"><span class="n">1.9</span>Linear SVM</a></li><li><a href="kernel-svm.html"><span class="n">1.10</span>Kernel SVM</a></li><li><a href="ridge-lasso.html" aria-current="page"><span class="n">1.11</span>Ridge and Lasso</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 1</a> / Lecture 1.11</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 1.11 <span class="tag t-plus">Plus</span> <span class="mins">25 min read</span></p>
+    <h1>Ridge and Lasso</h1>
+    <p class="lead">Add a penalty on the size of the weights to the loss. Ridge shrinks all weights smoothly; lasso pushes some exactly to zero.</p>
+  </header>
+  <a class="demo" href="../../module1/ridge-lasso.html">
+    <img src="../img/m1-ridge-lasso.jpg" alt="Screenshot of the Ridge and Lasso lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 1.11</span><b>Penalties that calm an overfitted curve; Lasso switches features off.</b><span class="demo-knobs">You control: penalty type, α, degree</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>An overfitted polynomial usually has huge weights that cancel each other out to make the curve wiggle through every point. <b>Regularisation</b> discourages this by adding the weight size to the loss: the model now has to balance fitting the data against keeping weights small.</p><p><b>Ridge</b> (L2) adds α times the sum of squared weights. All weights shrink towards zero but rarely reach it. <b>Lasso</b> (L1) adds α times the sum of absolute weights. Its penalty has a sharp corner at zero, so the cheapest solution often sets some weights exactly to zero, which switches those features off. Lasso therefore also does <b>feature selection</b>.</p><p>α sets the strength. At 0 you have plain regression; very large α squashes everything to a flat line. As always, choose α by cross-validation. Scale features first, because the penalty compares weight sizes directly.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Ridge loss</span><span class="eq-f">MSE + α Σ w<sub>j</sub>²</span></div><div class="eq"><span class="eq-l">Lasso loss</span><span class="eq-f">MSE + α Σ |w<sub>j</sub>|</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">A weight of 0.1 costs 0.01 under ridge but 0.1 under lasso. For small weights lasso’s penalty is relatively much larger, so pushing them the last bit to zero is worth it. Ridge barely notices small weights, so it leaves them small but non-zero.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module1/ridge-lasso.html">Ridge and Lasso lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Choose None (degree 12) and see the wild, overfitted curve. Then choose Ridge and slowly raise α.</li><li>Watch the dashed line: it is the unpenalised fit, for comparison.</li><li>Switch to Lasso and count the zero weights in the bar chart as α grows.</li><li>Find the α that gives the lowest test error. It is usually somewhere in the middle.</li></ol>
+    <p class="also"><a class="btn" href="../../module1/ridge-lasso.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m1/ridge-lasso">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Penalising the intercept (it should normally be left free).</li><li>Applying a penalty to unscaled features: big-unit features are penalised unfairly.</li><li>Reading lasso’s chosen features as the “true” causes; with correlated features it picks one somewhat arbitrarily.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>You want a model that uses only a few of 200 features. Ridge or lasso?</summary><p>Lasso, because it sets many weights exactly to zero.</p></details><details><summary><span class="qn">Q2</span>What happens to the curve as α grows very large?</summary><p>All weights go to zero and the prediction becomes a constant: severe underfitting.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>L2 / ridge / weight decay</dt><dd>Penalty on squared weights.</dd></div><div><dt>L1 / lasso</dt><dd>Penalty on absolute weights.</dd></div><div><dt>Sparsity</dt><dd>Having many weights exactly zero.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="kernel-svm.html"><span>Previous</span>1.10 Kernel SVM</a><a class="next" href="../module2/index.html"><span>Next module</span>Module 2 overview</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

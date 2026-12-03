@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.3 Multi-layer perceptron: lecture notes · AI Playground</title>
+<meta name="description" content="Stack layers of neurons. Each layer re-describes the data so that the next one has an easier job, until the last layer can draw a simple boundary.">
+<meta property="og:title" content="3.3 Multi-layer perceptron: lecture notes · AI Playground">
+<meta property="og:description" content="Stack layers of neurons. Each layer re-describes the data so that the next one has an easier job, until the last layer can draw a simple boundary.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 3 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 3</span>Neural networks</a>
+  <ol><li><a href="perceptron.html"><span class="n">3.1</span>Perceptron</a></li><li><a href="activations.html"><span class="n">3.2</span>Activation functions</a></li><li><a href="mlp.html" aria-current="page"><span class="n">3.3</span>Multi-layer perceptron</a></li><li><a href="backprop.html"><span class="n">3.4</span>Backpropagation</a></li><li><a href="optimizers.html"><span class="n">3.5</span>Optimisers</a></li><li><a href="regularisation.html"><span class="n">3.6</span>Regularisation</a></li><li><a href="deep-networks.html"><span class="n">3.7</span>Deep networks</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 3</a> / Lecture 3.3</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 3.3 <span class="tag t-core">Core</span> <span class="mins">30 min read</span></p>
+    <h1>Multi-layer perceptron</h1>
+    <p class="lead">Stack layers of neurons. Each layer re-describes the data so that the next one has an easier job, until the last layer can draw a simple boundary.</p>
+  </header>
+  <a class="demo" href="../../module3/mlp.html">
+    <img src="../img/m3-mlp.jpg" alt="Screenshot of the Multi-layer perceptron lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 3.3</span><b>Build a network, train it and replay the boundary forming. See every weight in the diagram.</b><span class="demo-knobs">You control: inputs, layers, neurons, batch size</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A <b>multi-layer perceptron</b> (MLP) has an input layer, one or more hidden layers, and an output layer. Every neuron in a layer connects to every neuron in the next (a fully connected or dense layer). Each hidden layer computes weighted sums of the previous layer’s outputs and applies the activation. The output layer gives one score per class, turned into probabilities by softmax.</p><p>One useful way to think about it: the hidden layers learn new features. The first layer might draw a few straight lines; the next combines them into corners and bands; the output combines those into a curved region. With enough hidden neurons, an MLP can approximate any reasonable function (the <b>universal approximation theorem</b>), though it says nothing about how easy that is to learn.</p><p>Training repeats a loop: take a <b>mini-batch</b> of points, run them forward, measure the cross-entropy loss, compute every weight’s gradient with backpropagation, and take an optimiser step. Small batches give noisy, frequent updates; large batches give smooth, rarer ones. The number of weights grows quickly with layer sizes, and so does the risk of overfitting.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">One layer</span><span class="eq-f">a<sup>(l)</sup> = f( W<sup>(l)</sup> a<sup>(l−1)</sup> + b<sup>(l)</sup> )</span></div><div class="eq"><span class="eq-l">Number of weights in a dense layer</span><span class="eq-f">inputs × outputs + outputs (biases)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">A network 2 → 8 → 8 → 3 has 2·8 + 8 = 24, then 8·8 + 8 = 72, then 8·3 + 3 = 27 parameters: 123 in all. Doubling hidden width to 16 gives 48 + 272 + 51 = 371.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module3/mlp.html">Multi-layer perceptron lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Spiral with 1 layer of 4 neurons: it cannot fit. Add layers and neurons until it can.</li><li>Replay the training with the slider. The boundary starts nearly flat and slowly curls.</li><li>Feed in extra features (squares, or sines) and see how a tiny network suddenly copes with circles or spirals.</li><li>Make the batch size 1 and then 64. Smaller batches give noisier but more frequent updates.</li></ol>
+    <p class="also"><a class="btn" href="../../module3/mlp.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m3/mlp">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Adding layers before trying better input features.</li><li>Judging a network by its training accuracy.</li><li>Forgetting to scale inputs; badly scaled inputs slow training badly.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>What does the universal approximation theorem promise, and what does it not?</summary><p>That a large enough MLP can represent any reasonable function; not that training will find those weights or that it will generalise.</p></details><details><summary><span class="qn">Q2</span>Batch size 1 vs 64: which gives noisier updates?</summary><p>Batch size 1; each step is based on one point.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Hidden layer</dt><dd>A layer between input and output.</dd></div><div><dt>Dense / fully connected</dt><dd>Every input connected to every output.</dd></div><div><dt>Softmax</dt><dd>Turns scores into probabilities that add to 1.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="activations.html"><span>Previous</span>3.2 Activation functions</a><a class="next" href="backprop.html"><span>Next</span>3.4 Backpropagation</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

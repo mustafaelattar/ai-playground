@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.7 Encoder–decoder: lecture notes · AI Playground</title>
+<meta name="description" content="One network reads the input into a single vector; a second network writes the output from that vector, one token at a time.">
+<meta property="og:title" content="5.7 Encoder–decoder: lecture notes · AI Playground">
+<meta property="og:description" content="One network reads the input into a single vector; a second network writes the output from that vector, one token at a time.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 5 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 5</span>Text and sequence models</a>
+  <ol><li><a href="bag-of-words.html"><span class="n">5.1</span>Bag of words and TF-IDF</a></li><li><a href="tokenization.html"><span class="n">5.2</span>Tokenisation (BPE)</a></li><li><a href="n-gram.html"><span class="n">5.3</span>N-gram models</a></li><li><a href="word-embeddings.html"><span class="n">5.4</span>Word embeddings</a></li><li><a href="rnn.html"><span class="n">5.5</span>Recurrent networks</a></li><li><a href="lstm-gru.html"><span class="n">5.6</span>LSTM and GRU</a></li><li><a href="seq2seq.html" aria-current="page"><span class="n">5.7</span>Encoder–decoder</a></li><li><a href="hmm.html"><span class="n">5.8</span>Hidden Markov models</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 5</a> / Lecture 5.7</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 5.7 <span class="tag t-plus">Plus</span> <span class="mins">30 min read</span></p>
+    <h1>Encoder–decoder</h1>
+    <p class="lead">One network reads the input into a single vector; a second network writes the output from that vector, one token at a time.</p>
+  </header>
+  <a class="demo" href="../../module5/seq2seq.html">
+    <img src="../img/m5-seq2seq.jpg" alt="Screenshot of the Encoder–decoder lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 5.7</span><b>An encoder squeezes letters into one vector and a decoder writes the answer. Long inputs break it.</b><span class="demo-knobs">You control: context size, training length, task</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Translation, summarising and question answering turn one sequence into another of a different length. The <b>encoder–decoder</b> (sequence-to-sequence) model uses two RNNs. The <b>encoder</b> reads the input and its final hidden state becomes the <b>context vector</b>. The <b>decoder</b> starts from that vector and a start token, predicts the first output token, feeds it back in, predicts the next, and so on until it emits an end token.</p><p>In training the decoder is fed the <i>correct</i> previous token rather than its own guess, called <b>teacher forcing</b>, which makes training faster and more stable. The loss is cross-entropy summed over all output positions.</p><p>The weakness is the <b>bottleneck</b>: the entire input must squeeze through one fixed-size vector. Short inputs work; long ones break down, and the model fails beyond the lengths it was trained on. <b>Attention</b> (2014–2015) fixes this by letting the decoder look back at every encoder state at each step, choosing what to focus on. Attention is the core of the transformer, and the starting point of the next module.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Encoder</span><span class="eq-f">h<sub>t</sub> = GRU(x<sub>t</sub>, h<sub>t−1</sub>),  context = h<sub>T</sub></span></div><div class="eq"><span class="eq-l">Decoder</span><span class="eq-f">s<sub>t</sub> = GRU(y<sub>t−1</sub>, s<sub>t−1</sub>),  s<sub>0</sub> = context,  P(y<sub>t</sub>) = softmax(V s<sub>t</sub>)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Reverse “abcd”. The encoder reads a, b, c, d and ends with a context vector of, say, 32 numbers. The decoder must produce d, c, b, a from those 32 numbers alone. For 4 letters that is easy; for 15 letters the vector cannot hold every letter and its position, so the output degrades.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module5/seq2seq.html">Encoder–decoder lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Train on reversing up to 5 letters. On the accuracy-by-length chart, what happens beyond 5?</li><li>Make the context vector smaller (fewer hidden units). Which lengths suffer first?</li><li>Type your own letters (a–h) and compare the output with the right answer.</li><li>Which is easier, copy or reverse? Why might reverse be easier for this network?</li></ol>
+    <p class="also"><a class="btn" href="../../module5/seq2seq.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m5/seq2seq">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Testing only on lengths seen in training.</li><li>Confusing teacher forcing (training) with how the model runs at test time (feeding its own outputs).</li><li>Making the context vector tiny.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>What is the context vector?</summary><p>The encoder’s final hidden state, the decoder’s only information about the input.</p></details><details><summary><span class="qn">Q2</span>What problem does attention solve?</summary><p>The fixed-size bottleneck: the decoder can look at all encoder states, not just the last one.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Encoder</dt><dd>Reads the input sequence.</dd></div><div><dt>Decoder</dt><dd>Generates the output sequence.</dd></div><div><dt>Teacher forcing</dt><dd>Feeding the correct previous token during training.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="lstm-gru.html"><span>Previous</span>5.6 LSTM and GRU</a><a class="next" href="hmm.html"><span>Next</span>5.8 Hidden Markov models</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

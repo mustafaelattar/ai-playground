@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.1 k-Means clustering: lecture notes · AI Playground</title>
+<meta name="description" content="Place k centres, assign every point to its nearest centre, move each centre to the middle of its points, and repeat.">
+<meta property="og:title" content="2.1 k-Means clustering: lecture notes · AI Playground">
+<meta property="og:description" content="Place k centres, assign every point to its nearest centre, move each centre to the middle of its points, and repeat.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 2 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 2</span>Unsupervised learning</a>
+  <ol><li><a href="k-means.html" aria-current="page"><span class="n">2.1</span>k-Means clustering</a></li><li><a href="hierarchical.html"><span class="n">2.2</span>Hierarchical clustering</a></li><li><a href="dbscan.html"><span class="n">2.3</span>DBSCAN</a></li><li><a href="gmm.html"><span class="n">2.4</span>Gaussian mixtures (EM)</a></li><li><a href="pca.html"><span class="n">2.5</span>PCA</a></li><li><a href="tsne.html"><span class="n">2.6</span>t-SNE</a></li><li><a href="isolation-forest.html"><span class="n">2.7</span>Isolation Forest</a></li><li><a href="apriori.html"><span class="n">2.8</span>Association rules (Apriori)</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 2</a> / Lecture 2.1</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 2.1 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>k-Means clustering</h1>
+    <p class="lead">Place k centres, assign every point to its nearest centre, move each centre to the middle of its points, and repeat.</p>
+  </header>
+  <a class="demo" href="../../module2/k-means.html">
+    <img src="../img/m2-k-means.jpg" alt="Screenshot of the k-Means clustering lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 2.1</span><b>Centres that move to the middle of their points, round by round.</b><span class="demo-knobs">You control: k, starting centres, rounds</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>k-means is the simplest clustering algorithm. You choose k, the number of clusters. It alternates two steps until nothing changes. <b>Assign</b>: each point joins the cluster of its nearest centre. <b>Update</b>: each centre moves to the average (mean) of its points. Each round can only lower the total squared distance from points to their centres, called the <b>inertia</b>, so the algorithm always stops.</p><p>It stops at a <i>local</i> best, which depends on where the centres started. Bad starts can put two centres in one blob and none in another. <b>k-means++</b> spreads the starting centres out and usually avoids this; running several starts and keeping the lowest inertia is also standard.</p><p>k-means always returns exactly k clusters, even if the data have none. Its borders are straight lines halfway between centres, so it likes round clusters of similar size and cuts long or curved shapes in the wrong place. To choose k, plot inertia against k and look for the <b>elbow</b>, where adding clusters stops helping much.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Assign</span><span class="eq-f">cluster(x) = argmin<sub>j</sub> ‖x − μ<sub>j</sub>‖²</span></div><div class="eq"><span class="eq-l">Update</span><span class="eq-f">μ<sub>j</sub> = mean of the points in cluster j</span></div><div class="eq"><span class="eq-l">Inertia</span><span class="eq-f">Σ<sub>i</sub> ‖x<sub>i</sub> − μ<sub>cluster(i)</sub>‖²</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Points 1, 2, 3, 10, 11, 12 on a line; k = 2, starting centres 1 and 2. Assign: {1} to centre 1; {2, 3, 10, 11, 12} to centre 2. Update: centres 1 and 7.6. Assign: {1, 2, 3} and {10, 11, 12}. Update: centres 2 and 11. Assign again: nothing changes, done.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module2/k-means.html">k-Means clustering lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Set the rounds slider to 1, 2, 3 … and watch the centres travel along their trails.</li><li>Choose Five blobs with k = 3. k-Means still makes 3 clusters: it always finds exactly k.</li><li>Read the elbow chart. The bend in the curve is a good guess for k.</li><li>Try Two moons or Stretched blobs. k-Means only draws straight borders between centres, so long or curved shapes get cut in the wrong place.</li><li>Use random starts and press New random sample a few times. Sometimes two centres get stuck in one blob.</li></ol>
+    <p class="also"><a class="btn" href="../../module2/k-means.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m2/k-means">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Forgetting to scale features.</li><li>Trusting one run; try several starts.</li><li>Reading clusters as “real” groups just because k-means returned them.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Can inertia go up between rounds?</summary><p>No. Both the assign step and the update step can only lower or keep it.</p></details><details><summary><span class="qn">Q2</span>Why does k-means fail on two moons?</summary><p>Its borders are straight lines between centres, and each cluster is pulled towards a round shape around its mean.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Centroid</dt><dd>Mean position of a cluster.</dd></div><div><dt>Inertia</dt><dd>Total squared distance to centroids.</dd></div><div><dt>Elbow method</dt><dd>Choosing k where the inertia curve bends.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="index.html"><span>Back to</span>Module 2 overview</a><a class="next" href="hierarchical.html"><span>Next</span>2.2 Hierarchical clustering</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

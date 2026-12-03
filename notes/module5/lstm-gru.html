@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.6 LSTM and GRU: lecture notes · AI Playground</title>
+<meta name="description" content="Add gates that decide what to forget, what to write and what to show, and a separate memory lane that changes only when the gates allow.">
+<meta property="og:title" content="5.6 LSTM and GRU: lecture notes · AI Playground">
+<meta property="og:description" content="Add gates that decide what to forget, what to write and what to show, and a separate memory lane that changes only when the gates allow.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 5 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 5</span>Text and sequence models</a>
+  <ol><li><a href="bag-of-words.html"><span class="n">5.1</span>Bag of words and TF-IDF</a></li><li><a href="tokenization.html"><span class="n">5.2</span>Tokenisation (BPE)</a></li><li><a href="n-gram.html"><span class="n">5.3</span>N-gram models</a></li><li><a href="word-embeddings.html"><span class="n">5.4</span>Word embeddings</a></li><li><a href="rnn.html"><span class="n">5.5</span>Recurrent networks</a></li><li><a href="lstm-gru.html" aria-current="page"><span class="n">5.6</span>LSTM and GRU</a></li><li><a href="seq2seq.html"><span class="n">5.7</span>Encoder–decoder</a></li><li><a href="hmm.html"><span class="n">5.8</span>Hidden Markov models</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 5</a> / Lecture 5.6</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 5.6 <span class="tag t-plus">Plus</span> <span class="mins">30 min read</span></p>
+    <h1>LSTM and GRU</h1>
+    <p class="lead">Add gates that decide what to forget, what to write and what to show, and a separate memory lane that changes only when the gates allow.</p>
+  </header>
+  <a class="demo" href="../../module5/lstm-gru.html">
+    <img src="../img/m5-lstm-gru.jpg" alt="Screenshot of the LSTM and GRU lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 5.6</span><b>Gates that open and close keep a memory for longer. Compare with a plain RNN on long gaps.</b><span class="demo-knobs">You control: cell, gate to show, gap</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>The <b>LSTM</b> (long short-term memory, 1997) adds a <b>cell state</b> c, a conveyor belt that runs alongside the hidden state with only small, controlled changes. Three <b>gates</b>, each a sigmoid between 0 and 1, control it. The <b>forget gate</b> f decides how much old memory to keep. The <b>input gate</b> i decides how much new information to write. The <b>output gate</b> o decides how much of the memory to expose as the hidden state.</p><p>The key line is c(t) = f·c(t−1) + i·candidate. When f is near 1 and i near 0, the memory passes through unchanged, and so does the gradient. Additive updates instead of repeated multiplication are why LSTMs remember over long gaps, the same idea as ResNet’s skip connections.</p><p>The <b>GRU</b> (2014) is a lighter variant with two gates: <b>update</b> z (keep the old state or take the new candidate) and <b>reset</b> r (how much of the past to use when forming the candidate). It often performs about as well with fewer weights. LSTMs ran machine translation and speech recognition until transformers replaced them.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Gates</span><span class="eq-f">f, i, o = σ(W·[x<sub>t</sub>, h<sub>t−1</sub>] + b)  (separate weights each)</span></div><div class="eq"><span class="eq-l">Cell update</span><span class="eq-f">c<sub>t</sub> = f ⊙ c<sub>t−1</sub> + i ⊙ tanh(W<sub>c</sub>[x<sub>t</sub>, h<sub>t−1</sub>] + b<sub>c</sub>)</span></div><div class="eq"><span class="eq-l">Hidden state</span><span class="eq-f">h<sub>t</sub> = o ⊙ tanh(c<sub>t</sub>)</span></div><div class="eq"><span class="eq-l">GRU</span><span class="eq-f">h<sub>t</sub> = (1 − z) ⊙ h<sub>t−1</sub> + z ⊙ candidate</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">A memory value c = 0.8 records “we saw not”. Over 6 filler words the forget gate stays at 0.98 and the input gate near 0: c = 0.8 × 0.98<sup>6</sup> ≈ 0.71. The memory survives. A plain RNN, multiplying by about 0.5 each step, would keep 0.8 × 0.5<sup>6</sup> ≈ 0.01.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module5/lstm-gru.html">LSTM and GRU lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Look at the forget gate on a long test sentence. Where does it stay open (bright), and where does it drop?</li><li>Compare the LSTM and the RNN with the default long gaps. Then set the shortest gap to 0. Does the RNN catch up?</li><li>Switch to GRU and show the update gate z. Is it similar to the LSTM forget gate?</li><li>Look at the gradient chart: how many words back does the RNN signal fall to a tenth?</li></ol>
+    <p class="also"><a class="btn" href="../../module5/lstm-gru.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m5/lstm-gru">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Thinking gates are hand-set; they are learned.</li><li>Assuming LSTMs remember forever; they extend memory but do not make it unlimited.</li><li>Ignoring that LSTMs have four times the weights of a plain RNN of the same size.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Which gate setting lets memory pass unchanged?</summary><p>Forget gate near 1 and input gate near 0.</p></details><details><summary><span class="qn">Q2</span>How many gates does a GRU have?</summary><p>Two: update and reset.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Cell state</dt><dd>LSTM’s long-term memory lane.</dd></div><div><dt>Gate</dt><dd>Sigmoid that scales information between 0 and 1.</dd></div><div><dt>⊙</dt><dd>Element-wise multiplication.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="rnn.html"><span>Previous</span>5.5 Recurrent networks</a><a class="next" href="seq2seq.html"><span>Next</span>5.7 Encoder–decoder</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

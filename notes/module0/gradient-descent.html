@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.4 Gradient descent: lecture notes · AI Playground</title>
+<meta name="description" content="To find the bottom of the loss landscape, repeatedly take a small step in the steepest downhill direction.">
+<meta property="og:title" content="0.4 Gradient descent: lecture notes · AI Playground">
+<meta property="og:description" content="To find the bottom of the loss landscape, repeatedly take a small step in the steepest downhill direction.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 0 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 0</span>Foundations</a>
+  <ol><li><a href="vectors.html"><span class="n">0.1</span>Data as vectors</a></li><li><a href="distance.html"><span class="n">0.2</span>Distance and similarity</a></li><li><a href="loss.html"><span class="n">0.3</span>Loss functions</a></li><li><a href="gradient-descent.html" aria-current="page"><span class="n">0.4</span>Gradient descent</a></li><li><a href="cross-validation.html"><span class="n">0.5</span>Train/test and cross-validation</a></li><li><a href="bias-variance.html"><span class="n">0.6</span>Bias and variance</a></li><li><a href="metrics.html"><span class="n">0.7</span>Evaluation metrics</a></li><li><a href="feature-scaling.html"><span class="n">0.8</span>Feature scaling</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 0</a> / Lecture 0.4</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 0.4 <span class="tag t-core">Core</span> <span class="mins">30 min read</span></p>
+    <h1>Gradient descent</h1>
+    <p class="lead">To find the bottom of the loss landscape, repeatedly take a small step in the steepest downhill direction.</p>
+  </header>
+  <a class="demo" href="../../module0/gradient-descent.html">
+    <img src="../img/m0-gradient-descent.jpg" alt="Screenshot of the Gradient descent lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 0.4</span><b>Walk downhill on the loss landscape. Replay every step of batch, stochastic, mini-batch and momentum.</b><span class="demo-knobs">You control: method, learning rate, steps, start</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>For a line ŷ = w·x + b, every choice of slope w and intercept b gives a loss. Picture all those choices as a landscape: position is (w, b), height is the loss. Training means finding the lowest point.</p><p>The <b>gradient</b> is a vector of slopes: how fast the loss rises if you nudge w, and how fast if you nudge b. It points uphill, so its negative points downhill. <b>Gradient descent</b> starts somewhere and repeats one update: move a little against the gradient. The size of “a little” is the <b>learning rate</b>.</p><p>The learning rate is the most important knob. Too small and training crawls. Too large and each step jumps past the valley floor to the other side, zig-zags, and can grow until it explodes. Good values are found by trying.</p><p><b>Batch</b> gradient descent uses all training points for each step: accurate but costly. <b>Stochastic</b> gradient descent (SGD) uses one random point: cheap and noisy. <b>Mini-batch</b> uses a handful, the usual compromise. <b>Momentum</b> keeps part of the previous step, like a ball rolling downhill, which speeds up travel along long gentle slopes and damps zig-zags. Every neural network in this course is trained by some version of this loop.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Update rule</span><span class="eq-f">w ← w − η · ∂L/∂w     b ← b − η · ∂L/∂b     (η = learning rate)</span></div><div class="eq"><span class="eq-l">Gradient of MSE for a line</span><span class="eq-f">∂L/∂w = (2/n) Σ (ŷ<sub>i</sub> − y<sub>i</sub>) x<sub>i</sub>     ∂L/∂b = (2/n) Σ (ŷ<sub>i</sub> − y<sub>i</sub>)</span></div><div class="eq"><span class="eq-l">Momentum</span><span class="eq-f">v ← βv + gradient,   w ← w − ηv</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">One point (x = 1, y = 3), start at w = 0, b = 0, learning rate 0.1. Prediction ŷ = 0, error ŷ − y = −3. Gradients: ∂L/∂w = 2 · (−3) · 1 = −6 and ∂L/∂b = −6. Update: w = 0 − 0.1 · (−6) = 0.6, b = 0.6. New prediction 1.2, error −1.8: the loss fell from 9 to 3.24 in one step. With learning rate 1.0 the step would land at w = b = 6, prediction 12, error +9: worse than where we started.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module0/gradient-descent.html">Gradient descent lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Drag the replay slider and watch the dot walk across the landscape while the line on the left swings into place.</li><li>Set the learning rate very small: the walk is slow. Very large (above about 1): it overshoots, zig-zags and finally explodes.</li><li>Switch to stochastic GD. The path wobbles because each step only sees one point.</li><li>Start far away (slope −3) and compare plain GD with momentum.</li></ol>
+    <p class="also"><a class="btn" href="../../module0/gradient-descent.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m0/gradient-descent">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Choosing a learning rate once and never checking the loss curve.</li><li>Expecting gradient descent to find the global minimum on bumpy landscapes. It finds a low point near where it started.</li><li>Forgetting that features on very different scales make the landscape a narrow valley (see 0.8 Feature scaling).</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>The loss goes up and down wildly and then becomes NaN. What happened and what do you change?</summary><p>The learning rate is too large: steps overshoot and grow. Lower it.</p></details><details><summary><span class="qn">Q2</span>Why is stochastic gradient descent noisy?</summary><p>Each step uses the gradient from one random point, which is only a rough estimate of the full gradient.</p></details><details><summary><span class="qn">Q3</span>What does momentum add?</summary><p>Memory of previous steps, so movement builds up along consistent directions and oscillations across a valley partly cancel.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Gradient</dt><dd>The vector of partial derivatives; the direction of steepest increase.</dd></div><div><dt>Learning rate η</dt><dd>Step size multiplier.</dd></div><div><dt>Epoch</dt><dd>One full pass over the training data.</dd></div><div><dt>Mini-batch</dt><dd>A small random subset used for one step.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="loss.html"><span>Previous</span>0.3 Loss functions</a><a class="next" href="cross-validation.html"><span>Next</span>0.5 Train/test and cross-validation</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

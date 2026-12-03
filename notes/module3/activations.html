@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.2 Activation functions: lecture notes · AI Playground</title>
+<meta name="description" content="The bend after each weighted sum is what gives a network its power. Without it, any stack of layers collapses into one straight-line model.">
+<meta property="og:title" content="3.2 Activation functions: lecture notes · AI Playground">
+<meta property="og:description" content="The bend after each weighted sum is what gives a network its power. Without it, any stack of layers collapses into one straight-line model.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 3 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 3</span>Neural networks</a>
+  <ol><li><a href="perceptron.html"><span class="n">3.1</span>Perceptron</a></li><li><a href="activations.html" aria-current="page"><span class="n">3.2</span>Activation functions</a></li><li><a href="mlp.html"><span class="n">3.3</span>Multi-layer perceptron</a></li><li><a href="backprop.html"><span class="n">3.4</span>Backpropagation</a></li><li><a href="optimizers.html"><span class="n">3.5</span>Optimisers</a></li><li><a href="regularisation.html"><span class="n">3.6</span>Regularisation</a></li><li><a href="deep-networks.html"><span class="n">3.7</span>Deep networks</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 3</a> / Lecture 3.2</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 3.2 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>Activation functions</h1>
+    <p class="lead">The bend after each weighted sum is what gives a network its power. Without it, any stack of layers collapses into one straight-line model.</p>
+  </header>
+  <a class="demo" href="../../module3/activations.html">
+    <img src="../img/m3-activations.jpg" alt="Screenshot of the Activation functions lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 3.2</span><b>Sigmoid, tanh, ReLU and friends, with their slopes, and what each does to the boundary.</b><span class="demo-knobs">You control: activation, neurons, learning rate</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A hidden neuron computes z = w·inputs + b and then applies an <b>activation function</b> f(z). If f is linear, a layer of neurons is just a matrix multiplication, and two linear layers multiplied together are still one linear layer. The whole deep network would draw only straight boundaries. The non-linear bend is essential.</p><p><b>Sigmoid</b> squashes z to (0, 1) and <b>tanh</b> to (−1, 1). Both are smooth, but they flatten out for large |z|, where their slope is almost zero. <b>ReLU</b>, max(0, z), is zero for negative z and the identity for positive z. It is cheap and its slope is 1 wherever it is active, which is why it became the default in deep networks. Variants such as Leaky ReLU and GELU keep a small slope for negative inputs.</p><p>The slope f′(z) matters because learning multiplies the error signal by it on the way back. Where the slope is zero, no signal passes, and the neuron stops learning. A step function has slope zero everywhere, so a network of step neurons cannot be trained with gradients at all.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Sigmoid</span><span class="eq-f">σ(z) = 1/(1+e<sup>−z</sup>),  σ′(z) = σ(z)(1−σ(z)) ≤ 0.25</span></div><div class="eq"><span class="eq-l">tanh</span><span class="eq-f">tanh′(z) = 1 − tanh²(z) ≤ 1</span></div><div class="eq"><span class="eq-l">ReLU</span><span class="eq-f">max(0, z),  slope 1 if z > 0, else 0</span></div><div class="eq"><span class="eq-l">Collapse of linear layers</span><span class="eq-f">W₂(W₁x) = (W₂W₁)x</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">For z = 5: sigmoid = 0.993, slope 0.0066. tanh = 0.9999, slope 0.0002. ReLU = 5, slope 1. A sigmoid neuron that is strongly “on” passes almost no learning signal back; a ReLU neuron passes all of it.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module3/activations.html">Activation functions lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>On Circle in a ring, choose Linear. Even with two hidden layers the boundary stays straight.</li><li>Choose Step. Training accuracy is stuck: no slope, no learning signal.</li><li>Compare ReLU and tanh on the Spiral. ReLU boundaries are made of straight pieces; tanh boundaries are smooth.</li><li>Look at the slope curve: where is it zero or tiny? That is where neurons stop learning.</li></ol>
+    <p class="also"><a class="btn" href="../../module3/activations.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m3/activations">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>“Dead” ReLUs: a neuron whose z is negative for every input never updates again.</li><li>Using sigmoid in hidden layers of deep networks (vanishing gradients).</li><li>Confusing the output activation (softmax for classes) with hidden activations.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why does a network with linear activations draw only straight boundaries?</summary><p>The composition of linear functions is linear, so the whole network equals one linear model.</p></details><details><summary><span class="qn">Q2</span>What is the largest slope of the sigmoid, and where?</summary><p>0.25, at z = 0.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Activation function</dt><dd>The non-linear function after the weighted sum.</dd></div><div><dt>ReLU</dt><dd>Rectified linear unit, max(0, z).</dd></div><div><dt>Saturation</dt><dd>Region where an activation is flat and its slope near zero.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="perceptron.html"><span>Previous</span>3.1 Perceptron</a><a class="next" href="mlp.html"><span>Next</span>3.3 Multi-layer perceptron</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

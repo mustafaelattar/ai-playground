@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.5 Naive Bayes: lecture notes · AI Playground</title>
+<meta name="description" content="Model each feature within each class as a bell curve, multiply them as if they were independent, and use Bayes’ rule to get class probabilities.">
+<meta property="og:title" content="1.5 Naive Bayes: lecture notes · AI Playground">
+<meta property="og:description" content="Model each feature within each class as a bell curve, multiply them as if they were independent, and use Bayes’ rule to get class probabilities.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 1 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 1</span>Classic supervised learning</a>
+  <ol><li><a href="linear-regression.html"><span class="n">1.1</span>Linear regression</a></li><li><a href="polynomial-regression.html"><span class="n">1.2</span>Polynomial regression</a></li><li><a href="logistic-regression.html"><span class="n">1.3</span>Logistic regression</a></li><li><a href="knn.html"><span class="n">1.4</span>k-Nearest Neighbours</a></li><li><a href="naive-bayes.html" aria-current="page"><span class="n">1.5</span>Naive Bayes</a></li><li><a href="decision-tree.html"><span class="n">1.6</span>Decision tree</a></li><li><a href="random-forest.html"><span class="n">1.7</span>Random forest</a></li><li><a href="boosting.html"><span class="n">1.8</span>Boosting (AdaBoost)</a></li><li><a href="linear-svm.html"><span class="n">1.9</span>Linear SVM</a></li><li><a href="kernel-svm.html"><span class="n">1.10</span>Kernel SVM</a></li><li><a href="ridge-lasso.html"><span class="n">1.11</span>Ridge and Lasso</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 1</a> / Lecture 1.5</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 1.5 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>Naive Bayes</h1>
+    <p class="lead">Model each feature within each class as a bell curve, multiply them as if they were independent, and use Bayes’ rule to get class probabilities.</p>
+  </header>
+  <a class="demo" href="../../module1/naive-bayes.html">
+    <img src="../img/m1-naive-bayes.jpg" alt="Screenshot of the Naive Bayes lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 1.5</span><b>A bell curve per class and feature, combined with Bayes&#x27; rule.</b><span class="demo-knobs">You control: smoothing, class priors</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Naive Bayes asks: if a point came from class A, how likely are its feature values? It fits a simple distribution per class and per feature (here a normal bell curve with the class’s mean and spread). The <b>naive</b> assumption is that features are independent within a class, so the likelihood of the whole point is just the product of the per-feature likelihoods.</p><p><b>Bayes’ rule</b> then turns “how likely is this point given the class” into “how likely is the class given this point”, by multiplying by the <b>prior</b>, how common the class is. The class with the highest result wins.</p><p>The independence assumption is almost always false, yet naive Bayes often classifies well, trains in a single pass, and needs little data. It was the classic spam filter. Its boundaries are curved (quadratic) but its per-class shapes are axis-aligned ellipses, so tilted or curved clusters are hard for it.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Bayes’ rule</span><span class="eq-f">P(class | x) ∝ P(class) · P(x | class)</span></div><div class="eq"><span class="eq-l">Naive assumption</span><span class="eq-f">P(x | class) = P(x₁ | class) · P(x₂ | class) · …</span></div><div class="eq"><span class="eq-l">Gaussian likelihood</span><span class="eq-f">P(x<sub>j</sub> | c) = exp(−(x<sub>j</sub>−μ)² / 2σ²) / √(2πσ²)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Spam is 20% of mail. The word “prize” appears in 30% of spam and 1% of normal mail. For an email with “prize”: spam score 0.2 × 0.3 = 0.06; normal score 0.8 × 0.01 = 0.008. Normalising: P(spam) = 0.06 / 0.068 ≈ 88%.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module1/naive-bayes.html">Naive Bayes lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>On Three blobs, look at the ellipses: one per class, showing 1 and 2 standard deviations.</li><li>Turn class priors off and on. Here the classes are the same size, so little changes; priors matter when one class is rare.</li><li>Try Two moons. The ellipses are always lined up with the axes, so curved shapes are hard for this model.</li><li>Naive Bayes trains in one pass. Compare its speed with logistic regression.</li></ol>
+    <p class="also"><a class="btn" href="../../module1/naive-bayes.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m1/naive-bayes">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Taking its probabilities literally; independence makes them over-confident.</li><li>Zero counts: a word never seen in a class makes the whole product zero. Smoothing fixes this.</li><li>Ignoring the prior when classes are unbalanced.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why is it called naive?</summary><p>It assumes features are independent within each class, which is rarely true.</p></details><details><summary><span class="qn">Q2</span>When do priors matter most?</summary><p>When classes have very different sizes; a rare class needs much stronger evidence.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Prior</dt><dd>How common a class is before seeing the features.</dd></div><div><dt>Likelihood</dt><dd>How probable the observed features are under a class.</dd></div><div><dt>Posterior</dt><dd>Probability of the class after seeing the features.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="knn.html"><span>Previous</span>1.4 k-Nearest Neighbours</a><a class="next" href="decision-tree.html"><span>Next</span>1.6 Decision tree</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

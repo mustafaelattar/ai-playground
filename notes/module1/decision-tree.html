@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.6 Decision tree: lecture notes · AI Playground</title>
+<meta name="description" content="Ask a sequence of yes/no questions about single features, each chosen to make the groups as pure as possible.">
+<meta property="og:title" content="1.6 Decision tree: lecture notes · AI Playground">
+<meta property="og:description" content="Ask a sequence of yes/no questions about single features, each chosen to make the groups as pure as possible.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 1 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 1</span>Classic supervised learning</a>
+  <ol><li><a href="linear-regression.html"><span class="n">1.1</span>Linear regression</a></li><li><a href="polynomial-regression.html"><span class="n">1.2</span>Polynomial regression</a></li><li><a href="logistic-regression.html"><span class="n">1.3</span>Logistic regression</a></li><li><a href="knn.html"><span class="n">1.4</span>k-Nearest Neighbours</a></li><li><a href="naive-bayes.html"><span class="n">1.5</span>Naive Bayes</a></li><li><a href="decision-tree.html" aria-current="page"><span class="n">1.6</span>Decision tree</a></li><li><a href="random-forest.html"><span class="n">1.7</span>Random forest</a></li><li><a href="boosting.html"><span class="n">1.8</span>Boosting (AdaBoost)</a></li><li><a href="linear-svm.html"><span class="n">1.9</span>Linear SVM</a></li><li><a href="kernel-svm.html"><span class="n">1.10</span>Kernel SVM</a></li><li><a href="ridge-lasso.html"><span class="n">1.11</span>Ridge and Lasso</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 1</a> / Lecture 1.6</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 1.6 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>Decision tree</h1>
+    <p class="lead">Ask a sequence of yes/no questions about single features, each chosen to make the groups as pure as possible.</p>
+  </header>
+  <a class="demo" href="../../module1/decision-tree.html">
+    <img src="../img/m1-decision-tree.jpg" alt="Screenshot of the Decision tree lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 1.6</span><b>A flowchart of yes/no questions that cuts the plane into boxes.</b><span class="demo-knobs">You control: depth, min leaf size, Gini or entropy</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A decision tree is a flowchart. The root asks a question such as “is x₁ ≤ 0.3?”, each answer leads to another question, and the leaves give the prediction. In feature space each question is a straight cut parallel to an axis, so a tree carves the plane into boxes.</p><p>Training is greedy. Try every possible cut on every feature and keep the one that makes the two sides most <b>pure</b>, measured by <b>Gini impurity</b> or <b>entropy</b>. Repeat inside each side until boxes are pure, the tree reaches a maximum depth, or too few points remain.</p><p>Trees are easy to read and need no feature scaling. Their weakness is variance: a deep tree memorises noise, and a small change in the data can change the whole tree. Limits on depth and minimum leaf size act as brakes. The next two lectures fix the variance problem by combining many trees.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Gini impurity</span><span class="eq-f">G = 1 − Σ<sub>k</sub> p<sub>k</sub>²</span></div><div class="eq"><span class="eq-l">Entropy</span><span class="eq-f">H = −Σ<sub>k</sub> p<sub>k</sub> log₂ p<sub>k</sub></span></div><div class="eq"><span class="eq-l">Quality of a split</span><span class="eq-f">parent impurity − weighted average impurity of the two children</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">A node with 10 A and 10 B: Gini = 1 − (0.5² + 0.5²) = 0.5. A cut gives left (9 A, 1 B), Gini = 1 − 0.81 − 0.01 = 0.18, and right (1 A, 9 B), Gini = 0.18. Weighted average 0.18, so the cut lowers impurity by 0.32.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module1/decision-tree.html">Decision tree lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Set max depth to 1. This is a "stump": one single cut. Then step up one level at a time and read the tree below.</li><li>Set max depth to 12 on a noisy dataset. Training accuracy hits 100%, test accuracy drops: the tree memorised the noise.</li><li>Raise the minimum points per leaf to 10. It acts as a brake on overfitting.</li><li>Try the Circle in a ring. Why does a tree need many cuts to draw a round shape?</li></ol>
+    <p class="also"><a class="btn" href="../../module1/decision-tree.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m1/decision-tree">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Letting the tree grow without limits.</li><li>Drawing round boundaries with a tree: it needs a staircase of many small cuts.</li><li>Over-reading a single tree’s structure; a different sample may give a different tree.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>What is the Gini impurity of a pure node?</summary><p>0: one class has p = 1.</p></details><details><summary><span class="qn">Q2</span>Why does a tree not need feature scaling?</summary><p>Each question compares one feature with a threshold; rescaling the feature simply rescales the threshold.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Leaf</dt><dd>End node that gives the prediction.</dd></div><div><dt>Stump</dt><dd>A tree with a single cut.</dd></div><div><dt>Greedy</dt><dd>Choosing the best step now without looking ahead.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="naive-bayes.html"><span>Previous</span>1.5 Naive Bayes</a><a class="next" href="random-forest.html"><span>Next</span>1.7 Random forest</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

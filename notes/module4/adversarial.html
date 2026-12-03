@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.10 Adversarial examples: lecture notes · AI Playground</title>
+<meta name="description" content="Change every pixel by a tiny amount in exactly the wrong direction and a confident network changes its answer, even though a person sees no difference.">
+<meta property="og:title" content="4.10 Adversarial examples: lecture notes · AI Playground">
+<meta property="og:description" content="Change every pixel by a tiny amount in exactly the wrong direction and a confident network changes its answer, even though a person sees no difference.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 4 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 4</span>Convolutional networks and computer vision</a>
+  <ol><li><a href="image-grid.html"><span class="n">4.1</span>Image as numbers</a></li><li><a href="convolution.html"><span class="n">4.2</span>Convolution</a></li><li><a href="pooling.html"><span class="n">4.3</span>Pooling and stride</a></li><li><a href="cnn.html"><span class="n">4.4</span>CNN (LeNet-style)</a></li><li><a href="deep-cnn.html"><span class="n">4.5</span>Deep CNNs and ResNet</a></li><li><a href="transfer-learning.html"><span class="n">4.6</span>Transfer learning</a></li><li><a href="object-detection.html"><span class="n">4.7</span>Object detection</a></li><li><a href="segmentation.html"><span class="n">4.8</span>Segmentation (U-Net)</a></li><li><a href="saliency.html"><span class="n">4.9</span>Saliency and Grad-CAM</a></li><li><a href="adversarial.html" aria-current="page"><span class="n">4.10</span>Adversarial examples</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 4</a> / Lecture 4.10</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 4.10 <span class="tag t-stretch">Stretch</span> <span class="mins">25 min read</span></p>
+    <h1>Adversarial examples</h1>
+    <p class="lead">Change every pixel by a tiny amount in exactly the wrong direction and a confident network changes its answer, even though a person sees no difference.</p>
+  </header>
+  <a class="demo" href="../../module4/adversarial.html">
+    <img src="../img/m4-adversarial.jpg" alt="Screenshot of the Adversarial examples lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 4.10</span><b>Change pixels by a hair and flip the answer. Compare FGSM, iterative attacks and random noise.</b><span class="demo-knobs">You control: ε, attack, target</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Take a picture the network classifies correctly. The gradient of the loss with respect to the input tells you, for each pixel, which way to move it to make the network more wrong. The <b>fast gradient sign method</b> (FGSM) moves every pixel by ±ε in that direction, all at once. With ε just a few percent of the pixel range, the prediction often flips.</p><p>Random noise of the same size almost never works. The attack succeeds because it moves thousands of pixels each a little in a coordinated direction; in high dimensions many tiny aligned changes add up to a large change in the score. An <b>iterative attack</b> (PGD) takes many small steps, staying within ±ε of the original, and is much stronger. A <b>targeted</b> attack pushes towards a chosen class instead of just away from the right one.</p><p>Adversarial examples show that networks do not see the way we do. They matter for security (stickers on stop signs, spoofed faces) and robustness. <b>Adversarial training</b>, adding attacked examples to the training set, is the main defence, at a cost in clean accuracy and training time.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">FGSM</span><span class="eq-f">x′ = x + ε · sign(∇<sub>x</sub> L(x, y))</span></div><div class="eq"><span class="eq-l">Iterative (PGD)</span><span class="eq-f">x ← clip<sub>x₀,ε</sub>( x + α · sign(∇<sub>x</sub> L) ),  repeated</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">A 16 × 16 image has 256 pixels. Suppose the class score is roughly linear in the pixels with weights averaging 0.2 in size. FGSM with ε = 0.05 changes the score by about 256 × 0.05 × 0.2 ≈ 2.6, enough to flip a confident decision, although no single pixel moved by more than 5%. Random ±ε signs mostly cancel: the expected change is about √256 × 0.05 × 0.2 ≈ 0.16.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module4/adversarial.html">Adversarial examples lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Slide ε up slowly with FGSM. At what ε does the prediction flip? Can you see the change in the picture?</li><li>Switch to random noise with the same ε. Why does it hardly ever work?</li><li>Pick a target class, for example make a 1 look like an 8, using the iterative attack.</li><li>Look at the success-rate chart: how much stronger is the iterative attack than FGSM at the same ε?</li></ol>
+    <p class="also"><a class="btn" href="../../module4/adversarial.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m4/adversarial">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Thinking adversarial examples are just noisy images; the direction is what matters.</li><li>Believing a high clean accuracy implies robustness.</li><li>Testing a defence only against the weak FGSM attack.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Why does random noise of the same size rarely fool the network?</summary><p>Its effects point in random directions and mostly cancel; the attack aligns every change with the gradient.</p></details><details><summary><span class="qn">Q2</span>What is the difference between untargeted and targeted attacks?</summary><p>Untargeted pushes away from the true class; targeted pushes towards a specific chosen class.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Adversarial example</dt><dd>Input changed slightly to fool a model.</dd></div><div><dt>ε (epsilon)</dt><dd>Maximum change per pixel.</dd></div><div><dt>Adversarial training</dt><dd>Training on attacked examples.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="saliency.html"><span>Previous</span>4.9 Saliency and Grad-CAM</a><a class="next" href="../module5/index.html"><span>Next module</span>Module 5 overview</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

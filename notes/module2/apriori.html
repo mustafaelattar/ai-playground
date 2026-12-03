@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.8 Association rules (Apriori): lecture notes · AI Playground</title>
+<meta name="description" content="Find items that are often bought together, using the fact that a combination can only be common if all its parts are common.">
+<meta property="og:title" content="2.8 Association rules (Apriori): lecture notes · AI Playground">
+<meta property="og:description" content="Find items that are often bought together, using the fact that a combination can only be common if all its parts are common.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 2 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 2</span>Unsupervised learning</a>
+  <ol><li><a href="k-means.html"><span class="n">2.1</span>k-Means clustering</a></li><li><a href="hierarchical.html"><span class="n">2.2</span>Hierarchical clustering</a></li><li><a href="dbscan.html"><span class="n">2.3</span>DBSCAN</a></li><li><a href="gmm.html"><span class="n">2.4</span>Gaussian mixtures (EM)</a></li><li><a href="pca.html"><span class="n">2.5</span>PCA</a></li><li><a href="tsne.html"><span class="n">2.6</span>t-SNE</a></li><li><a href="isolation-forest.html"><span class="n">2.7</span>Isolation Forest</a></li><li><a href="apriori.html" aria-current="page"><span class="n">2.8</span>Association rules (Apriori)</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 2</a> / Lecture 2.8</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 2.8 <span class="tag t-stretch">Stretch</span> <span class="mins">25 min read</span></p>
+    <h1>Association rules (Apriori)</h1>
+    <p class="lead">Find items that are often bought together, using the fact that a combination can only be common if all its parts are common.</p>
+  </header>
+  <a class="demo" href="../../module2/apriori.html">
+    <img src="../img/m2-apriori.jpg" alt="Screenshot of the Association rules (Apriori) lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 2.8</span><b>&quot;People who buy X also buy Y&quot; from shopping baskets.</b><span class="demo-knobs">You control: min support, min confidence, itemset size</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Association rule mining looks for patterns like “people who buy bread and butter also buy jam”. The data are baskets, lists of items bought together. <b>Support</b> is the share of baskets containing an itemset. An itemset is frequent if its support is above a minimum.</p><p>Checking every combination is impossible: 100 items have more combinations than atoms in the universe. The <b>Apriori</b> trick: if {bread, jam} is rare, then {bread, jam, milk} is rarer. So build frequent single items, combine only those into pairs, keep the frequent pairs, combine those into triples, and so on. Most of the search is pruned away.</p><p>From each frequent itemset, form rules A → B. <b>Confidence</b> is how often B is in the basket when A is. Confidence alone can mislead: if 80% of baskets contain milk, almost any rule → milk has high confidence. <b>Lift</b> compares confidence with how common B is anyway. Lift above 1 means A really makes B more likely.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Support</span><span class="eq-f">supp(A) = baskets containing A / all baskets</span></div><div class="eq"><span class="eq-l">Confidence</span><span class="eq-f">conf(A→B) = supp(A ∪ B) / supp(A)</span></div><div class="eq"><span class="eq-l">Lift</span><span class="eq-f">lift(A→B) = conf(A→B) / supp(B)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">1000 baskets. 200 contain bread, 100 contain jam, 80 contain both. supp(bread, jam) = 8%. conf(bread → jam) = 80/200 = 40%. supp(jam) = 10%, so lift = 0.40 / 0.10 = 4: bread buyers are four times as likely as average to buy jam.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module2/apriori.html">Association rules (Apriori) lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Lower the minimum support and watch the number of itemsets and rules grow quickly.</li><li>Raise the random extra items. Do the rules found on training baskets still hold on the test baskets?</li><li>Sort by lift instead of confidence. Popular items such as milk can give high confidence with a lift near 1.</li><li>In the basket grid, the highlighted rows are baskets where the top rule appears.</li></ol>
+    <p class="also"><a class="btn" href="../../module2/apriori.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m2/apriori">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Sorting by confidence and promoting rules about items everyone buys anyway.</li><li>Setting minimum support so low that thousands of rules appear, most by chance.</li><li>Reading rules as causes; they are co-occurrences.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Milk is in 80% of baskets. A rule X → milk has confidence 82%. Is it interesting?</summary><p>Barely: its lift is 0.82 / 0.80 ≈ 1.03.</p></details><details><summary><span class="qn">Q2</span>Why can Apriori skip {A, B, C} if {A, B} is rare?</summary><p>Any basket containing A, B and C also contains A and B, so {A, B, C} can be no more common than {A, B}.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Itemset</dt><dd>A set of items.</dd></div><div><dt>Support</dt><dd>Share of baskets containing it.</dd></div><div><dt>Lift</dt><dd>Confidence divided by baseline popularity.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="isolation-forest.html"><span>Previous</span>2.7 Isolation Forest</a><a class="next" href="../module3/index.html"><span>Next module</span>Module 3 overview</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

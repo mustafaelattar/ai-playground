@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.7 Random forest: lecture notes · AI Playground</title>
+<meta name="description" content="Train many different deep trees on random samples of the data and features, then let them vote. The errors of individual trees cancel out.">
+<meta property="og:title" content="1.7 Random forest: lecture notes · AI Playground">
+<meta property="og:description" content="Train many different deep trees on random samples of the data and features, then let them vote. The errors of individual trees cancel out.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 1 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 1</span>Classic supervised learning</a>
+  <ol><li><a href="linear-regression.html"><span class="n">1.1</span>Linear regression</a></li><li><a href="polynomial-regression.html"><span class="n">1.2</span>Polynomial regression</a></li><li><a href="logistic-regression.html"><span class="n">1.3</span>Logistic regression</a></li><li><a href="knn.html"><span class="n">1.4</span>k-Nearest Neighbours</a></li><li><a href="naive-bayes.html"><span class="n">1.5</span>Naive Bayes</a></li><li><a href="decision-tree.html"><span class="n">1.6</span>Decision tree</a></li><li><a href="random-forest.html" aria-current="page"><span class="n">1.7</span>Random forest</a></li><li><a href="boosting.html"><span class="n">1.8</span>Boosting (AdaBoost)</a></li><li><a href="linear-svm.html"><span class="n">1.9</span>Linear SVM</a></li><li><a href="kernel-svm.html"><span class="n">1.10</span>Kernel SVM</a></li><li><a href="ridge-lasso.html"><span class="n">1.11</span>Ridge and Lasso</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 1</a> / Lecture 1.7</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 1.7 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>Random forest</h1>
+    <p class="lead">Train many different deep trees on random samples of the data and features, then let them vote. The errors of individual trees cancel out.</p>
+  </header>
+  <a class="demo" href="../../module1/random-forest.html">
+    <img src="../img/m1-random-forest.jpg" alt="Screenshot of the Random forest lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 1.7</span><b>Many random trees vote; compare one tree with the whole forest.</b><span class="demo-knobs">You control: trees, depth, features per split, bootstrap</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>One deep tree has low bias and high variance. The fix is averaging: if many models make different mistakes, their vote is more reliable than any one of them. But trees trained on the same data come out the same, so we have to make them different on purpose.</p><p>A random forest uses two sources of randomness. <b>Bagging</b> (bootstrap aggregating): each tree trains on a sample of the training set drawn with replacement, so each sees a slightly different dataset. <b>Feature randomness</b>: at each split, a tree may only consider a random subset of the features, so trees do not all reuse the same strongest feature.</p><p>The forest predicts by majority vote (or by averaging for regression). The share of votes also gives an uncertainty: where trees disagree, the forest is unsure. Forests are one of the most reliable off-the-shelf methods for table data and rarely need much tuning.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Prediction</span><span class="eq-f">ŷ = majority vote of T trees</span></div><div class="eq"><span class="eq-l">Why averaging helps</span><span class="eq-f">Variance of an average of T uncorrelated models = variance of one / T</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Each of 3 independent trees is right 70% of the time. The majority vote is right when at least 2 are right: 3·0.7²·0.3 + 0.7³ = 0.441 + 0.343 = 78.4%. With 25 such trees it would be about 98%. Real trees are correlated, so the gain is smaller, which is why the randomness matters.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module1/random-forest.html">Random forest lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Tick "Show one tree" and step through trees 1, 2, 3. Each is jagged and different. Untick it to see the smooth vote.</li><li>Compare 1 tree with 50 trees at the same depth. Which has the better test accuracy?</li><li>Turn off bootstrap sampling and set features per split to both. Every tree becomes the same, and the forest is just one tree.</li><li>The faded areas show where trees disagree. Are your mistakes mostly there?</li></ol>
+    <p class="also"><a class="btn" href="../../module1/random-forest.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m1/random-forest">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Turning off bootstrap and feature sampling: every tree becomes the same.</li><li>Expecting smooth extrapolation; forests predict within the range they have seen.</li><li>Treating feature-importance scores as causal.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>What does a bootstrap sample of 100 points contain?</summary><p>100 points drawn with replacement: some appear several times, about 37% of the original points not at all.</p></details><details><summary><span class="qn">Q2</span>Why make trees deep in a forest but shallow in boosting?</summary><p>Forests average away the variance of deep trees; boosting adds many weak, high-bias trees that each fix a little error.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Bagging</dt><dd>Training each model on a bootstrap sample and averaging.</dd></div><div><dt>Ensemble</dt><dd>A combination of several models.</dd></div><div><dt>Out-of-bag</dt><dd>Points a tree did not see, usable as a free validation set.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="decision-tree.html"><span>Previous</span>1.6 Decision tree</a><a class="next" href="boosting.html"><span>Next</span>1.8 Boosting (AdaBoost)</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

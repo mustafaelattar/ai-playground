@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.3 Loss functions: lecture notes · AI Playground</title>
+<meta name="description" content="A loss function turns “how wrong is this model?” into one number. Training means making that number small, so the loss decides what “best” means.">
+<meta property="og:title" content="0.3 Loss functions: lecture notes · AI Playground">
+<meta property="og:description" content="A loss function turns “how wrong is this model?” into one number. Training means making that number small, so the loss decides what “best” means.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 0 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 0</span>Foundations</a>
+  <ol><li><a href="vectors.html"><span class="n">0.1</span>Data as vectors</a></li><li><a href="distance.html"><span class="n">0.2</span>Distance and similarity</a></li><li><a href="loss.html" aria-current="page"><span class="n">0.3</span>Loss functions</a></li><li><a href="gradient-descent.html"><span class="n">0.4</span>Gradient descent</a></li><li><a href="cross-validation.html"><span class="n">0.5</span>Train/test and cross-validation</a></li><li><a href="bias-variance.html"><span class="n">0.6</span>Bias and variance</a></li><li><a href="metrics.html"><span class="n">0.7</span>Evaluation metrics</a></li><li><a href="feature-scaling.html"><span class="n">0.8</span>Feature scaling</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 0</a> / Lecture 0.3</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 0.3 <span class="tag t-core">Core</span> <span class="mins">25 min read</span></p>
+    <h1>Loss functions</h1>
+    <p class="lead">A loss function turns “how wrong is this model?” into one number. Training means making that number small, so the loss decides what “best” means.</p>
+  </header>
+  <a class="demo" href="../../module0/loss.html">
+    <img src="../img/m0-loss.jpg" alt="Screenshot of the Loss functions lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 0.3</span><b>Squared, absolute and Huber error. Drag a line by hand and watch the loss react, especially to outliers.</b><span class="demo-knobs">You control: loss, δ, slope and intercept</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Every model makes predictions, and every prediction can be compared with the true answer. The gap for one point is its <b>residual</b>: real value minus predicted value. To judge the whole model we combine all the residuals into a single number, the <b>loss</b>.</p><p><b>Mean squared error</b> (MSE) squares every residual before averaging. A mistake of 2 costs 4, a mistake of 10 costs 100. MSE therefore hates large mistakes and will bend the model towards outliers to avoid them. <b>Mean absolute error</b> (MAE) just averages the sizes of the gaps, so one big mistake counts no more than several small ones adding up to the same total. MAE is more robust to outliers.</p><p><b>Huber loss</b> is a compromise: squared for small gaps (smooth and easy to optimise) and absolute for big ones (robust). The threshold δ sets where it switches. Classification models use other losses, such as cross-entropy, which you meet in Module 1; the idea is the same.</p><p>A second reason MSE is popular is its shape. Plotted against a model’s parameters, MSE forms a smooth bowl with one lowest point. That makes it ideal for gradient descent, the topic of the next lecture.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">Residual</span><span class="eq-f">e<sub>i</sub> = y<sub>i</sub> − ŷ<sub>i</sub></span></div><div class="eq"><span class="eq-l">MSE</span><span class="eq-f">(1/n) Σ e<sub>i</sub>²</span></div><div class="eq"><span class="eq-l">MAE</span><span class="eq-f">(1/n) Σ |e<sub>i</sub>|</span></div><div class="eq"><span class="eq-l">Huber</span><span class="eq-f">½ e² if |e| ≤ δ, otherwise δ(|e| − ½δ)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Residuals 1, −1, 2 and 10 (the last is an outlier). MSE = (1 + 1 + 4 + 100) / 4 = 26.5, and the outlier alone contributes 100 of the 106. MAE = (1 + 1 + 2 + 10) / 4 = 3.5, and the outlier contributes 10 of 14. Under MSE the best line will move a lot to reduce that one 10; under MAE much less.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module0/loss.html">Loss functions lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Choose "Set the line myself" and drag the slope and intercept to make the loss as small as you can. Then switch back to the best line and compare.</li><li>On "Line with outliers", switch between MSE and MAE. Watch the MSE line get pulled toward the outliers.</li><li>Look at the chart: loss against slope. For MSE it is a smooth bowl, which is why gradient descent (next lab) works so well.</li><li>Set Huber's δ very small (behaves like MAE) and very large (behaves like MSE).</li></ol>
+    <p class="also"><a class="btn" href="../../module0/loss.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m0/loss">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Reporting a low training loss as if it were the model’s quality. Only loss on unseen data tells you that.</li><li>Using MSE on data with gross errors or outliers without thinking about it.</li><li>Comparing MSE and MAE values directly. They are on different scales (squared units vs units).</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>Which loss gives the mean of the data as the best constant prediction, and which gives the median?</summary><p>MSE is minimised by the mean; MAE by the median. That is why MAE is robust to outliers, like the median.</p></details><details><summary><span class="qn">Q2</span>What happens to Huber loss when δ is very large? Very small?</summary><p>Very large δ: almost every residual is in the squared zone, so it behaves like MSE. Very small δ: almost everything is in the absolute zone, so it behaves like MAE.</p></details><details><summary><span class="qn">Q3</span>Why is MSE called a “bowl” for a straight-line model?</summary><p>MSE is a quadratic function of the slope and intercept, so its surface is a smooth paraboloid with a single minimum.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Residual</dt><dd>Real value minus prediction.</dd></div><div><dt>Loss / cost</dt><dd>A single number scoring how wrong the model is.</dd></div><div><dt>Outlier</dt><dd>A point far from the pattern of the rest.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="distance.html"><span>Previous</span>0.2 Distance and similarity</a><a class="next" href="gradient-descent.html"><span>Next</span>0.4 Gradient descent</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

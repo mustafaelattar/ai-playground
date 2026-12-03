@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5.4 Word embeddings: lecture notes · AI Playground</title>
+<meta name="description" content="Words that keep the same company get similar vectors. Then similarity is cosine, and some relationships become simple vector arithmetic.">
+<meta property="og:title" content="5.4 Word embeddings: lecture notes · AI Playground">
+<meta property="og:description" content="Words that keep the same company get similar vectors. Then similarity is cosine, and some relationships become simple vector arithmetic.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 5 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 5</span>Text and sequence models</a>
+  <ol><li><a href="bag-of-words.html"><span class="n">5.1</span>Bag of words and TF-IDF</a></li><li><a href="tokenization.html"><span class="n">5.2</span>Tokenisation (BPE)</a></li><li><a href="n-gram.html"><span class="n">5.3</span>N-gram models</a></li><li><a href="word-embeddings.html" aria-current="page"><span class="n">5.4</span>Word embeddings</a></li><li><a href="rnn.html"><span class="n">5.5</span>Recurrent networks</a></li><li><a href="lstm-gru.html"><span class="n">5.6</span>LSTM and GRU</a></li><li><a href="seq2seq.html"><span class="n">5.7</span>Encoder–decoder</a></li><li><a href="hmm.html"><span class="n">5.8</span>Hidden Markov models</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 5</a> / Lecture 5.4</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 5.4 <span class="tag t-plus">Plus</span> <span class="mins">30 min read</span></p>
+    <h1>Word embeddings</h1>
+    <p class="lead">Words that keep the same company get similar vectors. Then similarity is cosine, and some relationships become simple vector arithmetic.</p>
+  </header>
+  <a class="demo" href="../../module5/word-embeddings.html">
+    <img src="../img/m5-word-embeddings.jpg" alt="Screenshot of the Word embeddings lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 5.4</span><b>Learn word vectors from context and test analogies such as king − man + woman.</b><span class="demo-knobs">You control: method, window, dimensions</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>In a bag of words, every word is its own axis, so “cat” and “kitten” are as unrelated as “cat” and “tax”. <b>Embeddings</b> give every word a short dense vector, say 50 to 300 numbers, learned so that words used in similar contexts get similar vectors. The idea is the <b>distributional hypothesis</b>: “you shall know a word by the company it keeps”.</p><p>One way: count how often each word appears within a small window of every other word, convert counts to <b>PPMI</b> (how much more often than chance), and compress each row with SVD into a short vector. Another, <b>word2vec skip-gram</b>, learns the vectors directly: nudge a word’s vector towards the vectors of its real neighbours and away from random words (negative sampling).</p><p>Similar words end up with high cosine similarity. Consistent relationships become directions: the offset from “man” to “woman” is roughly the same as from “king” to “queen”, so king − man + woman lands near queen. Embeddings also absorb the biases in their training text. Every modern language model starts by looking up an embedding for each token.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">PPMI</span><span class="eq-f">max(0, log( P(w, c) / (P(w) P(c)) ))</span></div><div class="eq"><span class="eq-l">Skip-gram objective (one pair)</span><span class="eq-f">log σ(v<sub>w</sub>·u<sub>c</sub>) + Σ<sub>neg</sub> log σ(−v<sub>w</sub>·u<sub>n</sub>)</span></div><div class="eq"><span class="eq-l">Analogy</span><span class="eq-f">answer = argmax<sub>x</sub> cos(x, king − man + woman)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Suppose in 2D: man = (1, 0), woman = (1, 1), king = (3, 0), queen = (3, 1.1). king − man + woman = (3, 1). Its nearest word is queen (3, 1.1). The “gender” direction (0, 1) is shared by both pairs.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module5/word-embeddings.html">Word embeddings lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Check king − man + woman. Then try prince − boy + girl.</li><li>Switch to raw counts. Do the clusters and analogies get worse? Why do frequent words dominate?</li><li>Shrink the vectors to 2 dimensions. Which analogies break?</li><li>Use a window of 1, then 4. Which words move closer together?</li></ol>
+    <p class="also"><a class="btn" href="../../module5/word-embeddings.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m5/word-embeddings">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Using too few dimensions: different relationships get squashed together.</li><li>Raw counts dominated by frequent words.</li><li>Treating embeddings as neutral; they reflect the text they were trained on, biases included.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>What does a window of 1 vs 4 change?</summary><p>A small window captures syntactic similarity (words that can replace each other); a larger window captures topical similarity.</p></details><details><summary><span class="qn">Q2</span>Why do analogies use all dimensions, not the 2-D map?</summary><p>The map is a compressed shadow; distances there are distorted.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Embedding</dt><dd>Dense learned vector for a token.</dd></div><div><dt>Distributional hypothesis</dt><dd>Similar contexts imply similar meaning.</dd></div><div><dt>Skip-gram</dt><dd>Predict context words from a word.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="n-gram.html"><span>Previous</span>5.3 N-gram models</a><a class="next" href="rnn.html"><span>Next</span>5.5 Recurrent networks</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

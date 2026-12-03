@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1 Data as vectors: lecture notes · AI Playground</title>
+<meta name="description" content="A table of data becomes a cloud of points. Once rows are points, “similar” becomes “close”, and geometry does the rest.">
+<meta property="og:title" content="0.1 Data as vectors: lecture notes · AI Playground">
+<meta property="og:description" content="A table of data becomes a cloud of points. Once rows are points, “similar” becomes “close”, and geometry does the rest.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 0 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 0</span>Foundations</a>
+  <ol><li><a href="vectors.html" aria-current="page"><span class="n">0.1</span>Data as vectors</a></li><li><a href="distance.html"><span class="n">0.2</span>Distance and similarity</a></li><li><a href="loss.html"><span class="n">0.3</span>Loss functions</a></li><li><a href="gradient-descent.html"><span class="n">0.4</span>Gradient descent</a></li><li><a href="cross-validation.html"><span class="n">0.5</span>Train/test and cross-validation</a></li><li><a href="bias-variance.html"><span class="n">0.6</span>Bias and variance</a></li><li><a href="metrics.html"><span class="n">0.7</span>Evaluation metrics</a></li><li><a href="feature-scaling.html"><span class="n">0.8</span>Feature scaling</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 0</a> / Lecture 0.1</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 0.1 <span class="tag t-core">Core</span> <span class="mins">20 min read</span></p>
+    <h1>Data as vectors</h1>
+    <p class="lead">A table of data becomes a cloud of points. Once rows are points, “similar” becomes “close”, and geometry does the rest.</p>
+  </header>
+  <a class="demo" href="../../module0/vectors.html">
+    <img src="../img/m0-vectors.jpg" alt="Screenshot of the Data as vectors lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 0.1</span><b>Every row is a point. Pick the columns to plot and match unseen rows to their nearest neighbour.</b><span class="demo-knobs">You control: columns, scaling, test row</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>Machine learning starts from a table. Each <b>row</b> is one example (a flower, a student, a house) and each <b>column</b> is a <b>feature</b>: something we measured, such as petal length in centimetres. A row with four numbers, for example (5.1, 3.5, 1.4, 0.2), is a <b>vector</b>.</p><p>A vector with two numbers is a point on a plane. With three it is a point in a room. With four or four hundred we cannot draw it, but the arithmetic is the same. This is the single most useful idea in the course: <i>every algorithm you will meet treats data as points in a space</i>, and learning means finding structure in where those points sit.</p><p>If two flowers have similar measurements, their points are close together. So the simplest possible classifier is: for a new row, find the closest known row and copy its label. How well this works depends entirely on <b>which features you use</b> and <b>how they are scaled</b>. A feature measured in grams (100 to 250) will swamp a feature scored from 1 to 10, because its differences are simply bigger numbers.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">A row as a vector</span><span class="eq-f">x = (x<sub>1</sub>, x<sub>2</sub>, …, x<sub>d</sub>)  where d is the number of features</span></div><div class="eq"><span class="eq-l">Distance between two rows (Pythagoras)</span><span class="eq-f">dist(a, b) = √( (a<sub>1</sub>−b<sub>1</sub>)² + (a<sub>2</sub>−b<sub>2</sub>)² + … + (a<sub>d</sub>−b<sub>d</sub>)² )</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Two fruits: A = (weight 150 g, sweetness 7) and B = (weight 160 g, sweetness 2). The distance is √(10² + 5²) = √125 ≈ 11.2. Now compare A with C = (weight 130 g, sweetness 7): √(20² + 0²) = 20. So B counts as “closer” to A than C does, even though B tastes completely different. The weight column dominates only because grams are bigger numbers. Rescaling both columns to the same spread fixes this.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module0/vectors.html">Data as vectors lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>On Flowers, plot petal length against petal width. The three kinds separate almost perfectly. Now plot the two sepal columns.</li><li>Switch "Features used for matching" between the two shown and all four. Which gives the better test score?</li><li>On Fruit, weight is in grams (about 100 to 250) but sweetness is 1 to 10. Without scaling, weight dominates every distance. Turn on scaling.</li><li>Move the "Test row" slider and read how its distance to the nearest training row is worked out below.</li></ol>
+    <p class="also"><a class="btn" href="../../module0/vectors.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m0/vectors">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Thinking a model “understands” flowers. It only sees numbers; if the numbers do not separate the classes, nothing will.</li><li>Mixing units without scaling. Large-valued features dominate every distance.</li><li>Assuming more features always help. Irrelevant columns add noise to every distance.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>A dataset has 500 rows and 12 columns, one of which is the label. How many dimensions does each point live in?</summary><p>11. The label is the answer we want to predict, not a feature, so each point is a vector of 11 numbers.</p></details><details><summary><span class="qn">Q2</span>Why might two flowers with very different petals still end up “close”?</summary><p>If the features used for matching (for example the sepal columns) do not differ much between kinds, or if one large-valued feature dominates the distance.</p></details><details><summary><span class="qn">Q3</span>What does scaling every column to the same spread change?</summary><p>It gives each feature an equal say in the distance, so a column with big units no longer drowns out the others.</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Feature</dt><dd>One measured property, one column of the table.</dd></div><div><dt>Vector</dt><dd>An ordered list of numbers; here, one row.</dd></div><div><dt>Feature space</dt><dd>The space whose axes are the features; every row is a point in it.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="index.html"><span>Back to</span>Module 0 overview</a><a class="next" href="distance.html"><span>Next</span>0.2 Distance and similarity</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>

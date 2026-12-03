@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.2 Convolution: lecture notes · AI Playground</title>
+<meta name="description" content="Slide a small grid of weights over the picture. At each position, multiply and add. The result is a new picture that lights up wherever the pattern matches.">
+<meta property="og:title" content="4.2 Convolution: lecture notes · AI Playground">
+<meta property="og:description" content="Slide a small grid of weights over the picture. At each position, multiply and add. The result is a new picture that lights up wherever the pattern matches.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="site"><div class="site-in"><a class="logo" href="../../index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a><nav aria-label="Site"><a href="../../index.html#syllabus" aria-current="page">Course</a><a href="../../module0/index.html">Labs</a><a href="../../playground.html">Playground</a></nav></div></header>
+<div class="doc">
+<aside class="toc" aria-label="Module 4 lectures">
+  <a class="toc-mod" href="index.html"><span>Module 4</span>Convolutional networks and computer vision</a>
+  <ol><li><a href="image-grid.html"><span class="n">4.1</span>Image as numbers</a></li><li><a href="convolution.html" aria-current="page"><span class="n">4.2</span>Convolution</a></li><li><a href="pooling.html"><span class="n">4.3</span>Pooling and stride</a></li><li><a href="cnn.html"><span class="n">4.4</span>CNN (LeNet-style)</a></li><li><a href="deep-cnn.html"><span class="n">4.5</span>Deep CNNs and ResNet</a></li><li><a href="transfer-learning.html"><span class="n">4.6</span>Transfer learning</a></li><li><a href="object-detection.html"><span class="n">4.7</span>Object detection</a></li><li><a href="segmentation.html"><span class="n">4.8</span>Segmentation (U-Net)</a></li><li><a href="saliency.html"><span class="n">4.9</span>Saliency and Grad-CAM</a></li><li><a href="adversarial.html"><span class="n">4.10</span>Adversarial examples</a></li></ol>
+</aside>
+<main class="article">
+  <p class="crumbs"><a href="../../index.html">Course</a> / <a href="index.html">Module 4</a> / Lecture 4.2</p>
+  <header class="art-head">
+    <p class="eyebrow">Lecture 4.2 <span class="tag t-core">Core</span> <span class="mins">30 min read</span></p>
+    <h1>Convolution</h1>
+    <p class="lead">Slide a small grid of weights over the picture. At each position, multiply and add. The result is a new picture that lights up wherever the pattern matches.</p>
+  </header>
+  <a class="demo" href="../../module4/convolution.html">
+    <img src="../img/m4-convolution.jpg" alt="Screenshot of the Convolution lab" width="1440" height="900" loading="lazy">
+    <span class="demo-cap"><span class="demo-k">Live demo · Lab 4.2</span><b>Slide a 3 × 3 filter over a picture. Edit the nine numbers and watch edges, blur and sharpening appear.</b><span class="demo-knobs">You control: kernel, preset, ReLU</span><span class="btn">Open the lab →</span></span>
+  </a>
+  <section><h2>The idea</h2><p>A <b>convolution</b> uses a small <b>kernel</b> (or filter), for example 3 × 3 weights. Place it on the image centred on one pixel, multiply each of the 9 pixels under it by the weight above it, and add the 9 products. That sum is one pixel of the output. Slide one step and repeat. The output is called a <b>feature map</b>.</p><p>Different kernels find different things. A kernel whose weights add to 1 keeps overall brightness: averaging weights blur, a strong centre with negative neighbours sharpens. A kernel whose weights add to 0 gives zero on flat areas and responds only where brightness changes: an <b>edge detector</b>. Negative on the left and positive on the right finds vertical edges going from dark to light.</p><p>Two properties make convolution ideal for images. <b>Local connectivity</b>: each output looks only at a small neighbourhood. <b>Weight sharing</b>: the same 9 weights are used at every position, so a pattern is detected wherever it appears. In a CNN nobody designs the kernels; they are learned by backpropagation like any other weights.</p></section>
+  <section><h2>The maths</h2><div class="eqs"><div class="eq"><span class="eq-l">One output pixel</span><span class="eq-f">out(i, j) = Σ<sub>u,v</sub> K(u, v) · in(i+u, j+v) + b</span></div><div class="eq"><span class="eq-l">Output size (no padding, stride 1)</span><span class="eq-f">(n − k + 1) × (n − k + 1)</span></div></div></section>
+  <section><h2>Worked example</h2><div class="example">Patch [[0,0,9],[0,0,9],[0,0,9]] (a vertical edge) and kernel [[−1,0,1],[−1,0,1],[−1,0,1]]. Products: each row gives −1·0 + 0 + 1·9 = 9; sum 27, a strong response. On a flat patch of all 5s: each row −5 + 5 = 0; sum 0.</div></section>
+  <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="../../module4/convolution.html">Convolution lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol><li>Pick "Vertical edges" on the shapes picture. Which sides of the square light up? Now "Horizontal edges".</li><li>Hover a pixel: the Model tab shows the 9 multiplications that made its output value.</li><li>Type your own kernel: all 0 except −1 on the left and +1 on the right. Which preset is it close to?</li><li>Turn on "keep only positive values" (ReLU). Half of the edges disappear. Why?</li></ol>
+    <p class="also"><a class="btn" href="../../module4/convolution.html">Open the lab</a> <a class="btn ghost" href="../../playground.html#/m4/convolution">Open in the all-in-one playground</a></p></section>
+  <section><h2>Common mistakes</h2><ul class="pit"><li>Forgetting that edge kernels produce negative values, which ReLU then removes (half the edges vanish).</li><li>Thinking the network uses hand-designed filters.</li><li>Ignoring the border: without padding, the output shrinks.</li></ul></section>
+  <section><h2>Check yourself</h2><div class="quiz"><details><summary><span class="qn">Q1</span>A kernel’s weights add to 0. What does it output on a perfectly flat region?</summary><p>0, because every weight multiplies the same value.</p></details><details><summary><span class="qn">Q2</span>How many weights does a 3 × 3 kernel on a single-channel image have, regardless of image size?</summary><p>9 (plus one bias).</p></details></div><p class="hint">Click a question to reveal the answer. Try to answer first.</p></section>
+  <section><h2>Key terms</h2><dl class="terms"><div><dt>Kernel / filter</dt><dd>Small grid of weights.</dd></div><div><dt>Feature map</dt><dd>Output of one filter over the image.</dd></div><div><dt>Weight sharing</dt><dd>Same weights at every position.</dd></div></dl></section>
+  <nav class="pager" aria-label="Lectures"><a class="prev" href="image-grid.html"><span>Previous</span>4.1 Image as numbers</a><a class="next" href="pooling.html"><span>Next</span>4.3 Pooling and stride</a></nav>
+</main>
+</div>
+<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span><span><a href="../../index.html">Course home</a> · <a href="../../playground.html">All labs in one file</a> · <a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>
+<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>
+</body>
+</html>
