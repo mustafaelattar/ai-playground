@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>k-Means clustering Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 2: Unsupervised learning</a><span class="crumb">Algorithm 2.1 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">2.1 · Clustering</p>
+<h1>k-Means clustering</h1>
+<p class="lead">Pick k centres, give every point to its nearest centre, move each centre to the middle of its points, and repeat. The groups settle in a few rounds.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Place k starting centres (randomly, or spread out with k-means++).</li><li>Assign step: every point joins the cluster of its nearest centre.</li><li>Update step: each centre moves to the average position of its points.</li><li>Repeat until nothing moves. The total squared distance to the centres (inertia) only ever goes down.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Set the rounds slider to 1, 2, 3 … and watch the centres travel along their trails.</li><li>Choose Five blobs with k = 3. k-Means still makes 3 clusters: it always finds exactly k.</li><li>Read the elbow chart. The bend in the curve is a good guess for k.</li><li>Try Two moons or Stretched blobs. k-Means only draws straight borders between centres, so long or curved shapes get cut in the wrong place.</li><li>Use random starts and press New random sample a few times. Sometimes two centres get stuck in one blob.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+function kmeans(X, k, init, iters, rng){
+  const n = X.length; let C = [];
+  if (init === 'pp') {
+    C.push(X[Math.floor(rng()*n)].slice());
+    while (C.length < k) {
+      const d = X.map(x=>Math.min(...C.map(c=>Lab.d2(x,c)))), s = d.reduce((a,b)=>a+b,0);
+      let u = rng()*s, i = 0; while (i < n-1 && (u -= d[i]) > 0) i++;
+      C.push(X[i].slice());
+    }
+  } else { const idx = Lab.shuffle([...Array(n).keys()], rng).slice(0,k); C = idx.map(i=>X[i].slice()); }
+  const trail = [C.map(c=>c.slice())], inertia = []; let L = new Array(n).fill(0);
+  for (let it = 0; it < iters; it++) {
+    L = X.map(x=>{ let b = 0, bd = Infinity; C.forEach((c,j)=>{ const d = Lab.d2(x,c); if (d < bd) { bd = d; b = j; } }); return b; });
+    inertia.push(X.reduce((s,x,i)=>s+Lab.d2(x,C[L[i]]),0));
+    const sum = C.map(()=>[0,0]), cnt = C.map(()=>0);
+    X.forEach((x,i)=>{ sum[L[i]][0]+=x[0]; sum[L[i]][1]+=x[1]; cnt[L[i]]++; });
+    const NC = C.map((c,j)=>cnt[j] ? [sum[j][0]/cnt[j], sum[j][1]/cnt[j]] : c);
+    const moved = NC.some((c,j)=>Lab.d2(c,C[j]) > 1e-12);
+    C = NC; trail.push(C.map(c=>c.slice()));
+    if (!moved) break;
+  }
+  L = X.map(x=>{ let b = 0, bd = Infinity; C.forEach((c,j)=>{ const d = Lab.d2(x,c); if (d < bd) { bd = d; b = j; } }); return b; });
+  return { C, L, trail, inertia, final: X.reduce((s,x,i)=>s+Lab.d2(x,C[L[i]]),0) };
+}
+Lab.unsup({ id:'k-means', sets: Lab.CLUSTER_SETS, defaults:{ dataset:'three', n:240, noise:0.3 },
+  params:[
+    { id:'k', label:'k (number of clusters)', type:'range', min:1, max:8, step:1, value:3 },
+    { id:'init', label:'Starting centres', type:'select', value:'pp', options:[['pp','k-means++ (spread out)'],['random','Random points']] },
+    { id:'iters', label:'Rounds of assign + update', type:'range', min:1, max:30, step:1, value:30, hint:'Set it low to freeze the algorithm part-way.' },
+    { id:'trails', label:'Show how the centres moved', type:'check', value:true, live:true }
+  ],
+  fit(X, p, c){
+    const m = kmeans(X, p.k, p.init, p.iters, c.rng);
+    const elbow = []; for (let k = 1; k <= 8; k++) elbow.push(kmeans(X, k, 'pp', 30, Lab.rng(5+k)).final);
+    const assign = x=>{ let b = 0, bd = Infinity; m.C.forEach((cc,j)=>{ const d = Lab.d2(x,cc); if (d < bd) { bd = d; b = j; } }); return b; };
+    const sizes = m.C.map((_,j)=>m.L.filter(v=>v===j).length);
+    return {
+      labels: m.L, assign,
+      overlayTop(ctx, plot, col, d, pp){
+        ctx.save();
+        if (pp.trails) m.C.forEach((_,j)=>{ ctx.strokeStyle = col.ink; ctx.lineWidth = 1.5; ctx.setLineDash([3,3]); ctx.beginPath(); m.trail.forEach((T,t)=>{ const X = plot.sx(T[j][0]), Y = plot.sy(T[j][1]); t ? ctx.lineTo(X,Y) : ctx.moveTo(X,Y); }); ctx.stroke(); ctx.setLineDash([]); const s = m.trail[0][j]; ctx.strokeStyle = col.muted; ctx.beginPath(); ctx.arc(plot.sx(s[0]), plot.sy(s[1]), 5, 0, 7); ctx.stroke(); });
+        m.C.forEach((cc,j)=>{ const X = plot.sx(cc[0]), Y = plot.sy(cc[1]); ctx.fillStyle = col.k[j%8]; ctx.strokeStyle = col.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X-8,Y-8); ctx.lineTo(X+8,Y+8); ctx.moveTo(X+8,Y-8); ctx.lineTo(X-8,Y+8); ctx.stroke(); ctx.strokeStyle = col.k[j%8]; ctx.lineWidth = 1.2; ctx.stroke(); });
+        ctx.restore();
+      },
+      info: () => `<h3>${m.C.length} centres after ${m.inertia.length} round${m.inertia.length>1?'s':''}</h3><p>Cluster sizes: ${sizes.map((s,j)=>`<span class="chip"><span class="cls" style="background:var(--k${j%8})"></span>${s}</span>`).join(' ')}. Crosses are the centres; small circles show where they started.</p>`,
+      charts: [
+        { title:'Inertia after each round', series:[{label:'inertia', values:m.inertia, color:'accent'}], xlabel:'round', yMin:0, note:'Inertia is the total squared distance from each point to its centre. It never goes up.' },
+        { title:'Elbow chart: final inertia for k = 1 to 8', xs:[1,2,3,4,5,6,7,8], series:[{label:'inertia', values:elbow, color:'c1'}], marker:p.k-1, xlabel:'k', yMin:0, note:'Look for the elbow, where adding one more cluster stops helping much. The dashed line is your k.' }
+      ]
+    };
+  }
+});
+</script>
+</body>
+</html>

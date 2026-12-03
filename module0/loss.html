@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loss functions Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 0: Foundations</a><span class="crumb">Lab 0.3 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">0.3 · Measuring error</p>
+<h1>Loss functions</h1>
+<p class="lead">A loss function turns "how wrong is this model?" into one number. Training means making that number small, so the choice of loss changes what the best model looks like.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>For each point, the residual is the gap between the real y and the line's prediction.</li><li>Mean squared error (MSE) squares every residual. Big mistakes count a lot, which is why the squares on the plot are drawn as real squares.</li><li>Mean absolute error (MAE) just adds the gaps. One huge mistake counts the same as several small ones of the same total size.</li><li>Huber loss is squared for small gaps and absolute for big ones, a compromise that resists outliers.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Choose "Set the line myself" and drag the slope and intercept to make the loss as small as you can. Then switch back to the best line and compare.</li><li>On "Line with outliers", switch between MSE and MAE. Watch the MSE line get pulled toward the outliers.</li><li>Look at the chart: loss against slope. For MSE it is a smooth bowl, which is why gradient descent (next lab) works so well.</li><li>Set Huber's δ very small (behaves like MAE) and very large (behaves like MSE).</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "vectors", "num": "0.1", "name": "Data as vectors"}, {"id": "distance", "num": "0.2", "name": "Distance and similarity"}, {"id": "loss", "num": "0.3", "name": "Loss functions"}, {"id": "gradient-descent", "num": "0.4", "name": "Gradient descent"}, {"id": "cross-validation", "num": "0.5", "name": "Train/test and cross-validation"}, {"id": "bias-variance", "num": "0.6", "name": "Bias and variance"}, {"id": "metrics", "num": "0.7", "name": "Evaluation metrics"}, {"id": "feature-scaling", "num": "0.8", "name": "Feature scaling"}];
+Lab.MODULE_NAME = "Module 0: Foundations";
+const hsh = x => { const s = Math.sin(x*12.9898)*43758.5453; return s - Math.floor(s); };
+Lab.REG_SETS.outliers = { label:'Line with outliers', f: x => 0.55*x + 0.1 + (hsh(x) < 0.12 ? 1.1 : 0) };
+const LOSS = { mse: (e)=>e*e, mae: (e)=>Math.abs(e), huber: (e,d)=>Math.abs(e) <= d ? 0.5*e*e : d*(Math.abs(e) - 0.5*d) };
+const DLOSS = { mse: (e)=>2*e, mae: (e)=>Math.sign(e), huber: (e,d)=>Math.abs(e) <= d ? e : d*Math.sign(e) };
+const NAMES = { mse:'MSE (squared)', mae:'MAE (absolute)', huber:'Huber' };
+function meanLoss(x, y, w, b, kind, d){ let s = 0; for (let i = 0; i < x.length; i++) s += LOSS[kind](w*x[i]+b-y[i], d); return s/x.length; }
+function bestLine(x, y, kind, d){
+  if (kind === 'mse') { const s = Lab.lstsq(x.map(v=>[1,v]), y); return [s[1], s[0]]; }
+  let w = 0, b = 0;
+  for (let it = 0; it < 3000; it++) { let gw = 0, gb = 0; for (let i = 0; i < x.length; i++) { const g = DLOSS[kind](w*x[i]+b-y[i], d); gw += g*x[i]; gb += g; } const lr = 0.5/(1+it/200); w -= lr*gw/x.length; b -= lr*gb/x.length; }
+  return [w, b];
+}
+Lab.page({ id:'loss', kind:'regression', datasets:['outliers','linear','noisy','quadratic'], defaults:{ dataset:'outliers', n:50, noise:0.15 },
+  params:[
+    { id:'loss', label:'Loss function', type:'select', value:'mse', options:[['mse','MSE: mean squared error'],['mae','MAE: mean absolute error'],['huber','Huber (squared near, absolute far)']], live:true },
+    { id:'delta', label:'Huber δ (where squared turns into absolute)', type:'range', min:0.05, max:1, step:0.05, value:0.2, when:p=>p.loss==='huber' },
+    { id:'mode', label:'Which line', type:'select', value:'best', options:[['best','The best line for this loss'],['manual','Set the line myself']], live:true },
+    { id:'w', label:'My slope', type:'range', min:-2, max:2, step:0.01, value:0, live:true, when:p=>p.mode==='manual' },
+    { id:'b', label:'My intercept', type:'range', min:-1, max:1, step:0.01, value:0, live:true, when:p=>p.mode==='manual' }
+  ],
+  train(x, y, p, c){
+    const best = {}; ['mse','mae','huber'].forEach(k=>{ best[k] = bestLine(x, y, k, p.delta); });
+    const cur = { p };
+    const line = () => cur.p.mode === 'manual' ? [cur.p.w, cur.p.b] : best[cur.p.loss];
+    return {
+      view(pp){ cur.p = pp; },
+      predict: v => { const [w,b] = line(); return w*v + b; },
+      overlay(ctx, plot, col, d){
+        const [w,b] = line(), k = cur.p.loss, sx = plot.w/(plot.dom.x1-plot.dom.x0), sy = plot.h/(plot.dom.y1-plot.dom.y0);
+        ctx.save();
+        d.Xtr.forEach((v,i)=>{ const e = d.ytr[i] - (w*v+b), X = plot.sx(v), Y1 = plot.sy(d.ytr[i]), Y2 = plot.sy(w*v+b);
+          ctx.strokeStyle = col.bad; ctx.lineWidth = 1.2; ctx.globalAlpha = .7; ctx.beginPath(); ctx.moveTo(X, Y1); ctx.lineTo(X, Y2); ctx.stroke();
+          const sq = k === 'mse' || (k === 'huber' && Math.abs(e) <= cur.p.delta);
+          if (sq) { const side = Math.abs(Y2 - Y1); ctx.globalAlpha = .1; ctx.fillStyle = col.bad; ctx.fillRect(X, Math.min(Y1,Y2), side*sx/sy, side); ctx.globalAlpha = .35; ctx.strokeRect(X, Math.min(Y1,Y2), side*sx/sy, side); } });
+        ctx.restore();
+      },
+      info: () => { const [w,b] = line(), k = cur.p.loss, bw = best[k];
+        return `<h3>${NAMES[k]}</h3><div class="kv"><span>line</span><span>ŷ = ${Lab.fmt(w,2)}·x ${b<0?'−':'+'} ${Lab.fmt(Math.abs(b),2)}</span><span>training loss</span><span>${Lab.fmt(meanLoss(x,y,w,b,k,cur.p.delta),4)}</span><span>test loss</span><span>${Lab.fmt(meanLoss(c.Xte,c.yte,w,b,k,cur.p.delta),4)}</span><span>best possible (training)</span><span>${Lab.fmt(meanLoss(x,y,bw[0],bw[1],k,cur.p.delta),4)}</span></div><p>The tiles above always use MSE so you can compare lines; this box uses the loss you chose. Red lines are residuals; shaded squares show squared errors.</p>`; },
+      get charts(){ const k = cur.p.loss, [w,b] = line(), pts = []; for (let t = -2; t <= 2.001; t += 0.04) pts.push([t, meanLoss(x, y, t, b, k, cur.p.delta)]);
+        const top = Math.max(...pts.map(q=>q[1]));
+        return [{ xy:true, title:`${NAMES[k]} against slope (intercept held at ${Lab.fmt(b,2)})`, xr:[-2,2], yr:[0, top*1.05], xlabel:'slope', series:[{ points:pts, color:'accent' }], dots:[{ x:w, y:meanLoss(x,y,w,b,k,cur.p.delta), color:'bad' }], note:'The red dot is the current line. The lowest point of the curve is the best slope.' }]; }
+    };
+  }
+});
+</script>
+</body>
+</html>

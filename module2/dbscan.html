@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DBSCAN Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 2: Unsupervised learning</a><span class="crumb">Algorithm 2.3 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">2.3 · Clustering</p>
+<h1>DBSCAN</h1>
+<p class="lead">Clusters are crowded places. A point with enough neighbours within a radius ε is a core point; connected core points form a cluster, and lonely points are marked as noise.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>For each point, count the neighbours within distance ε.</li><li>Points with at least "min points" neighbours are core points (drawn larger).</li><li>Core points that are within ε of each other join the same cluster. Points near a core point join as border points.</li><li>Everything else is noise (✕). You never choose the number of clusters: it comes out of the data.</li></ol></div>
+<div><h2>Try this</h2><ul><li>On Two moons and Circle in a ring, DBSCAN finds the curved shapes that k-Means cuts wrongly.</li><li>Hover over the plot: the circle shows ε, and the readout counts the neighbours inside it.</li><li>Make ε very small: almost everything becomes noise. Make it large: everything merges into one cluster.</li><li>Try Uneven sizes. One ε cannot fit a tight cluster and a spread-out one at the same time.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+Lab.unsup({ id:'dbscan', sets: Lab.CLUSTER_SETS, defaults:{ dataset:'moons', n:300, noise:0.25 },
+  params:[
+    { id:'eps', label:'ε (neighbourhood radius)', type:'range', min:0.02, max:0.5, step:0.01, value:0.13 },
+    { id:'minPts', label:'Min points (to be a core point)', type:'range', min:2, max:20, step:1, value:5 }
+  ],
+  fit(X, p){
+    const n = X.length, e2 = p.eps*p.eps;
+    const nb = X.map(a=>X.map((b,j)=>Lab.d2(a,b) <= e2 ? j : -1).filter(j=>j>=0));
+    const core = nb.map(l=>l.length >= p.minPts), L = new Array(n).fill(-2); let c = 0;
+    for (let i = 0; i < n; i++) {
+      if (L[i] !== -2 || !core[i]) continue;
+      const q = [i]; L[i] = c;
+      while (q.length) { const u = q.pop(); if (!core[u]) continue; for (const v of nb[u]) if (L[v] < 0) { L[v] = c; q.push(v); } }
+      c++;
+    }
+    for (let i = 0; i < n; i++) if (L[i] === -2) L[i] = -1;
+    const cores = X.map((x,i)=>i).filter(i=>core[i]);
+    const assign = x=>{ let b = -1, bd = e2; for (const i of cores) { const d = Lab.d2(x,X[i]); if (d <= bd) { bd = d; b = L[i]; } } return b; };
+    const nCore = cores.length, nNoise = L.filter(v=>v<0).length;
+    return {
+      labels: L, assign, bigPoints: core,
+      hoverOverlay(ctx, plot, col, x){ const r = p.eps/(plot.dom.x1-plot.dom.x0)*plot.w; ctx.save(); ctx.strokeStyle = col.ink; ctx.setLineDash([4,3]); ctx.beginPath(); ctx.arc(plot.sx(x[0]), plot.sy(x[1]), r, 0, 7); ctx.stroke(); ctx.restore(); },
+      hoverText(x){ const k = X.filter(q=>Lab.d2(q,x) <= e2).length, a = assign(x); return `${k} training point${k===1?'':'s'} within ε here (need ${p.minPts} for a core point) · ${a < 0 ? 'noise' : 'cluster ' + (a+1)}`; },
+      info: () => `<h3>Point types</h3><p><span class="chip">${nCore} core</span> <span class="chip">${n-nCore-nNoise} border</span> <span class="chip">${nNoise} noise</span></p><p>Large dots are core points, small dots are border points, ✕ is noise. Test points join a cluster only if they are within ε of one of its core points.</p>`
+    };
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deep networks: vanishing gradients, initialisation, normalisation Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 3: Neural networks</a><span class="crumb">Lab 3.7 · Stretch</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">3.7 · Going deep</p>
+<h1>Deep networks: vanishing gradients, initialisation, normalisation</h1>
+<p class="lead">Stack many layers and the learning signal can fade to nothing (or explode) before it reaches the first layers. Good starting weights and normalisation keep it alive.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>The error signal travels backwards through every layer, multiplied each time by weights and by the activation's slope.</li><li>Sigmoid's slope is at most 0.25, so after 8 layers the signal can be 0.25⁸ ≈ 0.00002 of its size: early layers barely learn.</li><li>Initialisation sets the starting weight size. Xavier (for tanh) and He (for ReLU) are chosen so signals keep roughly the same size from layer to layer.</li><li>Layer normalisation rescales each layer's scores to mean 0 and spread 1, which keeps signals in a healthy range at any depth.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Depth 8 with sigmoid: the gradient chart drops off a cliff towards layer 1 (about a million times smaller) and the network does not learn.</li><li>Same depth, ReLU with He init. The line becomes nearly flat, so every layer gets a useful signal, and training works.</li><li>Tanh with "small" init: the signal shrinks layer by layer until nothing reaches the start. Xavier fixes it.</li><li>Tanh with "large" init: neurons get stuck at ±1 and training stalls. Now turn on layer normalisation: it rescues training.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="nn.js"></script>
+<script src="nnlab.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "perceptron", "num": "3.1", "name": "Perceptron"}, {"id": "activations", "num": "3.2", "name": "Activation functions"}, {"id": "mlp", "num": "3.3", "name": "Multi-layer perceptron"}, {"id": "backprop", "num": "3.4", "name": "Backpropagation"}, {"id": "optimizers", "num": "3.5", "name": "Optimisers"}, {"id": "regularisation", "num": "3.6", "name": "Regularisation"}, {"id": "deep-networks", "num": "3.7", "name": "Deep networks"}];
+Lab.MODULE_NAME = "Module 3: Neural networks";
+Lab.page({ id:'deep-networks', datasets:['circles','moons','spiral','xor'], defaults:{ dataset:'circles', n:200, noise:0.15 },
+  params:[
+    { id:'depth', label:'Hidden layers', type:'range', min:1, max:10, step:1, value:8 },
+    { id:'act', label:'Activation', type:'select', value:'sigmoid', options: Lab.actOptions(['sigmoid','tanh','relu']) },
+    { id:'init', label:'Starting weights', type:'select', value:'xavier', options:[['small','Small (sd 0.01)'],['xavier','Xavier (for tanh)'],['he','He (for ReLU)'],['large','Large (sd 2)']] },
+    { id:'ln', label:'Layer normalisation', type:'check', value:false },
+    { id:'lr', label:'Learning rate (SGD with momentum)', type:'range', min:-3, max:-0.5, step:0.1, value:-2, log:true },
+    { id:'epochs', label:'Epochs', type:'range', min:10, max:150, step:10, value:60 }
+  ],
+  train(X, y, p, c){
+    const res = Lab.trainNet(X, y, c.K, { hidden: Array(p.depth).fill(8), act:p.act, init:p.init, ln:p.ln, lr:p.lr, epochs:p.epochs, batch:16, opt:'momentum', rng:c.rng, Xte:c.Xte, yte:c.yte });
+    const G = res.hist.grad, L = G[0].length, lg = v=>Math.log10(Math.max(v, 1e-12));
+    const first = G[0].map(lg), last = G[G.length-1].map(lg), lo = Math.floor(Math.min(...first, ...last)), hi = Math.ceil(Math.max(...first, ...last));
+    const ratio = G[0][0] / Math.max(1e-30, G[0][L-1]);
+    return Lab.nnModel(res, {
+      info: () => `<h3>Signal strength through ${p.depth} hidden layers</h3><p>In the first epoch, the gradient reaching layer 1 was <b>${ratio < 1 ? '1/' + Lab.fmt(1/ratio, 2) : Lab.fmt(ratio, 2) + '×'}</b> the size of the gradient at the output layer. ${ratio < 1e-3 ? 'That is a vanishing gradient: the first layers hardly learn.' : ratio > 1e3 ? 'That is an exploding gradient: steps can become wild.' : 'That is a healthy range: every layer can learn.'}</p><p>Final training loss ${Lab.fmt(res.hist.tr[res.hist.tr.length-1],3)}, test accuracy ${Math.round(res.hist.teAcc[res.hist.teAcc.length-1]*100)}%.</p>`,
+      charts:[{ xy:true, title:'Gradient size per layer (log₁₀ scale)', xr:[1, L], yr:[lo, hi === lo ? lo+1 : hi], xlabel:'layer (1 = first, right = output)', ylabel:'log₁₀ gradient size', series:[{ points:first.map((v,i)=>[i+1,v]), color:'c1' }, { points:last.map((v,i)=>[i+1,v]), color:'c0', dash:[5,4] }], dots: first.map((v,i)=>({ x:i+1, y:v, color:'c1' })), note:'<span class="cls" style="background:var(--c1)"></span>first epoch <span class="cls" style="background:var(--c0);margin-left:10px"></span>last epoch (dashed). Each step down by 1 means ten times smaller.' }].concat(Lab.lossCharts(res).slice(0,1))
+    });
+  }
+});
+</script>
+</body>
+</html>

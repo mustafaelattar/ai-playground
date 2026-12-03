@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hierarchical clustering Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 2: Unsupervised learning</a><span class="crumb">Algorithm 2.2 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">2.2 · Clustering</p>
+<h1>Hierarchical clustering</h1>
+<p class="lead">Start with every point as its own cluster and keep merging the two closest clusters. The merge history forms a tree, the dendrogram, that you can cut at any height.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Every training point starts as a cluster of one.</li><li>Find the two closest clusters and merge them. The linkage rule decides what "closest" means for groups.</li><li>Repeat until only one cluster is left, writing down the distance of every merge.</li><li>The dendrogram draws this history. Cutting it with a horizontal line gives the clusters.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Move the number of clusters slider and watch the cut line move up and down the dendrogram.</li><li>On Two moons, compare Single linkage (follows chains of points) with Ward (makes round blobs).</li><li>Look for a big vertical gap in the dendrogram. Cutting inside it gives a natural number of clusters.</li><li>Add noise and try Single linkage again. A few stray points can glue two clusters together ("chaining").</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+function agglo(X, linkage){
+  const n = X.length, D = [...Array(n)].map(()=>new Float64Array(n)), size = new Array(n).fill(1), active = new Array(n).fill(true);
+  const ward = linkage === 'ward';
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) D[i][j] = ward ? Lab.d2(X[i],X[j]) : Math.sqrt(Lab.d2(X[i],X[j]));
+  const node = [...Array(n).keys()], merges = []; let next = n;
+  for (let step = 0; step < n-1; step++) {
+    let bi = -1, bj = -1, bd = Infinity;
+    for (let i = 0; i < n; i++) if (active[i]) for (let j = i+1; j < n; j++) if (active[j] && D[i][j] < bd) { bd = D[i][j]; bi = i; bj = j; }
+    merges.push({ a: node[bi], b: node[bj], h: ward ? Math.sqrt(bd) : bd, size: size[bi]+size[bj] });
+    for (let k = 0; k < n; k++) {
+      if (!active[k] || k === bi || k === bj) continue;
+      let v;
+      if (linkage === 'single') v = Math.min(D[bi][k], D[bj][k]);
+      else if (linkage === 'complete') v = Math.max(D[bi][k], D[bj][k]);
+      else if (linkage === 'average') v = (size[bi]*D[bi][k] + size[bj]*D[bj][k])/(size[bi]+size[bj]);
+      else v = ((size[bi]+size[k])*D[bi][k] + (size[bj]+size[k])*D[bj][k] - size[k]*D[bi][bj])/(size[bi]+size[bj]+size[k]);
+      D[bi][k] = D[k][bi] = v;
+    }
+    size[bi] += size[bj]; active[bj] = false; node[bi] = next++;
+  }
+  return merges;
+}
+function cut(n, merges, k){
+  const parent = [...Array(2*n).keys()], find = x=>{ while (parent[x] !== x) x = parent[x] = parent[parent[x]]; return x; };
+  for (let m = 0; m < n-k; m++) { parent[find(merges[m].a)] = n+m; parent[find(merges[m].b)] = n+m; }
+  const roots = {}, L = []; for (let i = 0; i < n; i++) { const r = find(i); if (!(r in roots)) roots[r] = Object.keys(roots).length; L.push(roots[r]); }
+  return L;
+}
+Lab.unsup({ id:'hierarchical', sets: Lab.CLUSTER_SETS, defaults:{ dataset:'moons', n:200, noise:0.2 },
+  params:[
+    { id:'linkage', label:'Linkage (distance between groups)', type:'select', value:'ward', options:[['ward','Ward (keep clusters compact)'],['single','Single (closest pair of points)'],['complete','Complete (farthest pair)'],['average','Average (all pairs)']] },
+    { id:'k', label:'Number of clusters (where to cut)', type:'range', min:1, max:8, step:1, value:2 }
+  ],
+  fit(X, p){
+    const n = X.length, merges = agglo(X, p.linkage), k = Math.min(p.k, n), L = cut(n, merges, k);
+    const assign = x=>{ let b = 0, bd = Infinity; X.forEach((q,i)=>{ const d = Lab.d2(x,q); if (d < bd) { bd = d; b = i; } }); return L[b]; };
+    const cutH = k <= 1 ? null : (merges[n-k].h + merges[n-k-1].h)/2;
+    return {
+      labels: L, assign,
+      second: { title:'Dendrogram (merge history) with the cut', aspect:0.8, draw(g, col){
+        const ctx = g.ctx, W = g.w, H = g.h, P = { l:36, r:8, t:10, b:12 }, maxH = merges[n-2].h || 1;
+        const kids = {}; merges.forEach((m,i)=>{ kids[n+i] = [m.a, m.b, m.h]; });
+        const order = []; (function walk(v){ const s = [v]; while (s.length) { const u = s.pop(); if (u < n) order.push(u); else { s.push(kids[u][1]); s.push(kids[u][0]); } } })(2*n-2);
+        const xs = {}; order.forEach((v,i)=>{ xs[v] = P.l + (i+0.5)/n*(W-P.l-P.r); });
+        const yOf = h=>H-P.b - h/maxH*(H-P.t-P.b), hs = {};
+        for (let i = 0; i < n; i++) hs[i] = 0;
+        ctx.lineWidth = 1;
+        merges.forEach((m,i)=>{ const v = n+i; xs[v] = (xs[m.a]+xs[m.b])/2; hs[v] = m.h;
+          const below = i < n-k; const leaf = (function first(u){ while (u >= n) u = kids[u][0]; return u; })(v);
+          ctx.strokeStyle = below ? col.k[L[leaf]%8] : col.muted;
+          ctx.beginPath(); ctx.moveTo(xs[m.a], yOf(hs[m.a])); ctx.lineTo(xs[m.a], yOf(m.h)); ctx.lineTo(xs[m.b], yOf(m.h)); ctx.lineTo(xs[m.b], yOf(hs[m.b])); ctx.stroke(); });
+        ctx.fillStyle = col.muted; ctx.font = '10.5px "IBM Plex Mono", monospace';
+        for (let t = 0; t <= 4; t++) { const h = maxH*t/4; ctx.fillText(Lab.fmt(h,2), 2, yOf(h)+3); }
+        if (cutH !== null) { ctx.strokeStyle = col.bad; ctx.setLineDash([6,4]); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(P.l, yOf(cutH)); ctx.lineTo(W-P.r, yOf(cutH)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = col.bad; ctx.fillText('cut → ' + k + ' clusters', W-P.r-110, yOf(cutH)-5); }
+      } },
+      info: () => { const big = merges.slice(-6).reverse(); return `<h3>Last merges (the top of the tree)</h3><div class="scroll"><table class="plain"><tr><th>merge</th><th>height</th><th>points joined</th></tr>${big.map((m,i)=>`<tr><td>${n-1-i}</td><td>${Lab.fmt(m.h,3)}</td><td>${m.size}</td></tr>`).join('')}</table></div><p>A big jump in height between two merges means two clearly separate groups were forced together.</p>`; }
+    };
+  }
+});
+</script>
+</body>
+</html>

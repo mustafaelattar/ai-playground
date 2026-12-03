@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bag of words and TF-IDF Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 5: Text and sequence models</a><span class="crumb">Lab 5.1 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">5.1 · Text as numbers</p>
+<h1>Bag of words and TF-IDF</h1>
+<p class="lead">A model cannot read words, so the simplest trick is to count them. Every document becomes a row of numbers, one column per word in the vocabulary. TF-IDF then turns the volume down on words that appear everywhere, so the words that make a document special stand out.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Split each document into words and (optionally) drop very common "stop words" such as the, and, a.</li><li>The vocabulary is every distinct word left. Each document becomes a vector with one number per vocabulary word.</li><li>Counts: how many times the word appears. Binary: 1 if it appears at all.</li><li>TF-IDF: count × idf, where idf = log((1 + N) / (1 + documents containing the word)) + 1. A word in every document gets the smallest idf.</li><li>Two documents are compared with cosine similarity: 1 means the same mix of words, 0 means no words in common.</li><li>Word order is thrown away completely: "dog bites man" and "man bites dog" get the same vector.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Switch between counts and TF-IDF. Which columns fade, and why?</li><li>Untick "remove stop words" with counts. Which pairs of documents suddenly look similar?</li><li>Edit the text: add a document that mixes two topics. Which documents is it closest to?</li><li>Write "dog bites man" and "man bites dog" as two documents. What is their similarity?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="seq.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "bag-of-words", "num": "5.1", "name": "Bag of words and TF-IDF"}, {"id": "tokenization", "num": "5.2", "name": "Tokenisation (BPE)"}, {"id": "n-gram", "num": "5.3", "name": "N-gram models"}, {"id": "word-embeddings", "num": "5.4", "name": "Word embeddings"}, {"id": "rnn", "num": "5.5", "name": "Recurrent networks"}, {"id": "lstm-gru", "num": "5.6", "name": "LSTM and GRU"}, {"id": "seq2seq", "num": "5.7", "name": "Encoder–decoder"}, {"id": "hmm", "num": "5.8", "name": "Hidden Markov models"}];
+Lab.MODULE_NAME = "Module 5: Text and sequence models";
+const PRESETS = {
+  topics: { label: 'Sport, tech, cooking', text: 'the team won the football match in the final minute\nthe striker scored two goals and the team celebrated\nthe new phone has a faster chip and a bigger screen\nthe laptop chip is faster and the battery lasts longer\nthe soup needs fresh garlic onion and a little salt\nbake the bread with flour water salt and fresh yeast' },
+  reviews: { label: 'Film and hotel reviews', text: 'great film with brilliant acting and a clever plot\nthe acting was brilliant and the music was great\nboring film with a weak plot and terrible acting\nterrible music and a boring weak ending\nthe hotel room was clean and the staff were friendly\ndirty room and rude staff at the hotel' },
+  order: { label: 'Word order test', text: 'dog bites man\nman bites dog\nthe man walks the dog\nthe dog walks the man' } };
+const STOP = new Set(['the', 'a', 'an', 'and', 'with', 'in', 'was', 'were', 'is', 'at', 'of', 'to', 'has', 'it', 'on', 'for', 'two', 'little']);
+const sets = {}; Object.keys(PRESETS).forEach((k) => { sets[k] = { label: PRESETS[k].label, dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c, col) { c.fillStyle = col.ink; c.font = '15px "IBM Plex Mono", monospace'; PRESETS[k].text.split('\n').slice(0, 5).forEach((l, i) => c.fillText(l.slice(0, 13), 8, 26 + i * 26)); } }; });
+let lastKey = null, M = null;
+const cos = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return x && y ? d / Math.sqrt(x * y) : 0; };
+function analyse(text, p) {
+  const docs = text.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 8).map((l) => l.toLowerCase().split(/[^a-z0-9']+/).filter((w) => w && !(p.stop && STOP.has(w))));
+  const df = {}; docs.forEach((d) => new Set(d).forEach((w) => { df[w] = (df[w] || 0) + 1; }));
+  const vocab = Object.keys(df).sort((a, b) => df[b] - df[a] || a.localeCompare(b)), N = docs.length;
+  const idf = vocab.map((w) => Math.log((1 + N) / (1 + df[w])) + 1);
+  const V = docs.map((d) => vocab.map((w, j) => { const c = d.filter((x) => x === w).length; return p.weight === 'binary' ? (c ? 1 : 0) : p.weight === 'tfidf' ? c * idf[j] : c; }));
+  const S = V.map((a) => V.map((b) => cos(a, b)));
+  return { docs, vocab, idf, V, S, df, N };
+}
+Lab.unsup({ id: 'bag-of-words', sets, defaults: { dataset: 'topics' }, auto: true,
+  dataFields: { hide: ['n', 'noise', 'test'], noReseed: true },
+  mainKind: 'custom', mainAspect: 0.62, mainTitle: (d, p) => `Document × word table (${p.weight === 'tfidf' ? 'TF-IDF' : p.weight})`,
+  legend: () => '<span class="sw"><span class="dot" style="background:var(--accent)"></span>bigger number</span><span class="sw"><span class="dot" style="background:var(--c1)"></span>selected document</span>',
+  readout: () => 'Columns are the most heavily weighted words; the full vocabulary is in the Model tab.',
+  params: [
+    { id: 'text', label: 'Documents (one per line)', type: 'text', rows: 7, value: PRESETS.topics.text },
+    { id: 'weight', label: 'Weighting', type: 'select', value: 'tfidf', options: [['count', 'Counts'], ['binary', 'Binary (present or not)'], ['tfidf', 'TF-IDF']] },
+    { id: 'stop', label: 'Remove stop words (the, and, a …)', type: 'check', value: true },
+    { id: 'doc', label: 'Selected document', type: 'range', min: 1, max: 8, step: 1, value: 1, live: true, show: (v) => 'D' + v }
+  ],
+  drawMain(g, col, data, p) {
+    if (!M) return; const ctx = g.ctx, N = M.N, sel = Math.min(p.doc, N) - 1;
+    const tot = M.vocab.map((w, j) => [j, M.V.reduce((a, r) => a + r[j], 0)]).sort((a, b) => b[1] - a[1]);
+    const L = 36, top = 78, cell = Math.max(14, Math.min(40, Math.floor((g.w - L - 6) / Math.min(tot.length, 16)), Math.floor((g.h - top - 6) / N)));
+    const K = Math.min(tot.length, Math.floor((g.w - L - 6) / cell)), cols = tot.slice(0, K).map((t) => t[0]).sort((a, b) => a - b);
+    const hi = Math.max(1e-9, ...M.V.flat());
+    ctx.font = '11px "IBM Plex Mono", monospace';
+    cols.forEach((j, k) => { ctx.save(); ctx.translate(L + k * cell + cell / 2 + 3, top - 6); ctx.rotate(-1.0); ctx.fillStyle = col.ink; ctx.fillText(M.vocab[j], 0, 0); ctx.restore(); });
+    M.V.forEach((row, i) => {
+      ctx.fillStyle = i === sel ? col.c1 : col.muted; ctx.fillText('D' + (i + 1), 4, top + i * cell + cell / 2 + 4);
+      cols.forEach((j, k) => { const v = row[j], t = v / hi, x = L + k * cell, y = top + i * cell;
+        ctx.fillStyle = Lab.kcol(0, 0.08 + 0.85 * t); ctx.fillStyle = `rgba(${Lab.hexRgb(col.accent).join(',')},${(v ? 0.12 + 0.8 * t : 0).toFixed(3)})`; ctx.fillRect(x, y, cell - 1, cell - 1);
+        if (v && cell >= 20) { ctx.fillStyle = t > 0.6 ? '#fff' : col.ink; ctx.textAlign = 'center'; ctx.fillText(p.weight === 'tfidf' ? v.toFixed(1) : String(v), x + cell / 2, y + cell / 2 + 4); ctx.textAlign = 'left'; } });
+      if (i === sel) { ctx.strokeStyle = col.c1; ctx.lineWidth = 2; ctx.strokeRect(L - 1, top + i * cell - 1, cols.length * cell + 1, cell + 1); }
+    });
+  },
+  fit(X, p, ctx) {
+    if (ctx.key !== lastKey) { if (lastKey !== null) { ctx.api.setParam('text', PRESETS[ctx.key].text); p.text = PRESETS[ctx.key].text; } lastKey = ctx.key; }
+    M = analyse(p.text, p);
+    return { ...M,
+      results(data, pp) {
+        const i = Math.min(pp.doc, M.N) - 1, sims = M.S[i].map((v, j) => [j, v]).filter((s) => s[0] !== i).sort((a, b) => b[1] - a[1]), topw = M.vocab.map((w, j) => [w, M.V[i][j]]).filter((t) => t[1]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        return `<div class="tiles"><div class="tile"><span class="k">Documents</span><span class="v">${M.N}</span><span class="s">one row each</span></div><div class="tile"><span class="k">Vocabulary</span><span class="v">${M.vocab.length}</span><span class="s">numbers per document</span></div>` +
+          `<div class="tile test"><span class="k">Closest to D${i + 1}</span><span class="v">${sims.length ? 'D' + (sims[0][0] + 1) : '–'}</span><span class="s">cosine ${sims.length ? sims[0][1].toFixed(2) : ''}</span></div><div class="tile"><span class="k">Zeros in the table</span><span class="v">${Math.round(100 * M.V.flat().filter((v) => !v).length / Math.max(1, M.V.flat().length))}%</span><span class="s">text vectors are sparse</span></div></div>` +
+          `<h3>D${i + 1}: its biggest words</h3><div class="probs">${topw.map(([w, v]) => `<div class="pr"><span>${Lab.esc(w)}</span><span class="tr"><span style="width:${(100 * v / topw[0][1]).toFixed(0)}%"></span></span><span class="n">${pp.weight === 'tfidf' ? v.toFixed(2) : v}</span></div>`).join('')}</div>`;
+      },
+      info: () => `<h3>Vocabulary and idf</h3><p class="mono" style="line-height:1.7">${M.vocab.map((w, j) => `${Lab.esc(w)}<sub>${M.idf[j].toFixed(2)}</sub>`).join(' · ')}</p><p>The small number is the idf. Words found in more documents get a smaller idf, so TF-IDF weighs them down.</p>`,
+      second: { title: 'Cosine similarity between documents', aspect: 0.62, draw(g, col, data, pp) {
+        const N = M.N, sel = Math.min(pp.doc, N) - 1, cell = Math.floor(Math.min((g.w - 40) / N, (g.h - 30) / N)), x0 = 34 + (g.w - 40 - cell * N) / 2, ctx = g.ctx;
+        ctx.font = '11px "IBM Plex Mono", monospace';
+        for (let i = 0; i < N; i++) { ctx.fillStyle = i === sel ? col.c1 : col.muted; ctx.fillText('D' + (i + 1), x0 - 28, 24 + i * cell + cell / 2 + 4); ctx.textAlign = 'center'; ctx.fillText('D' + (i + 1), x0 + i * cell + cell / 2, 16); ctx.textAlign = 'left'; }
+        Lab.drawCells(ctx, M.S.flat(), N, N, x0, 24, cell, col, { lo: 0, hi: 1, numbers: true, tint: true, fmt: (v) => v.toFixed(2) });
+        ctx.strokeStyle = col.c1; ctx.lineWidth = 2; ctx.strokeRect(x0, 24 + sel * cell, N * cell, cell);
+      } } };
+  },
+  statusText: (d, m) => `Built a ${m.N} × ${m.vocab.length} table`
+});
+</script>
+</body>
+</html>

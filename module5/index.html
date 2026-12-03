@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Text and Sequences Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body { margin: 0; }
+/* Layout: a short title band, the three-step lab flow, then groups of lab cards. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --sunk: #eceff4; --ink: #141b24; --muted: #566376; --line: #d8dee7;
+  --accent: #2c56c9; --c0: #127c90; --c1: #d4621a; --c2: #7a4dd0; --plot: #fbfcfd;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e131a; --surface: #151c26; --sunk: #1b2430; --ink: #e5eaf1; --muted: #93a0b2; --line: #273243; --accent: #7ea3ff; --c0: #3cb6cb; --c1: #f2964f; --c2: #ab88f2; --plot: #111821; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e131a; --surface: #151c26; --sunk: #1b2430; --ink: #e5eaf1; --muted: #93a0b2; --line: #273243; --accent: #7ea3ff; --c0: #3cb6cb; --c1: #f2964f; --c2: #ab88f2; --plot: #111821; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font: 500 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+header.hero { padding-block: 40px 28px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: center; border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) { header.hero { grid-template-columns: minmax(0, 1fr); } .hero canvas { display: none; } }
+.hero h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 700; letter-spacing: -.01em; }
+.hero p.lead { font-size: 17.5px; color: var(--muted); max-width: 60ch; margin: 14px 0 0; }
+.hero canvas { width: 220px; height: 220px; border-radius: 12px; background: var(--plot); border: 1px solid var(--line); }
+.flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-block: 26px; }
+@media (max-width: 760px) { .flow { grid-template-columns: minmax(0, 1fr); } }
+.flow > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+.flow .n { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--f-mono); background: var(--ink); color: var(--surface); }
+.flow h2 { font-size: 16px; }
+.flow p { margin: 0; color: var(--muted); font-size: 14px; }
+section.group { padding-block: 18px 8px; }
+.group-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+.group-h h2 { font-size: 22px; }
+.group-h p { margin: 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+a.card { display: grid; gap: 8px; align-content: start; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; transition: border-color .15s, transform .15s; }
+a.card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.num { font: 600 13px var(--f-mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+.tag { font: 600 10.5px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+.card h3 { font-size: 18px; font-weight: 600; }
+.card p { margin: 0; font-size: 14px; color: var(--muted); }
+.knobs { font: 12px var(--f-mono); color: var(--ink); background: var(--sunk); border-radius: 6px; padding: 6px 8px; }
+.knobs b { font-weight: 600; color: var(--muted); font-family: var(--f-body); }
+.note { margin-top: 30px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); font-size: 14px; max-width: 75ch; }
+.note strong { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { a.card { transition: none; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">AI Playground · Module 5 of 12</p>
+      <h1>Text and sequence models</h1>
+      <p class="lead">Eight hands-on labs on how machines read: text turned into numbers and tokens, counting models that predict the next word, word vectors with meaning, and recurrent networks that read in order and remember.</p>
+    </div>
+    <canvas id="hero" width="440" height="440" aria-hidden="true"></canvas>
+  </header>
+  <div class="flow" aria-label="How every lab works">
+    <div><span class="n">1</span><h2>Pick or write the text</h2><p>Every lab has presets, and most let you type your own documents, words or sentences.</p></div>
+    <div><span class="n">2</span><h2>Set the model</h2><p>Tokeniser, n, window, vector size, hidden units, gates, training gap and assumed probabilities.</p></div>
+    <div><span class="n">3</span><h2>Train and look inside</h2><p>Watch tokens form, see the hidden state change word by word, and test on sentences longer than any in training.</p></div>
+  </div>
+  <section class="group" aria-labelledby="g-0"><div class="group-h"><h2 id="g-0">Text as numbers</h2><p>Before any model can read, text has to become numbers.</p></div><div class="cards">
+<a class="card" href="bag-of-words.html"><div class="card-top"><span class="num">5.1</span><span class="tag">Core</span></div><h3>Bag of words and TF-IDF</h3><p>Count words per document, weigh them with TF-IDF, and compare documents with cosine similarity.</p><div class="knobs"><b>Knobs:</b> weighting, stop words, your own text</div></a><a class="card" href="tokenization.html"><div class="card-top"><span class="num">5.2</span><span class="tag">Core</span></div><h3>Tokenisation (BPE)</h3><p>Watch byte-pair encoding glue letters into tokens, merge by merge, and split words it has never seen.</p><div class="knobs"><b>Knobs:</b> merges, tokeniser, new word</div></a><a class="card" href="word-embeddings.html"><div class="card-top"><span class="num">5.4</span><span class="tag">Plus</span></div><h3>Word embeddings</h3><p>Learn word vectors from context and test analogies such as king − man + woman.</p><div class="knobs"><b>Knobs:</b> method, window, dimensions</div></a>
+  </div></section>
+  <section class="group" aria-labelledby="g-1"><div class="group-h"><h2 id="g-1">Predicting what comes next</h2><p>Language models guess the next token. Here are the first ways to do it.</p></div><div class="cards">
+<a class="card" href="n-gram.html"><div class="card-top"><span class="num">5.3</span><span class="tag">Core</span></div><h3>N-gram models</h3><p>Count runs of n words, generate text, and see exactly where it starts copying the training text.</p><div class="knobs"><b>Knobs:</b> n, words or characters, start words</div></a><a class="card" href="hmm.html"><div class="card-top"><span class="num">5.8</span><span class="tag">Plus</span></div><h3>Hidden Markov models</h3><p>Work out hidden weather or a loaded die from what you can see, with Viterbi and forward–backward.</p><div class="knobs"><b>Knobs:</b> assumed probabilities, click to change</div></a>
+  </div></section>
+  <section class="group" aria-labelledby="g-2"><div class="group-h"><h2 id="g-2">Networks with memory</h2><p>Read one token at a time, carry a memory, and turn a sequence into another.</p></div><div class="cards">
+<a class="card" href="rnn.html"><div class="card-top"><span class="num">5.5</span><span class="tag">Core</span></div><h3>Recurrent networks</h3><p>An RNN reads reviews word by word. See its hidden state and where "not … good" gets forgotten.</p><div class="knobs"><b>Knobs:</b> hidden units, gap, your sentence</div></a><a class="card" href="lstm-gru.html"><div class="card-top"><span class="num">5.6</span><span class="tag">Plus</span></div><h3>LSTM and GRU</h3><p>Gates that open and close keep a memory for longer. Compare with a plain RNN on long gaps.</p><div class="knobs"><b>Knobs:</b> cell, gate to show, gap</div></a><a class="card" href="seq2seq.html"><div class="card-top"><span class="num">5.7</span><span class="tag">Plus</span></div><h3>Encoder–decoder</h3><p>An encoder squeezes letters into one vector and a decoder writes the answer. Long inputs break it.</p><div class="knobs"><b>Knobs:</b> context size, training length, task</div></a>
+  </div></section>
+  <p class="note"><strong>Suggested order:</strong> 5.1 → 5.2 → 5.3 → 5.4, then 5.5 → 5.6 → 5.7. 5.8 can go anywhere after 5.3. Module 3 (backpropagation) helps before 5.5.</p>
+</div>
+
+<script>
+(function () {
+  const cv = document.getElementById('hero');
+  function draw() {
+    const cs = getComputedStyle(document.documentElement), col = i => cs.getPropertyValue('--c' + i).trim(), bg = cs.getPropertyValue('--plot').trim(), ink = cs.getPropertyValue('--ink').trim(), acc = cs.getPropertyValue('--accent').trim(), line = cs.getPropertyValue('--line').trim();
+    const ctx = cv.getContext('2d'), W = 440;
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
+    // Decorative hero: a row of word chips, an unrolled chain of hidden states, and next-word bars.
+    const WD = ['the', 'film', 'was', 'not', 'good'];
+    ctx.font = '600 17px "IBM Plex Mono", monospace';
+    WD.forEach((w, i) => { const x = 30 + i * 80; ctx.fillStyle = i === 3 ? col(1) : line; ctx.globalAlpha = i === 3 ? 0.9 : 1; ctx.fillRect(x, 60, 70, 34); ctx.globalAlpha = 1; ctx.fillStyle = i === 3 ? bg : ink; ctx.fillText(w, x + 8, 83);
+      ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 35, 96); ctx.lineTo(x + 35, 150); ctx.stroke();
+      let s = i * 3 + 1; for (let j = 0; j < 5; j++) { s = (s * 16807) % 2147483647; const v = s / 2147483647; ctx.fillStyle = v > 0.5 ? acc : col(1); ctx.globalAlpha = 0.25 + 0.7 * Math.abs(v - 0.5) * 2; ctx.fillRect(x + 22, 155 + j * 22, 26, 20); } ctx.globalAlpha = 1;
+      if (i < 4) { ctx.strokeStyle = acc; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 52, 210); ctx.lineTo(x + 100, 210); ctx.stroke(); } });
+    [['bad', 0.82], ['dull', 0.12], ['fun', 0.06]].forEach(([w, p], i) => { ctx.fillStyle = i ? line : acc; ctx.fillRect(140, 300 + i * 34, 240 * p, 22); ctx.fillStyle = ink; ctx.font = '16px "IBM Plex Sans", sans-serif'; ctx.fillText(w, 70, 317 + i * 34); });
+  }
+  draw();
+  const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>
+</body>
+</html>

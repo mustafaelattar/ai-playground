@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adversarial examples Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 4: Convolutional networks and computer vision</a><span class="crumb">Lab 4.10 · Stretch</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">4.10 · Fooling a network</p>
+<h1>Adversarial examples</h1>
+<p class="lead">Change every pixel by a tiny amount, in exactly the wrong direction, and a network that was 99% sure can confidently say something else. To a person the picture looks the same. This is why safety-critical vision systems need extra defences.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Take a picture the network gets right, and compute the gradient: for each pixel, which way should it move to make the network more wrong?</li><li>FGSM (fast gradient sign method): move every pixel by ±ε in that direction, all at once. ε is tiny, for example 0.05 on a 0–1 scale.</li><li>Iterative attack: take many small steps instead of one big one, staying within ±ε of the original. It is stronger.</li><li>Random noise of the same size, for comparison, almost never fools the network: the direction matters, not the amount.</li><li>A targeted attack pushes towards a class you choose, instead of just away from the right one.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Slide ε up slowly with FGSM. At what ε does the prediction flip? Can you see the change in the picture?</li><li>Switch to random noise with the same ε. Why does it hardly ever work?</li><li>Pick a target class, for example make a 1 look like an 8, using the iterative attack.</li><li>Look at the success-rate chart: how much stronger is the iterative attack than FGSM at the same ε?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="cnn.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "image-grid", "num": "4.1", "name": "Image as numbers"}, {"id": "convolution", "num": "4.2", "name": "Convolution"}, {"id": "pooling", "num": "4.3", "name": "Pooling and stride"}, {"id": "cnn", "num": "4.4", "name": "CNN (LeNet-style)"}, {"id": "deep-cnn", "num": "4.5", "name": "Deep CNNs and ResNet"}, {"id": "transfer-learning", "num": "4.6", "name": "Transfer learning"}, {"id": "object-detection", "num": "4.7", "name": "Object detection"}, {"id": "segmentation", "num": "4.8", "name": "Segmentation (U-Net)"}, {"id": "saliency", "num": "4.9", "name": "Saliency and Grad-CAM"}, {"id": "adversarial", "num": "4.10", "name": "Adversarial examples"}];
+Lab.MODULE_NAME = "Module 4: Convolutional networks and computer vision";
+const S = 16;
+const sets = { digits: { label: 'Digits 0–9', dim: 0, gen: (n, s, r) => Lab.makeImages('digits', n, S, 0.3 + s, r), thumb: Lab.imageThumb('digits') } };
+let net = null, D = null, curve = null;
+const names = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+function attack(x, y, p, r) {
+  const eps = p.eps, tgt = p.target === 'none' ? -1 : +p.target, d0 = x.d, d = Float32Array.from(d0), T = (v) => ({ c: 1, h: S, w: S, d: v });
+  if (p.method === 'random') { for (let i = 0; i < d.length; i++) d[i] = Math.min(1, Math.max(0, d0[i] + (r() < 0.5 ? -eps : eps))); return T(d); }
+  const steps = p.method === 'fgsm' ? 1 : 10, a = p.method === 'fgsm' ? eps : eps / 4;
+  for (let s = 0; s < steps; s++) {
+    const g = Lab.CNN.inputGrad(net, T(d), tgt >= 0 ? tgt : y, true).g, sgn = tgt >= 0 ? -1 : 1;
+    for (let i = 0; i < d.length; i++) { const v = d[i] + sgn * a * Math.sign(g[i]); d[i] = Math.min(1, Math.max(0, Math.min(d0[i] + eps, Math.max(d0[i] - eps, v)))); }
+  }
+  return T(d);
+}
+Lab.unsup({ id: 'adversarial', sets, defaults: { dataset: 'digits', n: 600, noise: 0.3, test: 0.15 }, slow: true, slowText: 'Training the digit network, then attacking it…',
+  dataFields: { n: 'Training images', nMin: 300, nMax: 1000, nStep: 100, noise: 'Distortion', noiseShort: 'Distortion' },
+  mainKind: 'custom', mainAspect: 0.48, mainTitle: (d, p) => `Original, change (enlarged ×5) and attacked picture, ε = ${p.eps.toFixed(2)}`,
+  legend: () => '<span class="sw"><span class="dot" style="background:var(--accent)"></span>pixel made brighter</span><span class="sw"><span class="dot" style="background:var(--c1)"></span>pixel made darker</span>',
+  readout: () => 'ε is the largest change allowed for any pixel (pixels run from 0 to 1).',
+  params: [
+    { id: 'epochs', label: 'Epochs (train the victim network)', type: 'range', min: 2, max: 10, step: 1, value: 5 },
+    { id: 'method', label: 'Attack', type: 'select', value: 'fgsm', live: true, options: [['fgsm', 'FGSM: one step of size ε'], ['iter', 'Iterative: 10 small steps'], ['random', 'Random noise of size ε (control)']] },
+    { id: 'eps', label: 'ε (largest change per pixel)', type: 'range', min: 0, max: 0.4, step: 0.01, value: 0.1, live: true },
+    { id: 'target', label: 'Push towards', type: 'select', value: 'none', live: true, options: [['none', 'Any wrong answer'], ...names.map((n) => [n, 'Digit ' + n])] },
+    { id: 'idx', label: 'Test picture', type: 'range', min: 0, max: 39, step: 1, value: 0, live: true, show: (v) => v + 1 }
+  ],
+  drawMain(g, col, data, p) {
+    if (!net) return; const i = Math.min(p.idx, D.Xte.length - 1), x = D.Xte[i], adv = attack(x, D.yte[i], p, Lab.rng(i)), diff = adv.d.map((v, j) => v - x.d[j]);
+    const W = Math.min((g.w - 40) / 3, g.h - 40), ctx = g.ctx, pa = Lab.CNN.predict(net, x), pb = Lab.CNN.predict(net, adv);
+    [[x.d, 'original', pa], [diff.map((v) => v * 5), 'change × 5', null], [adv.d, 'attacked', pb]].forEach(([arr, lbl, pr], k) => {
+      const x0 = 10 + k * (W + 10);
+      if (k === 1) Lab.drawMap(ctx, arr, S, S, x0, 4, W, W, { signed: true, lo: -1, hi: 1, col }); else Lab.drawMap(ctx, arr, S, S, x0, 4, W, W, { gray: true, lo: 0, hi: 1, col });
+      ctx.fillStyle = col.ink; ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(pr ? `${lbl}: "${names[Lab.argmax(pr)]}" ${Math.round(Math.max(...pr) * 100)}%` : lbl, x0 + W / 2, W + 24); ctx.textAlign = 'left';
+    });
+  },
+  fit(X, p, ctx) {
+    D = ctx.api.data;
+    net = Lab.CNN.create([['conv', 6, 3], ['relu'], ['pool'], ['conv', 12, 3], ['relu'], ['pool'], ['dense', 10]], { c: 1, h: S, w: S }, ctx.rng);
+    const hist = Lab.CNN.train(net, D.Xtr, D.ytr, { epochs: p.epochs, lr: 0.005, batch: 16, rng: ctx.rng, Xte: D.Xte, Yte: D.yte });
+    const E = [0, 0.02, 0.05, 0.08, 0.12, 0.16, 0.2, 0.3], idx = D.Xte.map((x, i) => i).filter((i) => Lab.argmax(Lab.CNN.predict(net, D.Xte[i])) === D.yte[i]).slice(0, 40);
+    curve = {}; ['fgsm', 'iter', 'random'].forEach((m) => { curve[m] = E.map((e) => [e, idx.filter((i) => Lab.argmax(Lab.CNN.predict(net, attack(D.Xte[i], D.yte[i], { eps: e, method: m, target: 'none' }, Lab.rng(i)))) !== D.yte[i]).length / Math.max(1, idx.length)]); });
+    return {
+      results(data, pp) {
+        const i = Math.min(pp.idx, D.Xte.length - 1), x = D.Xte[i], adv = attack(x, D.yte[i], pp, Lab.rng(i)), pa = Lab.CNN.predict(net, x), pb = Lab.CNN.predict(net, adv), ka = Lab.argmax(pa), kb = Lab.argmax(pb);
+        return `<div class="tiles"><div class="tile"><span class="k">Before</span><span class="v">"${names[ka]}" ${Math.round(pa[ka] * 100)}%</span><span class="s">true digit: ${names[D.yte[i]]}</span></div>` +
+          `<div class="tile test"><span class="k">After the attack</span><span class="v">"${names[kb]}" ${Math.round(pb[kb] * 100)}%</span><span class="s">${kb !== ka ? 'fooled' : 'not fooled yet'}</span></div>` +
+          `<div class="tile"><span class="k">Network accuracy</span><span class="v">${(hist.teAcc.at(-1) * 100).toFixed(0)}%</span><span class="s">on clean test pictures</span></div>` +
+          `<div class="tile"><span class="k">Largest pixel change</span><span class="v">${pp.eps.toFixed(2)}</span><span class="s">${Math.round(pp.eps * 255)} out of 255 levels</span></div></div>` +
+          `<h3>Probabilities after the attack</h3>` + Lab.probBars(pb, names, 4);
+      },
+      info: () => `<h3>The attack, in one line</h3><p class="mono">x' = x + ε · sign(∂loss/∂x)</p><p>Every pixel moves by exactly ε, up or down, whichever hurts the network most. The gradient is computed through the trained network, just like in training, but we change the picture instead of the weights.</p>`,
+      second: { title: 'How often the attack succeeds (40 test pictures)', aspect: 0.48, draw(g, col, data, pp) {
+        Lab.plotXY(g.ctx, { x: 0, y: 0, w: g.w, h: g.h }, { xr: [0, 0.3], yr: [0, 1], xlabel: 'ε', ylabel: 'fooled', yfmt: (v) => Math.round(v * 100) + '%', marker: Math.min(0.3, pp.eps), xticks: [0, 0.1, 0.2, 0.3], xfmt: (v) => v.toFixed(1),
+          series: [{ label: 'FGSM', color: 'c0', dots: true, points: curve.fgsm }, { label: 'iterative', color: 'c2', dots: true, points: curve.iter }, { label: 'random noise', color: 'c1', dots: true, dash: [4, 3], points: curve.random }] }, col);
+      } } };
+  },
+  statusText: (d) => `Trained on ${d.Xtr.length} digits, attacked 40 test pictures at 8 sizes of ε`
+});
+</script>
+</body>
+</html>

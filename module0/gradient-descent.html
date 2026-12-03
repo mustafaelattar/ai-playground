@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gradient descent Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 0: Foundations</a><span class="crumb">Lab 0.4 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">0.4 · Optimisation</p>
+<h1>Gradient descent</h1>
+<p class="lead">Training is walking downhill on the loss. At every step, work out which way is down (the gradient) and take a step of size "learning rate" that way.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>The model is a line ŷ = w·x + b. Every pair (w, b) has a loss, so the loss forms a landscape over the w–b plane (right).</li><li>The gradient is the slope of that landscape at the current spot. Its negative points downhill.</li><li>Update: w ← w − learning rate × ∂loss/∂w, and the same for b. Repeat.</li><li>Batch GD uses all training points per step; stochastic GD uses one random point (noisy but cheap); momentum keeps some speed from previous steps.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Drag the replay slider and watch the dot walk across the landscape while the line on the left swings into place.</li><li>Set the learning rate very small: the walk is slow. Very large (above about 1): it overshoots, zig-zags and finally explodes.</li><li>Switch to stochastic GD. The path wobbles because each step only sees one point.</li><li>Start far away (slope −3) and compare plain GD with momentum.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "vectors", "num": "0.1", "name": "Data as vectors"}, {"id": "distance", "num": "0.2", "name": "Distance and similarity"}, {"id": "loss", "num": "0.3", "name": "Loss functions"}, {"id": "gradient-descent", "num": "0.4", "name": "Gradient descent"}, {"id": "cross-validation", "num": "0.5", "name": "Train/test and cross-validation"}, {"id": "bias-variance", "num": "0.6", "name": "Bias and variance"}, {"id": "metrics", "num": "0.7", "name": "Evaluation metrics"}, {"id": "feature-scaling", "num": "0.8", "name": "Feature scaling"}];
+Lab.MODULE_NAME = "Module 0: Foundations";
+function regSet(label, f){ return { label, dim:'reg', gen:(n,s,r)=>{ const X = [], y = []; for (let i = 0; i < n; i++) { const x = r()*2-1; X.push(x); y.push(f(x, r) + Lab.gauss(r)*(0.03+0.4*s)); } return { X, y }; },
+  thumb:(c,col)=>{ const r = Lab.rng(2); for (let i = 0; i < 60; i++) { const x = r()*2-1, yv = f(x, r) + Lab.gauss(r)*0.08; c.fillStyle = col.k[0]; c.beginPath(); c.arc(72 + x*60, 72 - yv*36, 3.5, 0, 7); c.fill(); } } }; }
+const SETS = { gentle: regSet('Gentle slope', x=>0.6*x+0.3), steep: regSet('Steep slope', x=>1.7*x-0.4), outl: regSet('Outliers', (x,r)=>0.5*x + (r() < .1 ? 1.4 : 0)), flat: regSet('No trend', ()=>0.2) };
+function mseStats(x, y){ const n = x.length; let sx=0, sy=0, sxx=0, sxy=0, syy=0; for (let i = 0; i < n; i++) { sx+=x[i]; sy+=y[i]; sxx+=x[i]*x[i]; sxy+=x[i]*y[i]; syy+=y[i]*y[i]; } return (w,b)=>(w*w*sxx + 2*w*b*sx + n*b*b - 2*w*sxy - 2*b*sy + syy)/n; }
+const WR = [-3.5, 3.5], BR = [-2.5, 2.5];
+Lab.unsup({ id:'gradient-descent', sets: SETS, defaults:{ dataset:'gentle', n:60, noise:0.3 }, mainKind:'custom', mainAspect:0.85,
+  dataFields:{ nMin:10, nMax:200 },
+  mainTitle:()=>'The data and the current line', readout:()=>'Rings are test points. The path on the right is the walk downhill.', legend:()=>'',
+  params:[
+    { id:'method', label:'Method', type:'select', value:'batch', options:[['batch','Batch GD (all points each step)'],['sgd','Stochastic GD (one point each step)'],['mini','Mini-batch GD (8 points each step)'],['mom','Batch GD with momentum']] },
+    { id:'lr', label:'Learning rate', type:'range', min:-2.5, max:0.2, step:0.05, value:-0.7, log:true },
+    { id:'steps', label:'Number of steps', type:'range', min:1, max:300, step:1, value:60 },
+    { id:'w0', label:'Starting slope', type:'range', min:-3, max:3, step:0.1, value:-2.5 },
+    { id:'b0', label:'Starting intercept', type:'range', min:-2, max:2, step:0.1, value:1.5 },
+    { id:'frame', label:'Replay: show step', type:'range', min:0, max:100, step:1, value:100, live:true, show:v=>v+'%' }
+  ],
+  drawMain(g, col, data, p, model){
+    const ctx = g.ctx, X = v=>(v+1.1)/2.2*g.w, Y = v=>g.h - (v+1.6)/3.2*g.h;
+    ctx.strokeStyle = col.grid; for (let v = -1; v <= 1; v += 0.5) { ctx.beginPath(); ctx.moveTo(X(v),0); ctx.lineTo(X(v),g.h); ctx.moveTo(0,Y(v)); ctx.lineTo(g.w,Y(v)); ctx.stroke(); }
+    if (model) { const f = model.at(p.frame); ctx.save(); for (let k = 0; k <= f; k += Math.max(1, Math.floor(f/8))) { const [w,b] = model.path[k]; ctx.globalAlpha = 0.12; ctx.strokeStyle = col.accent; ctx.beginPath(); ctx.moveTo(X(-1.1), Y(-1.1*w+b)); ctx.lineTo(X(1.1), Y(1.1*w+b)); ctx.stroke(); }
+      ctx.globalAlpha = 1; const [w,b] = model.path[f]; ctx.strokeStyle = col.ink; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(X(-1.1), Y(-1.1*w+b)); ctx.lineTo(X(1.1), Y(1.1*w+b)); ctx.stroke(); ctx.restore(); }
+    data.Xtr.forEach((x,i)=>{ ctx.fillStyle = col.k[0]; ctx.beginPath(); ctx.arc(X(x), Y(data.ytr[i]), 4.2, 0, 7); ctx.fill(); });
+    data.Xte.forEach((x,i)=>{ ctx.strokeStyle = col.k[1]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(x), Y(data.yte[i]), 4.2, 0, 7); ctx.stroke(); });
+  },
+  fit(x, p, c){
+    const y = c.ytr, n = x.length, J = mseStats(x, y), Jte = mseStats(c.Xte, c.yte), opt = Lab.lstsq(x.map(v=>[1,v]), y), wb = [opt[1], opt[0]], best = J(wb[0], wb[1]);
+    let w = p.w0, b = p.b0, vw = 0, vb = 0; const path = [[w,b]], loss = [J(w,b)]; let diverged = false;
+    for (let s = 0; s < p.steps; s++) {
+      let idx = p.method === 'sgd' ? [Math.floor(c.rng()*n)] : p.method === 'mini' ? [...Array(8)].map(()=>Math.floor(c.rng()*n)) : null;
+      let gw = 0, gb = 0; const I = idx || [...Array(n).keys()];
+      I.forEach(i=>{ const e = w*x[i]+b-y[i]; gw += 2*e*x[i]/I.length; gb += 2*e/I.length; });
+      if (p.method === 'mom') { vw = 0.85*vw + gw; vb = 0.85*vb + gb; w -= p.lr*vw; b -= p.lr*vb; } else { w -= p.lr*gw; b -= p.lr*gb; }
+      path.push([w,b]); loss.push(J(w,b));
+      if (!isFinite(w) || Math.abs(w) > 1e4) { diverged = true; break; }
+    }
+    const within = loss.findIndex(l=>l <= best*1.01 + 1e-9);
+    const at = fr => Math.round(fr/100*(path.length-1));
+    return { path, at,
+      second:{ title:'The loss landscape over slope (w) and intercept (b)', aspect:0.85, draw(g, col, data, pp){
+        const ctx = g.ctx, G = 80, vals = [], X = w=>(w-WR[0])/(WR[1]-WR[0])*g.w, Y = b=>g.h - (b-BR[0])/(BR[1]-BR[0])*g.h;
+        for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) vals.push(Math.log(1e-3 + J(WR[0]+(i+.5)/G*(WR[1]-WR[0]), BR[1]-(j+.5)/G*(BR[1]-BR[0]))));
+        const lo = Math.min(...vals), hi = Math.max(...vals), off = document.createElement('canvas'); off.width = G; off.height = G;
+        const o = off.getContext('2d'), img = o.createImageData(G, G), A = Lab.hexRgb(col.accent), P = Lab.hexRgb(col.plot);
+        vals.forEach((v,k)=>{ const t = 1 - (v-lo)/(hi-lo); for (let m = 0; m < 3; m++) img.data[k*4+m] = P[m]*(1-t*0.55) + A[m]*t*0.55; img.data[k*4+3] = 255; });
+        o.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, g.w, g.h);
+        ctx.strokeStyle = col.grid; ctx.fillStyle = col.muted; ctx.font = '10.5px "IBM Plex Mono", monospace';
+        for (let w2 = -3; w2 <= 3; w2++) { ctx.beginPath(); ctx.moveTo(X(w2),0); ctx.lineTo(X(w2),g.h); ctx.stroke(); ctx.fillText(w2, X(w2)+2, g.h-4); }
+        for (let b2 = -2; b2 <= 2; b2++) { ctx.beginPath(); ctx.moveTo(0,Y(b2)); ctx.lineTo(g.w,Y(b2)); ctx.stroke(); ctx.fillText(b2, 3, Y(b2)-3); }
+        ctx.fillStyle = col.ink; ctx.font = '600 12px "IBM Plex Sans", sans-serif'; ctx.fillText('slope w →', g.w-70, g.h-16); ctx.fillText('↑ intercept b', 8, 16);
+        const f = at(pp.frame); ctx.strokeStyle = col.bad; ctx.lineWidth = 1.8; ctx.beginPath();
+        path.slice(0, f+1).forEach(([a,b2],k)=>{ const px = Math.max(-50, Math.min(g.w+50, X(a))), py = Math.max(-50, Math.min(g.h+50, Y(b2))); k ? ctx.lineTo(px,py) : ctx.moveTo(px,py); }); ctx.stroke();
+        path.slice(0, f+1).forEach(([a,b2])=>{ ctx.fillStyle = col.bad; ctx.beginPath(); ctx.arc(X(a), Y(b2), 2.2, 0, 7); ctx.fill(); });
+        const [cw,cb] = path[f]; ctx.fillStyle = col.bad; ctx.beginPath(); ctx.arc(X(cw), Y(cb), 6, 0, 7); ctx.fill();
+        ctx.strokeStyle = col.ink; ctx.lineWidth = 2; const sx = X(wb[0]), sy = Y(wb[1]); ctx.beginPath(); ctx.moveTo(sx-7,sy); ctx.lineTo(sx+7,sy); ctx.moveTo(sx,sy-7); ctx.lineTo(sx,sy+7); ctx.stroke();
+      } },
+      results: (d, pp) => { const f = at(pp.frame), [w2,b2] = path[f];
+        return `<div class="tiles"><div class="tile"><span class="k">Training loss at step ${f}</span><span class="v">${Lab.fmt(J(w2,b2),4)}</span><span class="s">best possible: ${Lab.fmt(best,4)}</span></div><div class="tile test"><span class="k">Test loss at step ${f}</span><span class="v">${Lab.fmt(Jte(w2,b2),4)}</span><span class="s">on ${c.Xte.length} unseen points</span></div><div class="tile"><span class="k">Steps to get within 1% of the best</span><span class="v">${diverged ? 'diverged' : within < 0 ? 'not yet' : within}</span><span class="s">${diverged ? 'the learning rate is too big' : within < 0 ? 'add steps or raise the learning rate' : 'out of ' + (path.length-1) + ' steps'}</span></div></div>`; },
+      info: (d, pp) => { const f = at(pp.frame), [w2,b2] = path[f]; return `<div class="kv"><span>current line</span><span>ŷ = ${Lab.fmt(w2,2)}·x ${b2<0?'−':'+'} ${Lab.fmt(Math.abs(b2),2)}</span><span>best line (+ on the map)</span><span>ŷ = ${Lab.fmt(wb[0],2)}·x ${wb[1]<0?'−':'+'} ${Lab.fmt(Math.abs(wb[1]),2)}</span></div>`; },
+      charts:[{ title:'Training loss after each step', series:[{ label:'MSE', values:loss, color:'accent' }], xlabel:'step', yMin:0, yMax: Math.max(loss[0]*1.05, 0.1) }]
+    };
+  }
+});
+</script>
+</body>
+</html>

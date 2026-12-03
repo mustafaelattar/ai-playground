@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bias and variance Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 0: Foundations</a><span class="crumb">Lab 0.6 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">0.6 · Generalisation</p>
+<h1>Bias and variance</h1>
+<p class="lead">Imagine collecting the training data again and again. A simple model is consistently a bit wrong (bias); a complex one changes wildly from sample to sample (variance).</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>The lab draws many fresh training sets from the same hidden curve (dashed) and fits the model to each. Every faint curve is one of those fits.</li><li>Bias²: how far the average of all those fits is from the true curve.</li><li>Variance: how much the fits spread around their own average.</li><li>Expected test error ≈ bias² + variance + noise. Regularisation (a penalty on big weights) trades a little bias for a lot less variance.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Degree 1 on the Wave: the faint curves agree with each other but all miss the wave. High bias, low variance.</li><li>Degree 12: the curves go everywhere. Low bias, high variance. Find the degree where the total in the chart is lowest.</li><li>At degree 12, raise the penalty. The spaghetti calms down.</li><li>Increase the number of points. Variance shrinks, bias does not.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "vectors", "num": "0.1", "name": "Data as vectors"}, {"id": "distance", "num": "0.2", "name": "Distance and similarity"}, {"id": "loss", "num": "0.3", "name": "Loss functions"}, {"id": "gradient-descent", "num": "0.4", "name": "Gradient descent"}, {"id": "cross-validation", "num": "0.5", "name": "Train/test and cross-validation"}, {"id": "bias-variance", "num": "0.6", "name": "Bias and variance"}, {"id": "metrics", "num": "0.7", "name": "Evaluation metrics"}, {"id": "feature-scaling", "num": "0.8", "name": "Feature scaling"}];
+Lab.MODULE_NAME = "Module 0: Foundations";
+function fitP(x, y, deg, lam){ const c = Lab.lstsq(x.map(v=>Lab.poly1(v,deg)), y, Math.max(1e-9, lam*x.length), true); return v=>Lab.dot(c, Lab.poly1(v,deg)); }
+function bv(set, n, noise, deg, lam, R, rng){
+  const f = Lab.REG_SETS[set].f, G = [...Array(50).keys()].map(i=>-0.9+1.8*i/49), fits = [];
+  for (let r = 0; r < R; r++) { const d = Lab.genReg(set, n, noise, rng); fits.push(fitP(d.X, d.y, deg, lam)); }
+  const preds = fits.map(g=>G.map(g)), mean = G.map((_,j)=>preds.reduce((s,q)=>s+q[j],0)/R);
+  const bias = G.reduce((s,x,j)=>s+(mean[j]-f(x))**2,0)/G.length, vari = G.reduce((s,x,j)=>s+preds.reduce((t,q)=>t+(q[j]-mean[j])**2,0)/R,0)/G.length;
+  return { fits, mean, G, bias, vari };
+}
+Lab.page({ id:'bias-variance', kind:'regression', datasets:['sine','quadratic','cubic','step','linear'], defaults:{ dataset:'sine', n:30, noise:0.35 },
+  params:[
+    { id:'deg', label:'Polynomial degree', type:'range', min:1, max:12, step:1, value:5 },
+    { id:'lam', label:'Penalty on big weights (L2)', type:'range', min:-8, max:0, step:0.25, value:-8, log:true, show:v=>v<2e-8?'none':Lab.fmt(v,4) },
+    { id:'R', label:'Number of fresh training sets', type:'range', min:5, max:60, step:1, value:25 }
+  ],
+  train(x, y, p, c){
+    const lam = p.lam < 2e-8 ? 0 : p.lam, noiseVar = (0.02 + 0.33*c.noise)**2, n = c.nTrain;
+    const cur = bv(c.set, n, c.noise, p.deg, lam, p.R, c.rng);
+    const B = [], V = [], T = [];
+    for (let d = 1; d <= 12; d++) { const r = bv(c.set, n, c.noise, d, lam, 40, Lab.rng(100+d)); B.push(r.bias); V.push(r.vari); T.push(r.bias + r.vari + noiseVar); }
+    const f = Lab.REG_SETS[c.set].f, own = fitP(x, y, p.deg, lam);
+    return { predict: own,
+      overlay(ctx, plot, col){
+        ctx.save(); ctx.lineWidth = 1.2; ctx.strokeStyle = col.accent; ctx.globalAlpha = .22;
+        cur.fits.forEach(g=>{ ctx.beginPath(); for (let i = 0; i <= 120; i++) { const v = -1.1 + 2.2*i/120, Y = Math.max(-40, Math.min(plot.h+40, plot.sy(g(v)))); i ? ctx.lineTo(plot.sx(v), Y) : ctx.moveTo(plot.sx(v), Y); } ctx.stroke(); });
+        ctx.globalAlpha = 1; ctx.strokeStyle = col.accent; ctx.lineWidth = 3; ctx.beginPath(); cur.G.forEach((v,j)=>{ const Y = plot.sy(cur.mean[j]); j ? ctx.lineTo(plot.sx(v), Y) : ctx.moveTo(plot.sx(v), Y); }); ctx.stroke();
+        ctx.strokeStyle = col.muted; ctx.setLineDash([6,4]); ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i <= 200; i++) { const v = -1.1 + 2.2*i/200; i ? ctx.lineTo(plot.sx(v), plot.sy(f(v))) : ctx.moveTo(plot.sx(v), plot.sy(f(v))); } ctx.stroke(); ctx.restore();
+      },
+      info: () => `<h3>Error breakdown at degree ${p.deg}</h3><div class="kv"><span>bias²</span><span>${Lab.fmt(cur.bias,4)}</span><span>variance</span><span>${Lab.fmt(cur.vari,4)}</span><span>noise (cannot be removed)</span><span>${Lab.fmt(noiseVar,4)}</span><span>expected test error</span><span>${Lab.fmt(cur.bias+cur.vari+noiseVar,4)}</span></div><p>Faint blue: ${p.R} fits on fresh samples. Thick blue: their average. Dashed: the true curve. Black: the fit on your training points.</p>`,
+      charts:[{ title:'Bias², variance and total against degree', xs:[...Array(12).keys()].map(i=>i+1), series:[{label:'bias²', values:B, color:'c0'},{label:'variance', values:V, color:'c1'},{label:'total', values:T, color:'accent'}], marker:p.deg-1, xlabel:'degree', yMin:0, yMax: Math.max(T[0], noiseVar*4)*1.3, note:'<span class="cls" style="background:var(--c0)"></span>bias² <span class="cls" style="background:var(--c1);margin-left:10px"></span>variance <span class="cls" style="background:var(--accent);margin-left:10px"></span>expected test error' }]
+    };
+  }
+});
+</script>
+</body>
+</html>

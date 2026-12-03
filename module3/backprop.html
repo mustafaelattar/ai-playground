@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backpropagation Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 3: Neural networks</a><span class="crumb">Lab 3.4 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">3.4 · How networks learn</p>
+<h1>Backpropagation</h1>
+<p class="lead">Pick one training point and follow it through a small network: forward to a prediction, then backward as an error signal that tells every weight which way to move.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Forward pass: each hidden neuron computes z = Σ w·a + b and outputs a = f(z). The outputs become probabilities with softmax.</li><li>Loss for this point: −log(probability of the correct class). Small when the network is confident and right.</li><li>Backward pass: at the output the error is δ = p − y (probability minus the correct answer, 1 or 0). Each hidden neuron receives δ = (Σ weight · δ from the layer above) × f′(z).</li><li>Each weight's gradient is (δ of the neuron it feeds) × (activation coming in). Gradient descent subtracts learning rate × gradient.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Set the replay to 0%: the network is untrained, the probabilities are near 50/50 and the errors are big.</li><li>At 100%, pick a point the network gets right. The deltas and gradients are tiny: nothing left to learn from it.</li><li>Find a misclassified point (marked with a red ring). Its gradients are the biggest.</li><li>Switch between Forward and Backward to see values flow right, then errors flow left.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="nn.js"></script>
+<script src="nnlab.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "perceptron", "num": "3.1", "name": "Perceptron"}, {"id": "activations", "num": "3.2", "name": "Activation functions"}, {"id": "mlp", "num": "3.3", "name": "Multi-layer perceptron"}, {"id": "backprop", "num": "3.4", "name": "Backpropagation"}, {"id": "optimizers", "num": "3.5", "name": "Optimisers"}, {"id": "regularisation", "num": "3.6", "name": "Regularisation"}, {"id": "deep-networks", "num": "3.7", "name": "Deep networks"}];
+Lab.MODULE_NAME = "Module 3: Neural networks";
+Lab.page({ id:'backprop', datasets:['xor','moons','circles','blobs'], defaults:{ dataset:'xor', n:120, noise:0.2 },
+  params:[
+    { id:'hid', label:'Hidden neurons (one layer)', type:'range', min:2, max:4, step:1, value:3 },
+    { id:'act', label:'Activation', type:'select', value:'tanh', options: Lab.actOptions(['tanh','sigmoid','relu']) },
+    { id:'lr', label:'Learning rate (Adam)', type:'range', min:-2.5, max:-0.5, step:0.1, value:-1.3, log:true },
+    { id:'epochs', label:'Epochs', type:'range', min:10, max:300, step:10, value:150 },
+    { id:'frame', label:'Replay: weights at', type:'range', min:0, max:100, step:1, value:100, live:true, show:v=>v+'%' },
+    { id:'idx', label:'Training point to follow', type:'range', min:1, max:84, step:1, value:1, live:true },
+    { id:'dir', label:'Show', type:'select', value:'fwd', live:true, options:[['fwd','Forward pass: values'],['bwd','Backward pass: errors and gradients']] }
+  ],
+  train(X, y, p, c){
+    const res = Lab.trainNet(X, y, c.K, { hidden:[p.hid], act:p.act, init:'xavier', lr:p.lr, epochs:p.epochs, batch:8, opt:'adam', rng:c.rng, Xte:c.Xte, yte:c.yte });
+    let snap = { epoch: res.hist.tr.length, net: res.net }, pp0 = p;
+    const pick = () => Math.min(X.length, Math.max(1, pp0.idx)) - 1;
+    const f2 = v=>Lab.fmt(v, 2), A = Lab.ACTS[p.act];
+    const m = Lab.nnModel(res, {
+      view(pp){ pp0 = pp; snap = Lab.snapAt(res, pp.frame); m.cur.net = snap.net; },
+      overlayTop(ctx, plot, col){ const x = X[pick()]; ctx.save(); ctx.strokeStyle = col.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(plot.sx(x[0]), plot.sy(x[1]), 11, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(plot.sx(x[0])+11, plot.sy(x[1])-11); ctx.lineTo(plot.sx(x[0])+24, plot.sy(x[1])-24); ctx.stroke(); ctx.fillStyle = col.ink; ctx.font = '600 12px "IBM Plex Sans", sans-serif'; ctx.fillText('this point', plot.sx(x[0])+26, plot.sy(x[1])-26); ctx.restore(); },
+      info(){
+        const i = pick(), x = X[i], yi = y[i], net = snap.net, cc = Lab.forward(net, x), g = Lab.backward(net, cc, yi), hz = cc.z[0], ha = cc.a[1], p2 = cc.p, W1 = net.W[0], W2 = net.W[1];
+        m._g = { cc, g, net }; const N = Lab.CLASS_NAMES;
+        const fwd = `<ol class="steps-list"><li>input x = (${f2(x[0])}, ${f2(x[1])}), correct class ${N[yi]}</li><li>hidden 1: z = ${f2(W1[0][0])}·${f2(x[0])} + ${f2(W1[0][1])}·${f2(x[1])} + ${f2(net.b[0][0])} = ${f2(hz[0])}, a = f(z) = ${f2(ha[0])}</li>${ha.slice(1).map((v,j)=>`<li>hidden ${j+2}: z = ${f2(hz[j+1])}, a = ${f2(v)}</li>`).join('')}<li>output scores: ${cc.out.map(f2).join(', ')} → softmax → P(A) = ${f2(p2[0])}, P(B) = ${f2(p2[1])}</li><li>loss = −log P(${N[yi]}) = <b>${f2(-Math.log(p2[yi]+1e-12))}</b></li></ol>`;
+        const d1 = g.deltas[0], d2 = g.deltas[1];
+        const bwd = `<ol class="steps-list"><li>output errors δ = p − y = (${d2.map(f2).join(', ')})</li><li>hidden 1: δ = (${W2[0][0] < 0 ? '(' + f2(W2[0][0]) + ')' : f2(W2[0][0])}·${f2(d2[0])} + ${W2[1][0] < 0 ? '(' + f2(W2[1][0]) + ')' : f2(W2[1][0])}·${f2(d2[1])}) × f′(${f2(hz[0])}) = ${f2(d1[0])}</li>${d1.slice(1).map((v,j)=>`<li>hidden ${j+2}: δ = ${f2(v)}</li>`).join('')}<li>gradient of weight x₁ → hidden 1 = δ × input = ${f2(d1[0])} × ${f2(x[0])} = <b>${f2(g.gW[0][0][0])}</b></li><li>update: ${f2(W1[0][0])} − learning rate × ${f2(g.gW[0][0][0])}. Bigger errors give bigger moves.</li></ol>`;
+        return `<h3>Point ${i+1}: ${pp0.dir==='fwd' ? 'forward pass' : 'backward pass'} (weights at epoch ${snap.epoch})</h3>${pp0.dir==='fwd' ? fwd : bwd}<canvas class="netcv tall" id="netcv" aria-label="Network diagram with values"></canvas><p>${pp0.dir==='fwd' ? 'Labels on neurons are their outputs; labels on lines are the weights.' : 'Labels on neurons are their errors δ; labels on lines are the weight gradients.'}</p>`;
+      },
+      afterInfo(el){ const cv = el.querySelector('#netcv'); if (!cv || !m._g) return; const { cc, g, net } = m._g, fw = pp0.dir==='fwd';
+        Lab.drawNet(cv, net, { padX: 70, inNames: ['x₁','x₂'], nodeText:(l,i)=> fw ? (l===0 ? f2(cc.a[0][i]) : l===1 ? f2(cc.a[1][i]) : 'P=' + f2(cc.p[i])) : (l===0 ? '' : 'δ ' + f2(g.deltas[l-1][i])), edgeText:(l,i,j)=> fw ? f2(net.W[l][i][j]) : f2(g.gW[l][i][j]) }); },
+      get charts(){ return Lab.lossCharts(res, Math.max(0, snap.epoch-1)).slice(0,1); }
+    });
+    return m;
+  }
+});
+</script>
+</body>
+</html>

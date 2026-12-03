@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regularisation: L2, dropout, early stopping Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 3: Neural networks</a><span class="crumb">Lab 3.6 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">3.6 · Generalisation</p>
+<h1>Regularisation: L2, dropout, early stopping</h1>
+<p class="lead">A big network on a small, noisy dataset will memorise the noise. Three classic tricks keep it honest: penalise big weights, randomly switch neurons off, or stop training at the right moment.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>L2 (weight decay): add a penalty for large weights, so the network prefers smoother boundaries.</li><li>Dropout: during training each hidden neuron is switched off at random, so no single neuron can memorise a point. At test time all neurons are used.</li><li>Early stopping: hold back some training points as a validation set and keep the network from the epoch where validation loss was lowest.</li><li>Watch the gap between training loss (falls forever) and test loss (rises again once the network overfits).</li></ol></div>
+<div><h2>Try this</h2><ul><li>With everything off, train on the moons with wrong labels. The boundary wraps around single noisy points and test loss climbs.</li><li>Turn on L2 step by step. The boundary smooths out. Too much and it underfits.</li><li>Try dropout 0.3 instead. Training loss becomes noisy but test accuracy improves.</li><li>Turn on early stopping and look at where the dashed line lands on the loss chart.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="nn.js"></script>
+<script src="nnlab.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "perceptron", "num": "3.1", "name": "Perceptron"}, {"id": "activations", "num": "3.2", "name": "Activation functions"}, {"id": "mlp", "num": "3.3", "name": "Multi-layer perceptron"}, {"id": "backprop", "num": "3.4", "name": "Backpropagation"}, {"id": "optimizers", "num": "3.5", "name": "Optimisers"}, {"id": "regularisation", "num": "3.6", "name": "Regularisation"}, {"id": "deep-networks", "num": "3.7", "name": "Deep networks"}];
+Lab.MODULE_NAME = "Module 3: Neural networks";
+const flip = (base, label) => ({ label, k:2, gen(n, s, r){ const d = Lab.CLASS_SETS[base].gen(n, s, r); d.y = d.y.map(v => r() < 0.15 ? 1-v : v); return d; } });
+Lab.CLASS_SETS.moonsflip = flip('moons', 'Moons, 15% wrong labels'); Lab.CLASS_SETS.circlesflip = flip('circles', 'Ring, 15% wrong labels');
+Lab.page({ id:'regularisation', datasets:['moonsflip','circlesflip','moons','spiral'], defaults:{ dataset:'moonsflip', n:100, noise:0.3 },
+  params:[
+    { id:'l2', label:'L2 penalty', type:'range', min:-5, max:-0.5, step:0.25, value:-5, log:true, show:v=>v<2e-5?'none':Lab.fmt(v,4) },
+    { id:'drop', label:'Dropout (share of hidden neurons switched off)', type:'range', min:0, max:0.6, step:0.05, value:0, show:v=>Math.round(v*100)+'%' },
+    { id:'early', label:'Early stopping (uses 25% of training points for validation)', type:'check', value:false },
+    { id:'patience', label:'Patience: epochs without improvement before stopping', type:'range', min:5, max:80, step:5, value:30, when:p=>p.early },
+    { id:'epochs', label:'Epochs', type:'range', min:50, max:500, step:25, value:300 },
+    { id:'width', label:'Neurons per hidden layer (2 layers)', type:'range', min:8, max:40, step:4, value:32 }
+  ],
+  train(X, y, p, c){
+    let Xt = X, yt = y, Xv = [], yv = [];
+    if (p.early) { const idx = Lab.shuffle([...X.keys()], c.rng), nv = Math.max(4, Math.round(X.length*0.25)); Xv = idx.slice(0,nv).map(i=>X[i]); yv = idx.slice(0,nv).map(i=>y[i]); Xt = idx.slice(nv).map(i=>X[i]); yt = idx.slice(nv).map(i=>y[i]); }
+    const res = Lab.trainNet(Xt, yt, c.K, { hidden:[p.width, p.width], act:'relu', init:'he', lr:0.01, epochs:p.epochs, batch:8, opt:'adam', l2: p.l2 < 2e-5 ? 0 : p.l2, dropout:p.drop, rng:c.rng, Xte:c.Xte, yte:c.yte, Xva:Xv, yva:yv, patience: p.early ? p.patience : 0 });
+    const h = res.hist, wsq = res.net.W.reduce((s,m)=>s + m.reduce((t,r)=>t + r.reduce((u,v)=>u+v*v,0),0),0);
+    const best = p.early ? res.bestEpoch : h.tr.length, minTe = h.te.indexOf(Math.min(...h.te)) + 1;
+    const series = [{ label:'training', values:h.tr, color:'c0' }, { label:'test', values:h.te, color:'c1' }].concat(p.early ? [{ label:'validation', values:h.va, color:'accent' }] : []);
+    return Lab.nnModel(res, {
+      info: () => `<h3>What happened</h3><div class="kv"><span>epochs run</span><span>${h.tr.length}${res.stoppedAt ? ' (stopped early)' : ''}</span><span>network kept from epoch</span><span>${best}</span><span>trained on</span><span>${Xt.length} points${p.early ? `, ${Xv.length} held for validation` : ''}</span><span>size of the weights (Σw²)</span><span>${Lab.fmt(wsq,1)}</span><span>test loss was lowest at epoch</span><span>${minTe}</span></div>`,
+      charts:[{ title:'Loss while training', series, marker: best-1, xlabel:'epoch', yMin:0, yMax: Math.max(1.2, h.tr[0]*1.3), note:'<span class="cls" style="background:var(--c0)"></span>training <span class="cls" style="background:var(--c1);margin-left:10px"></span>test' + (p.early ? ' <span class="cls" style="background:var(--accent);margin-left:10px"></span>validation' : '') + '. The dashed line marks the network that is kept.' },
+        { title:'Accuracy while training', series:[{ label:'training', values:h.trAcc, color:'c0' }, { label:'test', values:h.teAcc, color:'c1' }], marker: best-1, xlabel:'epoch', yMin:0.4, yMax:1 }]
+    });
+  }
+});
+</script>
+</body>
+</html>

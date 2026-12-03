@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supervised Learning Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+/* Layout: a short title band, the three-step lab flow, then two groups of algorithm cards (regression, classification). */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --sunk: #eceff4; --ink: #141b24; --muted: #566376; --line: #d8dee7;
+  --accent: #2c56c9; --c0: #127c90; --c1: #d4621a; --c2: #7a4dd0; --plot: #fbfcfd;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e131a; --surface: #151c26; --sunk: #1b2430; --ink: #e5eaf1; --muted: #93a0b2; --line: #273243; --accent: #7ea3ff; --c0: #3cb6cb; --c1: #f2964f; --c2: #ab88f2; --plot: #111821; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e131a; --surface: #151c26; --sunk: #1b2430; --ink: #e5eaf1; --muted: #93a0b2; --line: #273243; --accent: #7ea3ff; --c0: #3cb6cb; --c1: #f2964f; --c2: #ab88f2; --plot: #111821; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font: 500 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+header.hero { padding-block: 40px 28px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: center; border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) { header.hero { grid-template-columns: minmax(0, 1fr); } .hero canvas { display: none; } }
+.hero h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 700; letter-spacing: -.01em; }
+.hero p.lead { font-size: 17.5px; color: var(--muted); max-width: 60ch; margin: 14px 0 0; }
+.hero canvas { width: 220px; height: 220px; border-radius: 12px; background: var(--plot); border: 1px solid var(--line); }
+.flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-block: 26px; }
+@media (max-width: 760px) { .flow { grid-template-columns: minmax(0, 1fr); } }
+.flow > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+.flow .n { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--f-mono); background: var(--ink); color: var(--surface); }
+.flow h2 { font-size: 16px; }
+.flow p { margin: 0; color: var(--muted); font-size: 14px; }
+section.group { padding-block: 18px 8px; }
+.group-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+.group-h h2 { font-size: 22px; }
+.group-h p { margin: 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+a.card { display: grid; gap: 8px; align-content: start; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; transition: border-color .15s, transform .15s; }
+a.card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.num { font: 600 13px var(--f-mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+.tag { font: 600 10.5px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+.card h3 { font-size: 18px; font-weight: 600; }
+.card p { margin: 0; font-size: 14px; color: var(--muted); }
+.knobs { font: 12px var(--f-mono); color: var(--ink); background: var(--sunk); border-radius: 6px; padding: 6px 8px; }
+.knobs b { font-weight: 600; color: var(--muted); font-family: var(--f-body); }
+.note { margin-top: 30px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); font-size: 14px; max-width: 75ch; }
+.note strong { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { a.card { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">AI Playground · Module 1 of 12</p>
+      <h1>Classic supervised learning</h1>
+      <p class="lead">Eleven hands-on labs. Each one lets you pick the shape of the data, tune the algorithm, then train it and test it on points it has never seen.</p>
+    </div>
+    <canvas id="hero" width="440" height="440" aria-hidden="true"></canvas>
+  </header>
+
+  <div class="flow" aria-label="How every lab works">
+    <div><span class="n">1</span><h2>Choose the feature space</h2><p>Pick a shape such as blobs, moons, a ring or a spiral, and set how many points and how much noise.</p></div>
+    <div><span class="n">2</span><h2>Set the parameters</h2><p>Every algorithm has its own knobs: k, tree depth, C, γ, learning rate, penalty strength.</p></div>
+    <div><span class="n">3</span><h2>Train and test</h2><p>Fit on the training points, score on the held-out test points, and read the accuracy, errors and charts.</p></div>
+  </div>
+
+  <section class="group" aria-labelledby="g-reg">
+    <div class="group-h"><h2 id="g-reg">Regression: predict a number</h2><p>Fit a line or curve through points and measure the error on new ones.</p></div>
+    <div class="cards">
+      <a class="card" href="linear-regression.html"><div class="card-top"><span class="num">1.1</span><span class="tag">Core</span></div><h3>Linear regression</h3><p>The best straight line, solved exactly or by gradient descent.</p><div class="knobs"><b>Knobs:</b> method, learning rate, steps</div></a>
+      <a class="card" href="polynomial-regression.html"><div class="card-top"><span class="num">1.2</span><span class="tag">Core</span></div><h3>Polynomial regression</h3><p>Curves that bend, and the classic picture of under- and overfitting.</p><div class="knobs"><b>Knobs:</b> degree 1–15</div></a>
+      <a class="card" href="ridge-lasso.html"><div class="card-top"><span class="num">1.11</span><span class="tag">Plus</span></div><h3>Ridge and Lasso</h3><p>Penalties that calm an overfitted curve; Lasso switches features off.</p><div class="knobs"><b>Knobs:</b> penalty type, α, degree</div></a>
+    </div>
+  </section>
+
+  <section class="group" aria-labelledby="g-cls">
+    <div class="group-h"><h2 id="g-cls">Classification: predict a class</h2><p>Colour the plane by what the model would predict, and see where it gets test points wrong.</p></div>
+    <div class="cards">
+      <a class="card" href="logistic-regression.html"><div class="card-top"><span class="num">1.3</span><span class="tag">Core</span></div><h3>Logistic regression</h3><p>Probabilities from weighted sums; curved features let the line bend.</p><div class="knobs"><b>Knobs:</b> features, learning rate, steps, L2</div></a>
+      <a class="card" href="knn.html"><div class="card-top"><span class="num">1.4</span><span class="tag">Core</span></div><h3>k-Nearest Neighbours</h3><p>Ask the k closest points to vote. Hover to see who votes.</p><div class="knobs"><b>Knobs:</b> k, distance, vote weighting</div></a>
+      <a class="card" href="naive-bayes.html"><div class="card-top"><span class="num">1.5</span><span class="tag">Core</span></div><h3>Naive Bayes</h3><p>A bell curve per class and feature, combined with Bayes' rule.</p><div class="knobs"><b>Knobs:</b> smoothing, class priors</div></a>
+      <a class="card" href="decision-tree.html"><div class="card-top"><span class="num">1.6</span><span class="tag">Core</span></div><h3>Decision tree</h3><p>A flowchart of yes/no questions that cuts the plane into boxes.</p><div class="knobs"><b>Knobs:</b> depth, min leaf size, Gini or entropy</div></a>
+      <a class="card" href="random-forest.html"><div class="card-top"><span class="num">1.7</span><span class="tag">Core</span></div><h3>Random forest</h3><p>Many random trees vote; compare one tree with the whole forest.</p><div class="knobs"><b>Knobs:</b> trees, depth, features per split, bootstrap</div></a>
+      <a class="card" href="boosting.html"><div class="card-top"><span class="num">1.8</span><span class="tag">Plus</span></div><h3>Boosting (AdaBoost)</h3><p>Small trees added one by one, each fixing earlier mistakes.</p><div class="knobs"><b>Knobs:</b> rounds, tree depth, learning rate</div></a>
+      <a class="card" href="linear-svm.html"><div class="card-top"><span class="num">1.9</span><span class="tag">Core</span></div><h3>Linear SVM</h3><p>The widest street between classes, held up by support vectors.</p><div class="knobs"><b>Knobs:</b> C, training passes</div></a>
+      <a class="card" href="kernel-svm.html"><div class="card-top"><span class="num">1.10</span><span class="tag">Plus</span></div><h3>Kernel SVM</h3><p>The kernel trick: curved boundaries from a similarity measure.</p><div class="knobs"><b>Knobs:</b> kernel, γ, degree, C</div></a>
+    </div>
+  </section>
+
+  <p class="note"><strong>Suggested order:</strong> work through 1.1 to 1.11 in number order. The labs run entirely in the browser with no installs, and every lab shows training and test results side by side so students can spot overfitting.</p>
+</div>
+
+<script>
+(function () {
+  // Decorative hero: a kNN-style decision map over two moons, drawn from the theme colours.
+  const cv = document.getElementById('hero');
+  function draw() {
+    const cs = getComputedStyle(document.documentElement), c0 = cs.getPropertyValue('--c0').trim(), c1 = cs.getPropertyValue('--c1').trim(), bg = cs.getPropertyValue('--plot').trim();
+    const ctx = cv.getContext('2d'), W = 440;
+    let s = 5; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const g = () => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(6.2832 * r());
+    const P = [];
+    for (let i = 0; i < 120; i++) { const k = i % 2, t = r() * Math.PI; let x = k ? 1 - Math.cos(t) : Math.cos(t), y = k ? 0.5 - Math.sin(t) : Math.sin(t); x += g() * .12; y += g() * .12; P.push([(x + 1.2) / 3.4 * W, W - (y + 1.1) / 2.7 * W, k]); }
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
+    const R = 22;
+    for (let i = 0; i < R; i++) for (let j = 0; j < R; j++) {
+      const x = (i + .5) * W / R, y = (j + .5) * W / R;
+      const nb = P.map(p => [(p[0] - x) ** 2 + (p[1] - y) ** 2, p[2]]).sort((a, b) => a[0] - b[0]).slice(0, 9);
+      const v = nb.filter(n => n[1]).length / 9;
+      ctx.globalAlpha = 0.12 + 0.3 * Math.abs(v - .5) * 2; ctx.fillStyle = v > .5 ? c1 : c0; ctx.fillRect(i * W / R, j * W / R, W / R + 1, W / R + 1);
+    }
+    ctx.globalAlpha = 1;
+    P.forEach(p => { ctx.fillStyle = p[2] ? c1 : c0; ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, 7); ctx.fill(); });
+  }
+  draw();
+  const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>
+
+</body>
+</html>

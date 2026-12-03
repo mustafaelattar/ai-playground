@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Distance and similarity Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 0: Foundations</a><span class="crumb">Lab 0.2 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">0.2 · Similarity</p>
+<h1>Distance and similarity</h1>
+<p class="lead">"Close" depends on how you measure. Straight-line, city-block and angle-based distances give different neighbours, and so different predictions.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Euclidean distance: the straight line, √(Δx₁² + Δx₂²).</li><li>Manhattan distance: walk along the grid, |Δx₁| + |Δx₂|. Chebyshev: only the biggest of the two gaps counts.</li><li>Cosine distance ignores length and compares only the direction of two vectors from the origin. It is popular for text and embeddings.</li><li>To predict, find the k nearest training points with the chosen distance and let them vote.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Hover over the plot: the shape drawn around the cursor shows all spots at the same distance as the nearest point. A circle for Euclidean, a diamond for Manhattan, a square for Chebyshev.</li><li>Pick Cosine on the Circle in a ring. The inner and outer points point in the same directions, so cosine cannot tell them apart.</li><li>Pick Cosine on Three blobs. The blobs sit in different directions from the centre, so it works well.</li><li>Compare the test scores for all four distances in the table below the results.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "vectors", "num": "0.1", "name": "Data as vectors"}, {"id": "distance", "num": "0.2", "name": "Distance and similarity"}, {"id": "loss", "num": "0.3", "name": "Loss functions"}, {"id": "gradient-descent", "num": "0.4", "name": "Gradient descent"}, {"id": "cross-validation", "num": "0.5", "name": "Train/test and cross-validation"}, {"id": "bias-variance", "num": "0.6", "name": "Bias and variance"}, {"id": "metrics", "num": "0.7", "name": "Evaluation metrics"}, {"id": "feature-scaling", "num": "0.8", "name": "Feature scaling"}];
+Lab.MODULE_NAME = "Module 0: Foundations";
+const DIST = {
+  euclid: (a,b)=>Math.hypot(a[0]-b[0], a[1]-b[1]),
+  manhattan: (a,b)=>Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]),
+  cheb: (a,b)=>Math.max(Math.abs(a[0]-b[0]), Math.abs(a[1]-b[1])),
+  cosine: (a,b)=>{ const na = Math.hypot(a[0],a[1]) || 1e-9, nb = Math.hypot(b[0],b[1]) || 1e-9; return 1 - (a[0]*b[0]+a[1]*b[1])/(na*nb); }
+};
+const NAMES = { euclid:'Euclidean', manhattan:'Manhattan', cheb:'Chebyshev', cosine:'Cosine' };
+function knn(X, y, K, k, dist){
+  const near = x => X.map((q,i)=>[dist(x,q),i]).sort((a,b)=>a[0]-b[0]).slice(0,k);
+  return { near, proba(x){ const v = new Array(K).fill(0); near(x).forEach(([d,i])=>v[y[i]]++); return v.map(t=>t/k); }, predict(x){ return Lab.argmax(this.proba(x)); } };
+}
+Lab.page({ id:'distance', datasets:['three','blobs','circles','moons','xor','spiral'], defaults:{ dataset:'three', n:180, noise:0.35 },
+  params:[
+    { id:'metric', label:'Distance', type:'select', value:'euclid', options:[['euclid','Euclidean (straight line)'],['manhattan','Manhattan (city blocks)'],['cheb','Chebyshev (biggest gap)'],['cosine','Cosine (angle only)']] },
+    { id:'k', label:'Neighbours that vote (k)', type:'range', min:1, max:15, step:1, value:1 }
+  ],
+  train(X, y, p, c){
+    const m = knn(X, y, c.K, p.k, DIST[p.metric]);
+    const scores = Object.keys(DIST).map(key=>{ const mm = knn(X, y, c.K, p.k, DIST[key]); return [key, c.Xte.filter((x,i)=>mm.predict(x) === c.yte[i]).length/c.Xte.length]; });
+    return Object.assign(m, {
+      hoverOverlay(ctx, plot, col, x){
+        const nb = m.near(x), r = nb[nb.length-1][0], sx = plot.w/(plot.dom.x1-plot.dom.x0), cx = plot.sx(x[0]), cy = plot.sy(x[1]);
+        ctx.save(); ctx.strokeStyle = col.ink; ctx.setLineDash([4,3]); ctx.lineWidth = 1.4; ctx.beginPath();
+        if (p.metric === 'euclid') ctx.arc(cx, cy, r*sx, 0, 7);
+        else if (p.metric === 'manhattan') { ctx.moveTo(cx-r*sx, cy); ctx.lineTo(cx, cy-r*sx); ctx.lineTo(cx+r*sx, cy); ctx.lineTo(cx, cy+r*sx); ctx.closePath(); }
+        else if (p.metric === 'cheb') ctx.rect(cx-r*sx, cy-r*sx, 2*r*sx, 2*r*sx);
+        else { const a = Math.atan2(x[1], x[0]), da = Math.acos(Math.max(-1, Math.min(1, 1-r))), o = [plot.sx(0), plot.sy(0)], R = plot.w*1.5;
+          [a-da, a+da].forEach(t=>{ ctx.moveTo(o[0], o[1]); ctx.lineTo(o[0] + R*Math.cos(t), o[1] - R*Math.sin(t)); }); }
+        ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1.2;
+        nb.forEach(([d,i])=>{ ctx.strokeStyle = col.classes[y[i]]; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(plot.sx(X[i][0]), plot.sy(X[i][1])); ctx.stroke(); });
+        ctx.restore();
+      },
+      info: () => `<h3>Test accuracy with each distance (k = ${p.k})</h3><div class="bars">${scores.map(([key,v])=>`<div class="bar-row" style="grid-template-columns:96px minmax(0,1fr) 48px"><span>${NAMES[key]}</span><span class="bar-track" style="--z:0"><span class="bar-fill" style="left:0;width:${v*100}%"></span></span><span class="num">${Math.round(v*100)}%</span></div>`).join('')}</div><p>Same data, same k: only the way of measuring "close" changes.</p>`
+    });
+  }
+});
+</script>
+</body>
+</html>

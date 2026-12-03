@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Principal Component Analysis (PCA) Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 2: Unsupervised learning</a><span class="crumb">Algorithm 2.5 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">2.5 · Dimensionality reduction</p>
+<h1>Principal Component Analysis (PCA)</h1>
+<p class="lead">Find the directions in which the data spreads the most, then keep only the top few. 3 numbers per point become 2 or 1, while losing as little as possible.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Centre the data (and optionally scale each feature to the same spread).</li><li>Find the direction of greatest spread: principal component 1. Then the greatest spread at right angles to it: PC 2, and so on.</li><li>Each component comes with an eigenvalue: how much of the total spread (variance) it captures.</li><li>Keep the first few components and describe each point by its position along them. Going back gives a reconstruction, and the gap is the information lost.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Drag the 3D view on the Tilted pancake until you see it edge-on. PC 1 and PC 2 lie in the pancake, and PC 3 points out of it.</li><li>Keep 1 component on the Cigar: almost all the variance survives. Do the same on the pancake and see the test error jump.</li><li>Turn on the reconstruction lines: each test point is joined to where PCA puts it back.</li><li>Try the Swiss roll. PCA can only flatten with straight cuts, so the roll's colours get mixed. t-SNE (next lab) does better.</li><li>On 5 groups in 10D, PCA squeezes 10 numbers into 2, yet the groups still show in the right-hand view.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+function jacobi(M){
+  const n = M.length, A = M.map(r=>r.slice()), V = [...Array(n)].map((_,i)=>[...Array(n)].map((_,j)=>i===j?1:0));
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let off = 0; for (let i = 0; i < n; i++) for (let j = i+1; j < n; j++) off += A[i][j]*A[i][j];
+    if (off < 1e-14) break;
+    for (let p = 0; p < n; p++) for (let q = p+1; q < n; q++) {
+      if (Math.abs(A[p][q]) < 1e-15) continue;
+      const th = (A[q][q]-A[p][p])/(2*A[p][q]), t = Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)), c = 1/Math.sqrt(t*t+1), s = t*c;
+      for (let k = 0; k < n; k++) { const a = A[k][p], b = A[k][q]; A[k][p] = c*a - s*b; A[k][q] = s*a + c*b; }
+      for (let k = 0; k < n; k++) { const a = A[p][k], b = A[q][k]; A[p][k] = c*a - s*b; A[q][k] = s*a + c*b; }
+      for (let k = 0; k < n; k++) { const a = V[k][p], b = V[k][q]; V[k][p] = c*a - s*b; V[k][q] = s*a + c*b; }
+    }
+  }
+  return [...Array(n).keys()].map(i=>({ val: A[i][i], vec: V.map(r=>r[i]) })).sort((a,b)=>b.val-a.val);
+}
+Lab.unsup({ id:'pca', sets: Lab.SPACE_SETS, defaults:{ dataset:'pancake', n:240, noise:0.3 },
+  legend(st){ const s = Lab.SPACE_SETS[st.dataset]; return s.color === 'group' ? '<span class="sw">Colour = hidden true group</span><span class="sw"><span class="ring"></span>test point</span>' : '<span class="sw"><span class="dot" style="background:linear-gradient(90deg,var(--k0),var(--k2),var(--k1));width:34px;border-radius:5px"></span>colour = position along the shape</span><span class="sw"><span class="ring"></span>test point</span>'; },
+  params:[
+    { id:'keep', label:'Components to keep', type:'range', min:1, max:3, step:1, value:2 },
+    { id:'scale', label:'Scale every feature to the same spread first', type:'check', value:false },
+    { id:'axes', label:'Show the principal directions', type:'check', value:true, live:true },
+    { id:'recon', label:'Show reconstruction lines for test points', type:'check', value:false, live:true }
+  ],
+  fit(X, p, c){
+    const n = X.length, d = X[0].length, q = Math.min(p.keep, d);
+    const mu = [...Array(d).keys()].map(j=>X.reduce((s,x)=>s+x[j],0)/n);
+    const sd = mu.map((m,j)=>p.scale ? Math.sqrt(X.reduce((s,x)=>s+(x[j]-m)**2,0)/n) || 1 : 1);
+    const Z = x=>x.map((v,j)=>(v-mu[j])/sd[j]);
+    const C = [...Array(d)].map(()=>new Array(d).fill(0));
+    X.forEach(x=>{ const z = Z(x); for (let a = 0; a < d; a++) for (let b = 0; b < d; b++) C[a][b] += z[a]*z[b]/n; });
+    const E = jacobi(C), total = E.reduce((s,e)=>s+Math.max(e.val,0),0), ratio = E.map(e=>Math.max(e.val,0)/total);
+    const proj = x=>{ const z = Z(x); return E.slice(0,q).map(e=>Lab.dot(e.vec,z)); };
+    const back = s=>{ const z = new Array(d).fill(0); s.forEach((v,k)=>E[k].vec.forEach((u,j)=>{ z[j] += v*u; })); return z.map((v,j)=>v*sd[j]+mu[j]); };
+    const err = A=>A.reduce((s,x)=>s+Lab.d2(x, back(proj(x))),0)/A.length;
+    const eTr = err(X), eTe = err(c.Xte), kept = ratio.slice(0,q).reduce((a,b)=>a+b,0);
+    const pcCol = col=>[col.ink, col.bad, col.muted];
+    const S2 = X.concat(c.Xte).map(x=>{ const z = Z(x); return [Lab.dot(E[0].vec,z), d>1 ? Lab.dot(E[1].vec,z) : 0]; });
+    return {
+      over3(v, col, data, pp){
+        const ctx = v.ctx, m3 = mu.slice(0,3);
+        if (pp.recon) { ctx.save(); ctx.strokeStyle = col.bad; ctx.globalAlpha = .6; ctx.lineWidth = 1.2; data.Xte.forEach(x=>{ const a = v.proj(x.slice(0,3)), b = v.proj(back(proj(x)).slice(0,3)); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); }); ctx.restore(); }
+        if (!pp.axes) return;
+        E.slice(0, Math.min(3,d)).forEach((e,k)=>{ const L = 2*Math.sqrt(Math.max(e.val,0)), dir = e.vec.slice(0,3).map((u,j)=>u*sd[j]*L);
+          const a = v.proj(m3.map((m,j)=>m-dir[j])), b = v.proj(m3.map((m,j)=>m+dir[j]));
+          ctx.save(); ctx.strokeStyle = pcCol(col)[k]; ctx.lineWidth = k < q ? 3.2 : 1.6; ctx.setLineDash(k < q ? [] : [5,4]); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+          ctx.fillStyle = pcCol(col)[k]; ctx.font = '600 12px "IBM Plex Sans", sans-serif'; ctx.fillText('PC ' + (k+1), b[0]+5, b[1]-4); ctx.restore(); });
+      },
+      second: { title: q >= 2 ? 'Kept: the data on PC 1 and PC 2' : 'Kept: the data on PC 1 only', aspect: 1, draw(g, col, data){
+        const ctx = g.ctx, ys = data.ytr.concat(data.yte), cols = Lab.pointColors(ys, data.set.color, col);
+        const ext = Math.max(...S2.map(s=>Math.max(Math.abs(s[0]),Math.abs(s[1]))))*1.1 || 1;
+        const X2 = s=>g.w/2 + s[0]/ext*g.w/2, Y2 = s=>q >= 2 ? g.h/2 - s[1]/ext*g.h/2 : g.h/2;
+        ctx.strokeStyle = col.grid; ctx.beginPath(); ctx.moveTo(0,g.h/2); ctx.lineTo(g.w,g.h/2); if (q>=2) { ctx.moveTo(g.w/2,0); ctx.lineTo(g.w/2,g.h); } ctx.stroke();
+        S2.forEach((s,i)=>{ ctx.beginPath(); ctx.arc(X2(s), Y2(s), 4, 0, 7); if (i >= n) { ctx.strokeStyle = cols[i]; ctx.lineWidth = 1.8; ctx.stroke(); } else { ctx.globalAlpha = q>=2?1:.55; ctx.fillStyle = cols[i]; ctx.fill(); ctx.globalAlpha = 1; } });
+        ctx.fillStyle = col.ink; ctx.font = '600 12px "IBM Plex Sans", sans-serif'; ctx.fillText('PC 1 →', g.w-50, g.h/2-6); if (q>=2) ctx.fillText('↑ PC 2', g.w/2+6, 14);
+      } },
+      results: () => `<div class="tiles"><div class="tile"><span class="k">Dimensions</span><span class="v">${d} → ${q}</span><span class="s">numbers per point before → after</span></div><div class="tile"><span class="k">Variance kept</span><span class="v">${(kept*100).toFixed(1)}%</span><span class="s">of the total spread in the data</span></div><div class="tile"><span class="k">Reconstruction error, training</span><span class="v">${Lab.fmt(eTr,4)}</span><span class="s">average squared distance lost</span></div><div class="tile test"><span class="k">Reconstruction error, test</span><span class="v">${Lab.fmt(eTe,4)}</span><span class="s">on ${c.Xte.length} unseen points</span></div></div>`,
+      info: () => `<h3>The components</h3><div class="scroll"><table class="plain"><tr><th>component</th><th>variance share</th><th>direction (first 3 features)</th></tr>${E.slice(0,Math.min(d,5)).map((e,k)=>`<tr><td>PC ${k+1}${k<q?' (kept)':''}</td><td>${(ratio[k]*100).toFixed(1)}%</td><td>(${e.vec.slice(0,3).map(u=>Lab.fmt(u,2)).join(', ')})</td></tr>`).join('')}</table></div>`,
+      charts: [{ title:'Scree plot: variance share per component', xs: ratio.map((_,i)=>i+1), series:[{label:'share', values:ratio, color:'accent'}], marker:q-1, xlabel:'component', yMin:0, note:'The dashed line marks the last component you kept.' }]
+    };
+  }
+});
+</script>
+</body>
+</html>

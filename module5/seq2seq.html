@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sequence-to-sequence (encoder–decoder) Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 5: Text and sequence models</a><span class="crumb">Lab 5.7 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">5.7 · Sequence in, sequence out</p>
+<h1>Sequence-to-sequence (encoder–decoder)</h1>
+<p class="lead">Translation, summarising and answering all turn one sequence into another of a different length. An encoder reads the whole input into one vector, and a decoder writes the output from that vector, one token at a time. Everything must squeeze through that one vector, and long inputs do not fit.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>The encoder is a GRU that reads the input letters one by one. Its final hidden state is the context vector.</li><li>The decoder is a second GRU that starts from the context vector and a start token, and predicts the first output letter.</li><li>Each predicted letter is fed back in to predict the next one, until it predicts the end token.</li><li>In training the decoder is fed the correct previous letter (teacher forcing), and the loss is summed over every output position.</li><li>The tasks are simple on purpose: reverse, copy or sort a few letters. The difficulty is the length: everything must fit through the context vector.</li><li>Attention (Module 6) removes this bottleneck by letting the decoder look back at every encoder step.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Train on reversing up to 5 letters. On the accuracy-by-length chart, what happens beyond 5?</li><li>Make the context vector smaller (fewer hidden units). Which lengths suffer first?</li><li>Type your own letters (a–h) and compare the output with the right answer.</li><li>Which is easier, copy or reverse? Why might reverse be easier for this network?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="seq.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "bag-of-words", "num": "5.1", "name": "Bag of words and TF-IDF"}, {"id": "tokenization", "num": "5.2", "name": "Tokenisation (BPE)"}, {"id": "n-gram", "num": "5.3", "name": "N-gram models"}, {"id": "word-embeddings", "num": "5.4", "name": "Word embeddings"}, {"id": "rnn", "num": "5.5", "name": "Recurrent networks"}, {"id": "lstm-gru", "num": "5.6", "name": "LSTM and GRU"}, {"id": "seq2seq", "num": "5.7", "name": "Encoder–decoder"}, {"id": "hmm", "num": "5.8", "name": "Hidden Markov models"}];
+Lab.MODULE_NAME = "Module 5: Text and sequence models";
+const AL = 'abcdefgh', TOK = (ch) => AL.indexOf(ch) + 2, CH = (t) => AL[t - 2] || '?';
+const TASKS = { reverse: { label: 'Reverse the letters', f: (s) => s.slice().reverse() }, copy: { label: 'Copy the letters', f: (s) => s.slice() }, sort: { label: 'Sort the letters', f: (s) => s.slice().sort((a, b) => a - b) } };
+const sets = {}; Object.keys(TASKS).forEach((k) => { sets[k] = { label: TASKS[k].label, dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c, col) { c.font = '16px "IBM Plex Mono", monospace'; const s = [2, 5, 3, 7]; c.fillStyle = col.ink; c.fillText(s.map(CH).join(' '), 12, 52); c.fillStyle = col.accent; c.fillText('↓', 60, 82); c.fillText(TASKS[k].f(s).map(CH).join(' '), 12, 112); } }; });
+let M = null, TEST = null, F = null;
+const rnd = (r, len) => Array.from({ length: len }, () => 2 + Math.floor(r() * AL.length));
+function current(p) { const mine = String(p.mine || '').toLowerCase().split('').filter((c) => AL.includes(c)).map(TOK); if (mine.length) return { src: mine, custom: true }; return TEST[Math.min(p.idx, TEST.length - 1)]; }
+Lab.unsup({ id: 'seq2seq', sets, defaults: { dataset: 'reverse' }, slow: true, slowText: 'Training the encoder and decoder…',
+  dataFields: { hide: ['n', 'noise', 'test'] },
+  mainKind: 'custom', mainAspect: 0.75, mainTitle: () => 'Encoder → context vector → decoder',
+  legend: () => '<span class="sw"><span class="dot" style="background:var(--good)"></span>right letter</span><span class="sw"><span class="dot" style="background:var(--bad)"></span>wrong letter</span>',
+  readout: () => 'Every bit of the input has to pass through the context vector in the middle.',
+  params: [
+    { id: 'H', label: 'Context vector size (hidden units)', type: 'range', min: 4, max: 40, step: 2, value: 24 },
+    { id: 'maxLen', label: 'Longest training input', type: 'range', min: 3, max: 8, step: 1, value: 5 },
+    { id: 'steps', label: 'Training steps (sequences)', type: 'range', min: 1000, max: 16000, step: 500, value: 8000 },
+    { id: 'lr', label: 'Learning rate (Adam)', type: 'range', min: -3, max: -1.5, step: 0.1, value: -2, log: true },
+    { id: 'idx', label: 'Test example', type: 'range', min: 0, max: 47, step: 1, value: 0, live: true, show: (v) => v + 1 },
+    { id: 'mine', label: 'Or type letters a–h', type: 'text', rows: 1, value: '', live: true }
+  ],
+  drawMain(g, col, data, p) {
+    if (!M) return; const ex = current(p), tgt = F(ex.src), dec = Lab.Seq.decode(M, ex.src, ex.src.length + 3), ctx = g.ctx, H = dec.context.length;
+    const cs = Math.min(30, (g.w - 24) / 12), lab = (t, y) => { ctx.font = '12px "IBM Plex Sans", sans-serif'; ctx.fillStyle = col.muted; ctx.textAlign = 'left'; ctx.fillText(t, 12, y); };
+    const chip = (t, x, y, ok) => { ctx.fillStyle = ok === undefined ? Lab.kcol(t, 0.25) : ok ? Lab.kcol(3, 0.35) : col.bad; ctx.fillRect(x, y, cs - 2, cs - 2); ctx.fillStyle = ok === false ? '#fff' : col.ink; ctx.font = `600 ${Math.round(cs * 0.5)}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center'; ctx.fillText(CH(t), x + cs / 2 - 1, y + cs * 0.68); ctx.textAlign = 'left'; };
+    const u = (g.h - 10) / 4;
+    lab('input (the encoder reads it →)', 14); ex.src.forEach((t, i) => chip(t, 12 + i * cs, 20));
+    const cw = Math.min(22, (g.w - 24) / H); lab(`context vector: ${H} numbers`, u + 14);
+    for (let j = 0; j < H; j++) { const v = dec.context[j]; ctx.fillStyle = `rgba(${Lab.hexRgb(v >= 0 ? col.accent : col.c1).join(',')},${Math.min(1, Math.abs(v)).toFixed(3)})`; ctx.fillRect(12 + j * cw, u + 20, cw - 2, cs - 4); }
+    lab('output (the decoder writes it →)', 2 * u + 14); dec.out.forEach((t, i) => chip(t, 12 + i * cs, 2 * u + 20, t === tgt[i]));
+    lab('right answer', 3 * u + 14); tgt.forEach((t, i) => chip(t, 12 + i * cs, 3 * u + 20));
+  },
+  fit(X, p, ctx) {
+    F = TASKS[ctx.key].f; const r = ctx.rng; M = Lab.Seq.seq2seq('gru', AL.length + 2, 10, p.H, r);
+    const st = {}, losses = []; let acc = 0;
+    for (let s = 0; s < p.steps; s++) { const src = rnd(r, 2 + Math.floor(r() * (p.maxLen - 1))); acc += Lab.Seq.lossS2S(M, src, F(src), true); if ((s + 1) % 8 === 0) Lab.Seq.adam(M, p.lr, 8, st, 5); if ((s + 1) % 250 === 0) { losses.push(acc / 250); acc = 0; } }
+    const tr = Lab.rng(31); TEST = []; for (let L = 2; L <= 11; L++) for (let k = 0; k < (L <= 9 ? 6 : 3); k++) TEST.push({ src: rnd(tr, L) });
+    TEST = TEST.filter((_, i) => i < 48); TEST.sort(() => 0);
+    const byLen = [], tg = Lab.rng(77);
+    for (let L = 2; L <= 11; L++) { let ex = 0, ch = 0, n = 0, nc = 0; for (let k = 0; k < 40; k++) { const src = rnd(tg, L), t = F(src), o = Lab.Seq.decode(M, src, L + 3).out; if (o.length === t.length && o.every((v, i) => v === t[i])) ex++; t.forEach((v, i) => { if (o[i] === v) ch++; nc++; }); n++; } byLen.push([L, ex / n, ch / nc]); }
+    return {
+      results(data, pp) { const ex = current(pp), t = F(ex.src), o = Lab.Seq.decode(M, ex.src, ex.src.length + 3).out, inTr = byLen.filter((b) => b[0] <= pp.maxLen), outTr = byLen.filter((b) => b[0] > pp.maxLen);
+        const avg = (a, k) => a.length ? a.reduce((s, b) => s + b[k], 0) / a.length : NaN;
+        return `<div class="tiles"><div class="tile test"><span class="k">Exact, trained lengths</span><span class="v">${(avg(inTr, 1) * 100).toFixed(0)}%</span><span class="s">2–${pp.maxLen} letters, all right</span></div><div class="tile"><span class="k">Exact, longer inputs</span><span class="v">${outTr.length ? (avg(outTr, 1) * 100).toFixed(0) + '%' : '–'}</span><span class="s">${pp.maxLen + 1}–11 letters</span></div></div>` +
+          `<h3>${ex.custom ? 'Your input' : 'Test example ' + (pp.idx + 1)}</h3><p class="mono">${ex.src.map(CH).join('')} → ${o.map(CH).join('') || '(nothing)'} <span style="color:var(--muted)">(right: ${t.map(CH).join('')})</span></p>`; },
+      info: () => `<h3>Sizes</h3><p>Letters a–h plus start and end tokens: 10 symbols. Each symbol has a 10-number embedding. Encoder and decoder are GRUs with ${p.H} hidden units; the decoder ends in a layer that picks one of the 10 symbols.</p>`,
+      charts: [{ title: 'Training loss', series: [{ label: 'loss', values: losses, color: 'c0' }], xs: losses.map((_, i) => (i + 1) * 250), xlabel: 'steps', yMin: 0 }],
+      second: { title: 'Accuracy by input length (40 random inputs each)', aspect: 0.75, draw(g, col, data, pp) {
+        Lab.plotXY(g.ctx, { x: 0, y: 0, w: g.w, h: g.h }, { xr: [2, 11], yr: [0, 1], xlabel: 'letters in the input', yfmt: (v) => Math.round(v * 100) + '%', xticks: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], xfmt: (v) => v, marker: pp.maxLen,
+          series: [{ label: 'whole output right', points: byLen.map((b) => [b[0], b[1]]), color: 'accent', dots: true }, { label: 'letters right', points: byLen.map((b) => [b[0], b[2]]), color: 'c1', dots: true, dash: [4, 3] }] }, col);
+      } } };
+  },
+  statusText: (d, m) => 'Trained on random letter strings'
+});
+</script>
+</body>
+</html>

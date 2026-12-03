@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>An image is a grid of numbers Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 4: Convolutional networks and computer vision</a><span class="crumb">Lab 4.1 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">4.1 · Pictures as numbers</p>
+<h1>An image is a grid of numbers</h1>
+<p class="lead">A computer never sees a picture. It sees a grid of pixels, and every pixel is a few numbers: how much red, green and blue light to mix, each from 0 to 255.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>The picture is cut into a grid of small squares called pixels. More pixels per side means more detail and more numbers.</li><li>Each colour pixel stores three numbers: red, green and blue (RGB), each from 0 (none) to 255 (full). A grey picture needs only one number per pixel.</li><li>So a 16 × 16 colour picture is 16 × 16 × 3 = 768 numbers. That list of numbers is all a neural network ever receives.</li><li>The three channels can be seen as three separate grey pictures stacked on top of each other.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Hover over the sun in the painted scene. Which channel is largest? Now hover over the sky.</li><li>Switch to 8 × 8. Can you still tell what the picture shows? How many numbers does it take now?</li><li>Choose "Red only": bright cells have lots of red. Where is the house roof bright, and why is the grass dark?</li><li>Pick the blank picture and draw a digit with the white brush. Turn on the numbers and read your digit as a grid.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="cnn.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "image-grid", "num": "4.1", "name": "Image as numbers"}, {"id": "convolution", "num": "4.2", "name": "Convolution"}, {"id": "pooling", "num": "4.3", "name": "Pooling and stride"}, {"id": "cnn", "num": "4.4", "name": "CNN (LeNet-style)"}, {"id": "deep-cnn", "num": "4.5", "name": "Deep CNNs and ResNet"}, {"id": "transfer-learning", "num": "4.6", "name": "Transfer learning"}, {"id": "object-detection", "num": "4.7", "name": "Object detection"}, {"id": "segmentation", "num": "4.8", "name": "Segmentation (U-Net)"}, {"id": "saliency", "num": "4.9", "name": "Saliency and Grad-CAM"}, {"id": "adversarial", "num": "4.10", "name": "Adversarial examples"}];
+Lab.MODULE_NAME = "Module 4: Convolutional networks and computer vision";
+const PIC = { scene: 'Painted scene', smiley: 'Smiley', digit: 'Digit 7', rainbow: 'Colour gradient', blank: 'Blank canvas' };
+const sets = {};
+Object.keys(PIC).forEach((k) => { sets[k] = { label: PIC[k], dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c) { Lab.drawRGB(c, Lab.makePicture(k, 32), 0, 0, 144, 144); } }; });
+let work = null, workKey = '', hov = null;
+const CH = { r: 0, g: 1, b: 2 };
+function img(p, key) { const k = key + '|' + p.res; if (workKey !== k) { workKey = k; work = Lab.makePicture(key, +p.res); } return work; }
+function px(t, i) { const n = t.w * t.h; return [t.d[i], t.d[n + i], t.d[2 * n + i]].map((v) => Math.round(v * 255)); }
+function layout(g, t) { const cell = Math.floor(Math.min(g.w, g.h) / t.w); return { cell, x0: Math.floor((g.w - cell * t.w) / 2), y0: Math.floor((g.h - cell * t.h) / 2) }; }
+let lastG = null, key0 = 'scene', A = null;
+Lab.unsup({ id: 'image-grid', statusText: () => 'Picture ready', sets, defaults: { dataset: 'scene' }, auto: true,
+  dataFields: { hide: ['n', 'noise', 'test'], noReseed: true },
+  mainKind: 'custom', mainAspect: 1,
+  mainTitle: (d, p) => `The picture as ${p.res} × ${p.res} pixels`,
+  legend: () => '<span class="sw">Hover a pixel to read its numbers · drag to paint with the brush</span>',
+  readout: () => hov ? `Row ${hov.y + 1}, column ${hov.x + 1}:  R = ${hov.v[0]}  G = ${hov.v[1]}  B = ${hov.v[2]}` : 'Hover a pixel to read its numbers.',
+  params: [
+    { id: 'res', label: 'Resolution (pixels per side)', type: 'select', value: '16', live: true, options: [['8', '8 × 8'], ['16', '16 × 16'], ['32', '32 × 32'], ['64', '64 × 64']] },
+    { id: 'chan', label: 'Show', type: 'select', value: 'rgb', live: true, options: [['rgb', 'Full colour (R, G and B mixed)'], ['r', 'Red channel only'], ['g', 'Green channel only'], ['b', 'Blue channel only'], ['gray', 'Grey (one number per pixel)']] },
+    { id: 'nums', label: 'Write the numbers in the cells', type: 'check', value: true, live: true },
+    { id: 'brush', label: 'Brush colour', type: 'select', value: '255,255,255', live: true, options: [['255,255,255', 'White'], ['0,0,0', 'Black'], ['224,60,49', 'Red'], ['47,111,214', 'Blue'], ['60,154,60', 'Green'], ['255,211,77', 'Yellow']] }
+  ],
+  drawMain(g, col, data, p, model) {
+    key0 = A.st.dataset;
+    const t = img(p, key0), lay = layout(g, t), n = t.w * t.h; lastG = { g, lay, t };
+    const vals = [], show = p.chan;
+    for (let i = 0; i < n; i++) { const v = px(t, i); vals.push(show === 'gray' ? Math.round(0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2]) : show === 'rgb' ? v : v[CH[show]]); }
+    const ctx = g.ctx, c = lay.cell;
+    for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
+      const v = vals[y * t.w + x]; let fill;
+      if (show === 'rgb') fill = `rgb(${v.join(',')})`;
+      else if (show === 'gray') fill = `rgb(${v},${v},${v})`;
+      else { const a = [0, 0, 0]; a[CH[show]] = v; fill = `rgb(${a.join(',')})`; }
+      ctx.fillStyle = fill; ctx.fillRect(lay.x0 + x * c, lay.y0 + y * c, c, c);
+    }
+    if (c >= 6) { ctx.strokeStyle = 'rgba(128,128,128,.35)'; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= t.w; i++) { ctx.moveTo(lay.x0 + i * c + 0.5, lay.y0); ctx.lineTo(lay.x0 + i * c + 0.5, lay.y0 + t.h * c); ctx.moveTo(lay.x0, lay.y0 + i * c + 0.5); ctx.lineTo(lay.x0 + t.w * c, lay.y0 + i * c + 0.5); } ctx.stroke(); }
+    if (p.nums && c >= 20) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
+        const v = vals[y * t.w + x], cx = lay.x0 + (x + 0.5) * c, cy = lay.y0 + (y + 0.5) * c;
+        const lum = show === 'rgb' ? 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2] : show === 'gray' ? v : v * 0.6;
+        ctx.fillStyle = lum > 140 ? '#000' : '#fff';
+        if (show === 'rgb') { if (c >= 40) { ctx.font = `${Math.min(11, c / 4)}px "IBM Plex Mono", monospace`; v.forEach((u, j) => ctx.fillText(u, cx, cy + (j - 1) * c * 0.26)); } }
+        else { ctx.font = `${Math.min(13, c / 2.6)}px "IBM Plex Mono", monospace`; ctx.fillText(v, cx, cy); }
+      }
+    }
+    if (hov && hov.x < t.w && hov.y < t.h) { ctx.strokeStyle = col.accent; ctx.lineWidth = 3; ctx.strokeRect(lay.x0 + hov.x * c, lay.y0 + hov.y * c, c, c); }
+  },
+  pointer(type, e, api) {
+    if (e.view !== 'main' || !lastG) return;
+    const { lay, t } = lastG, x = Math.floor((e.x - lay.x0) / lay.cell), y = Math.floor((e.y - lay.y0) / lay.cell);
+    if (type === 'pointerleave') { hov = null; return 'redraw'; }
+    if (x < 0 || y < 0 || x >= t.w || y >= t.h) return;
+    const n = t.w * t.h, i = y * t.w + x;
+    if (e.down && type !== 'pointerup') {
+      const b = api.p.brush.split(',').map((v) => +v / 255), rr = t.w >= 32 ? 1 : 0;
+      for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= t.w || yy >= t.h) continue; const j = yy * t.w + xx; for (let ch = 0; ch < 3; ch++) t.d[ch * n + j] = b[ch]; }
+    }
+    hov = { x, y, v: px(t, i) };
+    return 'results';
+  },
+  trainWord: 'Reset the picture',
+  fit(X, p, ctx) { A = ctx.api; workKey = ''; hov = null; return { results(data, pp) {
+    const r = +pp.res, n = r * r, ch = pp.chan === 'gray' ? 1 : 3;
+    let h = `<div class="tiles"><div class="tile"><span class="k">Pixels</span><span class="v">${r} × ${r}</span><span class="s">${n} little squares</span></div>`;
+    h += `<div class="tile test"><span class="k">Numbers stored</span><span class="v">${n * ch}</span><span class="s">${r} × ${r} × ${ch} channel${ch > 1 ? 's' : ''}</span></div>`;
+    h += `<div class="tile"><span class="k">Each number</span><span class="v">0–255</span><span class="s">one byte: 256 possible levels</span></div>`;
+    h += `<div class="tile"><span class="k">Hovered pixel</span><span class="v" style="font-size:15px">${hov ? hov.v.join(', ') : '–'}</span><span class="s">${hov ? 'red, green, blue' : 'move over the picture'}</span></div></div>`;
+    h += `<p class="status">A network's input layer gets exactly these ${n * ch} numbers, usually divided by 255 so they sit between 0 and 1.</p>`;
+    return h;
+  }, info(data, pp) {
+    const t = work; if (!t) return '';
+    const row = hov ? hov.y : Math.floor(t.h / 2), vals = [];
+    for (let x = 0; x < Math.min(t.w, 16); x++) { const v = px(t, row * t.w + x); vals.push(pp.chan === 'gray' ? Math.round(0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2]) : pp.chan === 'rgb' ? '(' + v.join(',') + ')' : v[CH[pp.chan]]); }
+    return `<h3>Row ${row + 1} as numbers</h3><p class="mono" style="word-break:break-all">${vals.join(' ')}${t.w > 16 ? ' …' : ''}</p><p>Stack every row one after another and the whole picture becomes one long list (a vector) of ${t.w * t.h * (pp.chan === 'gray' ? 1 : 3)} numbers.</p>`;
+  }, second: { title: 'The three channels, as three grey pictures', aspect: 0.42, draw(g, col) {
+    const t = work; if (!t) return; const n = t.w * t.h, s = Math.min((g.w - 40) / 3, g.h - 26);
+    ['Red', 'Green', 'Blue'].forEach((nm, c) => { const x0 = 10 + c * (s + 10); Lab.drawMap(g.ctx, t.d, t.w, t.h, x0, 4, s, s, { gray: true, lo: 0, hi: 1, off: c * n, col }); g.ctx.fillStyle = col.ink; g.ctx.font = '12px "IBM Plex Sans", sans-serif'; g.ctx.textAlign = 'center'; g.ctx.fillText(nm, x0 + s / 2, s + 20); });
+  } } }; }
+});
+</script>
+</body>
+</html>

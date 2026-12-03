@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Data as vectors Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 0: Foundations</a><span class="crumb">Lab 0.1 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">0.1 · Data</p>
+<h1>Data as vectors</h1>
+<p class="lead">Every row of a table is a list of numbers, a vector, so it can be drawn as a point. Once examples are points, "similar" simply means "close together".</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Each column of the table is a feature: a number we measured, such as petal length in cm.</li><li>Each row becomes a vector, for example (5.1, 3.5, 1.4, 0.2). With 2 features it is a point on a plane; with 4 it is a point in 4D.</li><li>We can measure the distance between two rows with Pythagoras: square the differences, add them up, take the square root.</li><li>Test: for every unseen row we find the closest training row. If it is the same kind, the features capture what matters.</li></ol></div>
+<div><h2>Try this</h2><ul><li>On Flowers, plot petal length against petal width. The three kinds separate almost perfectly. Now plot the two sepal columns.</li><li>Switch "Features used for matching" between the two shown and all four. Which gives the better test score?</li><li>On Fruit, weight is in grams (about 100 to 250) but sweetness is 1 to 10. Without scaling, weight dominates every distance. Turn on scaling.</li><li>Move the "Test row" slider and read how its distance to the nearest training row is worked out below.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "vectors", "num": "0.1", "name": "Data as vectors"}, {"id": "distance", "num": "0.2", "name": "Distance and similarity"}, {"id": "loss", "num": "0.3", "name": "Loss functions"}, {"id": "gradient-descent", "num": "0.4", "name": "Gradient descent"}, {"id": "cross-validation", "num": "0.5", "name": "Train/test and cross-validation"}, {"id": "bias-variance", "num": "0.6", "name": "Bias and variance"}, {"id": "metrics", "num": "0.7", "name": "Evaluation metrics"}, {"id": "feature-scaling", "num": "0.8", "name": "Feature scaling"}];
+Lab.MODULE_NAME = "Module 0: Foundations";
+const T = (m, s) => (r, k) => m + Lab.gauss(r) * s * k;
+const TABLES = {
+  flowers: { label:'Flowers', dim:'table', classes:['setosa','versicolor','virginica'],
+    feats:[['sepal length','cm'],['sepal width','cm'],['petal length','cm'],['petal width','cm']],
+    spec:[[T(5.0,.35),T(3.4,.38),T(1.46,.17),T(.25,.1)],[T(5.9,.5),T(2.8,.3),T(4.26,.47),T(1.33,.2)],[T(6.6,.6),T(3.0,.3),T(5.55,.55),T(2.03,.27)]], tx:2, ty:3 },
+  fruit: { label:'Fruit', dim:'table', classes:['apple','lemon','orange'],
+    feats:[['weight','g'],['sweetness','1-10'],['sourness','1-10'],['diameter','cm']],
+    spec:[[T(170,25),T(7,1),T(3,1),T(7.5,.6)],[T(110,20),T(2.5,1),T(8.5,.8),T(6,.6)],[T(200,30),T(6,1),T(5,1),T(8,.7)]], tx:0, ty:2 },
+  students: { label:'Students', dim:'table', classes:['passed','failed'],
+    feats:[['hours studied','h/week'],['hours of sleep','h/night'],['phone time','h/day'],['last grade','%']], tx:0, ty:2 }
+};
+Object.values(TABLES).forEach(S=>{
+  S.gen = (n, s, r) => {
+    const X = [], y = [], k = 0.6 + 1.4*s;
+    for (let i = 0; i < n; i++) {
+      if (S.spec) { const c = i % S.spec.length; X.push(S.spec[c].map(f=>+f(r,k).toFixed(2))); y.push(c); }
+      else { const st = Math.max(0, 6 + Lab.gauss(r)*3.5), sl = 7 + Lab.gauss(r)*1.2, ph = Math.max(0, 3 + Lab.gauss(r)*1.5), lg = Math.min(100, 65 + Lab.gauss(r)*12);
+        const score = 0.5*st + 0.6*(sl-7) - 0.7*ph + 0.06*(lg-65) + Lab.gauss(r)*1.4*k;
+        X.push([st, sl, ph, lg].map(v=>+v.toFixed(1))); y.push(score > 1.2 ? 0 : 1); }
+    }
+    return { X, y };
+  };
+  S.thumb = (c, col) => { const d = S.gen(120, 0.2, Lab.rng(4)); const xs = d.X.map(x=>x[S.tx]), ys = d.X.map(x=>x[S.ty]); const [a,b] = [Math.min(...xs), Math.max(...xs)], [e,f] = [Math.min(...ys), Math.max(...ys)];
+    d.X.forEach((x,i)=>{ c.fillStyle = col.k[d.y[i]]; c.beginPath(); c.arc(12 + (x[S.tx]-a)/(b-a)*120, 132 - (x[S.ty]-e)/(f-e)*120, 3.6, 0, 7); c.fill(); }); };
+});
+const featOpts = [0,1,2,3].map(i=>[String(i), 'Column ' + (i+1)]);
+function stats(X){ const d = X[0].length, mu = [...Array(d).keys()].map(j=>X.reduce((s,x)=>s+x[j],0)/X.length); return { mu, sd: mu.map((m,j)=>Math.sqrt(X.reduce((s,x)=>s+(x[j]-m)**2,0)/X.length) || 1) }; }
+Lab.unsup({ id:'vectors', sets: TABLES, defaults:{ dataset:'flowers', n:150, noise:0.3 }, mainKind:'custom', mainAspect:0.85,
+  step1:'Choose the table (the data)',
+  dataFields:{ n:'Number of rows (examples)', nMin:30, nMax:300, noise:'Spread within each kind', noiseHint:'More spread makes the kinds overlap.', testHint:'Each unseen row is matched to its closest training row.' },
+  trainWord:'Match & test', trainLabel:'Match test rows &amp; score',
+  mainTitle:(d,p)=>{ const S = d.set; return `Each row as a point: ${S.feats[+p.xf][0]} against ${S.feats[+p.yf][0]}${p.scale?' (scaled)':''}`; },
+  readout:()=>'The highlighted ring is the chosen test row; the line joins it to its nearest training row.',
+  legend:(st)=>TABLES[st.dataset].classes.map((c,k)=>`<span class="sw"><span class="dot" style="background:var(--k${k})"></span>${c}</span>`).join('') + '<span class="sw"><span class="ring"></span>test row</span>',
+  params:[
+    { id:'xf', label:'Horizontal axis', type:'select', value:'2', options:featOpts, live:true },
+    { id:'yf', label:'Vertical axis', type:'select', value:'3', options:featOpts, live:true },
+    { id:'use', label:'Features used for matching', type:'select', value:'shown', options:[['shown','Only the two shown'],['all','All four columns']] },
+    { id:'scale', label:'Scale every column to the same spread', type:'check', value:false, hint:'Subtract the column average and divide by its spread, so no column wins just because of its units.' },
+    { id:'row', label:'Test row to inspect', type:'range', min:1, max:40, step:1, value:1, live:true }
+  ],
+  drawMain(g, col, data, p, model){
+    const ctx = g.ctx, S = data.set, xf = +p.xf, yf = +p.yf, st = stats(data.Xtr);
+    const tf = x => p.scale && model ? [(x[xf]-st.mu[xf])/st.sd[xf], (x[yf]-st.mu[yf])/st.sd[yf]] : [x[xf], x[yf]];
+    const all = data.Xtr.concat(data.Xte).map(tf), xs = all.map(a=>a[0]), ys = all.map(a=>a[1]);
+    let [x0,x1,y0,y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const px = (x1-x0)*0.08 || 1, py = (y1-y0)*0.08 || 1; x0 -= px; x1 += px; y0 -= py; y1 += py;
+    const L = 46, B = 34, X = v=>L + (v-x0)/(x1-x0)*(g.w-L-10), Y = v=>g.h-B - (v-y0)/(y1-y0)*(g.h-B-10);
+    ctx.strokeStyle = col.grid; ctx.fillStyle = col.muted; ctx.font = '10.5px "IBM Plex Mono", monospace';
+    for (let t = 0; t <= 4; t++) { const vx = x0+(x1-x0)*t/4, vy = y0+(y1-y0)*t/4; ctx.beginPath(); ctx.moveTo(X(vx),10); ctx.lineTo(X(vx),g.h-B); ctx.moveTo(L,Y(vy)); ctx.lineTo(g.w-10,Y(vy)); ctx.stroke(); ctx.fillText(Lab.fmt(vx,1), X(vx)-10, g.h-B+14); ctx.fillText(Lab.fmt(vy,1), 4, Y(vy)+3); }
+    ctx.fillStyle = col.ink; ctx.font = '600 12px "IBM Plex Sans", sans-serif';
+    const un = f=>p.scale && model ? 'scaled' : S.feats[f][1];
+    ctx.fillText(`${S.feats[xf][0]} (${un(xf)}) →`, g.w-230, g.h-4); ctx.fillText(`↑ ${S.feats[yf][0]} (${un(yf)})`, L+4, 22);
+    const nTr = data.Xtr.length;
+    all.forEach((a,i)=>{ const k = i < nTr ? data.ytr[i] : data.yte[i-nTr]; ctx.beginPath(); ctx.arc(X(a[0]), Y(a[1]), 4.2, 0, 7); if (i < nTr) { ctx.fillStyle = col.k[k]; ctx.fill(); } else { ctx.strokeStyle = col.k[k]; ctx.lineWidth = 2; ctx.stroke(); } });
+    if (model) { const ti = Math.min(p.row, data.Xte.length) - 1, j = model.nn[ti], a = all[nTr+ti], b = all[j];
+      ctx.strokeStyle = col.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(a[0]),Y(a[1])); ctx.lineTo(X(b[0]),Y(b[1])); ctx.stroke(); ctx.beginPath(); ctx.arc(X(a[0]),Y(a[1]),9,0,7); ctx.stroke(); }
+  },
+  fit(X, p, c){
+    const S = c.set, st = stats(X), use = p.use === 'all' ? [0,1,2,3] : [+p.xf, +p.yf];
+    const v = x => use.map(j=>p.scale ? (x[j]-st.mu[j])/st.sd[j] : x[j]);
+    const V = X.map(v), nn = [], dist = [];
+    c.Xte.forEach(x=>{ const q = v(x); let b = 0, bd = Infinity; V.forEach((w,i)=>{ const d = Lab.d2(q,w); if (d < bd) { bd = d; b = i; } }); nn.push(b); dist.push(Math.sqrt(bd)); });
+    const ok = nn.filter((j,i)=>c.ytr[j] === c.yte[i]).length/nn.length;
+    let dom = null; if (!p.scale) { const sp = use.map(j=>st.sd[j]); const mx = Math.max(...sp); dom = use[sp.indexOf(mx)]; if (mx < 3*Math.min(...sp)) dom = null; }
+    return { nn,
+      results: () => `<div class="tiles"><div class="tile"><span class="k">Numbers per row used</span><span class="v">${use.length}</span><span class="s">${use.map(j=>S.feats[j][0]).join(', ')}</span></div><div class="tile"><span class="k">Average distance to nearest row</span><span class="v">${Lab.fmt(dist.reduce((a,b)=>a+b,0)/dist.length,2)}</span><span class="s">${p.scale?'in scaled units':'in the columns\' own units'}</span></div><div class="tile test"><span class="k">Test rows matched to the same kind</span><span class="v">${Math.round(ok*100)}%</span><span class="s">${c.Xte.length} unseen rows, each matched to its closest training row</span></div></div>` + (dom !== null ? `<p class="status">Warning: ${S.feats[dom][0]} has a much bigger spread than the other columns, so it dominates every distance. Try scaling.</p>` : ''),
+      info: (d, pp) => { const ti = Math.min(pp.row, c.Xte.length) - 1, a = c.Xte[ti], b = X[nn[ti]], va = v(a), vb = v(b);
+        const terms = use.map((j,k)=>`(${Lab.fmt(va[k],2)} − ${Lab.fmt(vb[k],2)})²`).join(' + ');
+        return `<h3>Test row ${ti+1} as a vector</h3><div class="scroll"><table class="plain"><tr><th>row</th>${S.feats.map(f=>`<th>${f[0]} (${f[1]})</th>`).join('')}<th>kind</th></tr><tr><td>test row ${ti+1}</td>${a.map(t=>`<td>${t}</td>`).join('')}<td><span class="cls" style="background:var(--k${c.yte[ti]})"></span>${S.classes[c.yte[ti]]}</td></tr><tr><td>nearest training row</td>${b.map(t=>`<td>${t}</td>`).join('')}<td><span class="cls" style="background:var(--k${c.ytr[nn[ti]]})"></span>${S.classes[c.ytr[nn[ti]]]}</td></tr></table></div><p>Distance = √( ${terms} ) = <b>${Lab.fmt(dist[ti],3)}</b></p>`; }
+    };
+  }
+});
+(function relabel(){
+  const go = () => { const btn = document.querySelector('.set-btn[aria-pressed="true"]'); if (!btn) return; const S = TABLES[btn.id.replace('set-','')];
+    ['p-xf','p-yf'].forEach(id=>{ const sel = document.getElementById(id); [...sel.options].forEach((o,i)=>{ o.textContent = S.feats[i][0] + ' (' + S.feats[i][1] + ')'; }); }); };
+  document.querySelectorAll('.set-btn').forEach(b=>b.addEventListener('click', ()=>setTimeout(go)));
+  go();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Evaluation metrics Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 0: Foundations</a><span class="crumb">Lab 0.7 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">0.7 · Evaluation</p>
+<h1>Evaluation metrics</h1>
+<p class="lead">Accuracy is not the whole story. Slide the decision threshold and watch precision, recall and the ROC curve trade off against each other.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>The model (logistic regression) gives every point a probability of being class B. The threshold turns that into a yes/no answer.</li><li>Precision: of the points called B, how many really are B. Recall: of the real B points, how many were found.</li><li>The ROC curve plots the true-positive rate against the false-positive rate for every possible threshold. The area under it (AUC) summarises the ranking quality: 1 is perfect, 0.5 is guessing.</li><li>F1 combines precision and recall into one number, which is useful when one class is rare.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Choose "Rare class B". Accuracy looks great even for a model that always says A. Check recall instead.</li><li>Lower the threshold to 0.1: recall goes up, precision goes down. Raise it to 0.9: the opposite.</li><li>Watch the red dot move along the ROC curve as you slide the threshold. The curve itself does not change.</li><li>Think of a disease test or a spam filter: which mistake is worse, and which threshold would you choose?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "vectors", "num": "0.1", "name": "Data as vectors"}, {"id": "distance", "num": "0.2", "name": "Distance and similarity"}, {"id": "loss", "num": "0.3", "name": "Loss functions"}, {"id": "gradient-descent", "num": "0.4", "name": "Gradient descent"}, {"id": "cross-validation", "num": "0.5", "name": "Train/test and cross-validation"}, {"id": "bias-variance", "num": "0.6", "name": "Bias and variance"}, {"id": "metrics", "num": "0.7", "name": "Evaluation metrics"}, {"id": "feature-scaling", "num": "0.8", "name": "Feature scaling"}];
+Lab.MODULE_NAME = "Module 0: Foundations";
+Lab.CLASS_SETS.rare = { label:'Rare class B', k:2, gen(n, s, r){ const X = [], y = []; for (let i = 0; i < n; i++) { const c = r() < 0.12 ? 1 : 0, sd = c ? 0.12 + 0.2*s : 0.3 + 0.1*s; X.push(c ? [0.4 + Lab.gauss(r)*sd, 0.35 + Lab.gauss(r)*sd] : [-0.15 + Lab.gauss(r)*sd, -0.1 + Lab.gauss(r)*sd]); y.push(c); } return { X, y }; } };
+Lab.page({ id:'metrics', datasets:['rare','blobs','moons','circles'], defaults:{ dataset:'rare', n:300, noise:0.35 },
+  params:[
+    { id:'thr', label:'Decision threshold (call it B if P(B) ≥ …)', type:'range', min:0.02, max:0.98, step:0.01, value:0.5, live:true },
+    { id:'deg', label:'Model features', type:'select', value:'2', options:[['1','Straight boundary'],['2','Curved boundary (degree 2)']] }
+  ],
+  train(X, y, p, c){
+    const deg = +p.deg, feat = x=>[1].concat(Lab.poly2(x, deg)), F = X.map(feat), d = F[0].length; let w = new Array(d).fill(0);
+    for (let e = 0; e < 600; e++) { const g = new Array(d).fill(0); F.forEach((f,i)=>{ const q = 1/(1+Math.exp(-Lab.dot(w,f))) - y[i]; f.forEach((v,j)=>{ g[j] += q*v/F.length; }); }); w = w.map((v,j)=>v - 1.0*g[j]); }
+    const P = x=>1/(1+Math.exp(-Lab.dot(w, feat(x)))), cur = { thr: p.thr };
+    const pt = c.Xte.map(P), yt = c.yte;
+    const rates = t => { let tp=0, fp=0, fn=0, tn=0; pt.forEach((q,i)=>{ const h = q >= t; if (h && yt[i]) tp++; else if (h) fp++; else if (yt[i]) fn++; else tn++; }); return { tp, fp, fn, tn, tpr: tp/Math.max(1,tp+fn), fpr: fp/Math.max(1,fp+tn), prec: tp+fp ? tp/(tp+fp) : NaN }; };
+    const roc = []; for (let t = 1.0001; t >= -0.0001; t -= 0.01) { const r = rates(t); roc.push([r.fpr, r.tpr]); }
+    let auc = 0; for (let i = 1; i < roc.length; i++) auc += (roc[i][0]-roc[i-1][0])*(roc[i][1]+roc[i-1][1])/2;
+    const pr = []; for (let t = 0.02; t <= 0.981; t += 0.02) { const r = rates(t); pr.push([t, r.tpr, r.prec]); }
+    const majority = yt.filter(v=>v===0).length/yt.length;
+    return {
+      view(pp){ cur.thr = pp.thr; },
+      proba(x){ const q = P(x), t = cur.thr, s = q < t ? 0.5*q/t : 0.5 + 0.5*(q-t)/(1-t); return [1-s, s]; },
+      predict(x){ return P(x) >= cur.thr ? 1 : 0; },
+      overlay(ctx, plot, col){ Lab.contour(ctx, plot, P, cur.thr, { color: col.ink, width: 2 }); },
+      info(){ const r = rates(cur.thr), f1 = isFinite(r.prec) && r.prec + r.tpr ? 2*r.prec*r.tpr/(r.prec+r.tpr) : NaN, spec = r.tn/Math.max(1, r.tn+r.fp);
+        const pc = v=>isFinite(v) ? Math.round(v*100)+'%' : '–';
+        return `<h3>Test-set metrics at threshold ${cur.thr.toFixed(2)}</h3><div class="kv"><span>precision</span><span>${pc(r.prec)}</span><span>recall (true-positive rate)</span><span>${pc(r.tpr)}</span><span>F1 score</span><span>${isFinite(f1)?Lab.fmt(f1,2):'–'}</span><span>specificity</span><span>${pc(spec)}</span><span>false-positive rate</span><span>${pc(r.fpr)}</span><span>ROC AUC</span><span>${Lab.fmt(auc,3)}</span><span>"always say A" accuracy</span><span>${pc(majority)}</span></div>`; },
+      get charts(){ const r = rates(cur.thr); return [
+        { xy:true, title:'ROC curve (test set)', xr:[0,1], yr:[0,1], diag:true, xlabel:'false-positive rate', ylabel:'true-positive rate', series:[{ points:roc, color:'accent' }], dots:[{ x:r.fpr, y:r.tpr, color:'bad' }], note:'The red dot is your threshold. The dashed diagonal is random guessing.' },
+        { xy:true, title:'Precision and recall against threshold', xr:[0,1], yr:[0,1], xlabel:'threshold', series:[{ points:pr.map(q=>[q[0],q[1]]), color:'c0' }, { points:pr.filter(q=>isFinite(q[2])).map(q=>[q[0],q[2]]), color:'c1' }], dots:[{ x:cur.thr, y:r.tpr, color:'c0' }].concat(isFinite(r.prec)?[{ x:cur.thr, y:r.prec, color:'c1' }]:[]), note:'<span class="cls" style="background:var(--c0)"></span>recall <span class="cls" style="background:var(--c1);margin-left:10px"></span>precision' } ]; }
+    };
+  }
+});
+</script>
+</body>
+</html>

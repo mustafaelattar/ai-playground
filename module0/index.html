@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foundations Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body { margin: 0; }
+/* Layout: a short title band, the three-step lab flow, then groups of lab cards. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --sunk: #eceff4; --ink: #141b24; --muted: #566376; --line: #d8dee7;
+  --accent: #2c56c9; --c0: #127c90; --c1: #d4621a; --c2: #7a4dd0; --plot: #fbfcfd;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e131a; --surface: #151c26; --sunk: #1b2430; --ink: #e5eaf1; --muted: #93a0b2; --line: #273243; --accent: #7ea3ff; --c0: #3cb6cb; --c1: #f2964f; --c2: #ab88f2; --plot: #111821; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e131a; --surface: #151c26; --sunk: #1b2430; --ink: #e5eaf1; --muted: #93a0b2; --line: #273243; --accent: #7ea3ff; --c0: #3cb6cb; --c1: #f2964f; --c2: #ab88f2; --plot: #111821; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font: 500 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+header.hero { padding-block: 40px 28px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: center; border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) { header.hero { grid-template-columns: minmax(0, 1fr); } .hero canvas { display: none; } }
+.hero h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 700; letter-spacing: -.01em; }
+.hero p.lead { font-size: 17.5px; color: var(--muted); max-width: 60ch; margin: 14px 0 0; }
+.hero canvas { width: 220px; height: 220px; border-radius: 12px; background: var(--plot); border: 1px solid var(--line); }
+.flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-block: 26px; }
+@media (max-width: 760px) { .flow { grid-template-columns: minmax(0, 1fr); } }
+.flow > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+.flow .n { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--f-mono); background: var(--ink); color: var(--surface); }
+.flow h2 { font-size: 16px; }
+.flow p { margin: 0; color: var(--muted); font-size: 14px; }
+section.group { padding-block: 18px 8px; }
+.group-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+.group-h h2 { font-size: 22px; }
+.group-h p { margin: 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+a.card { display: grid; gap: 8px; align-content: start; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; transition: border-color .15s, transform .15s; }
+a.card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.num { font: 600 13px var(--f-mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+.tag { font: 600 10.5px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+.card h3 { font-size: 18px; font-weight: 600; }
+.card p { margin: 0; font-size: 14px; color: var(--muted); }
+.knobs { font: 12px var(--f-mono); color: var(--ink); background: var(--sunk); border-radius: 6px; padding: 6px 8px; }
+.knobs b { font-weight: 600; color: var(--muted); font-family: var(--f-body); }
+.note { margin-top: 30px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); font-size: 14px; max-width: 75ch; }
+.note strong { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { a.card { transition: none; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">AI Playground · Module 0 of 12</p>
+      <h1>Foundations</h1>
+      <p class="lead">Eight hands-on labs on the ideas every later module builds on: data as points, distance, loss, gradient descent, honest testing, and the measures used to judge a model.</p>
+    </div>
+    <canvas id="hero" width="440" height="440" aria-hidden="true"></canvas>
+  </header>
+  <div class="flow" aria-label="How every lab works">
+    <div><span class="n">1</span><h2>Choose the data</h2><p>Pick a table or a shape: flowers, fruit, curves with outliers, rare classes, features on very different scales.</p></div>
+    <div><span class="n">2</span><h2>Set the parameters</h2><p>Distance measure, loss function, learning rate, folds, polynomial degree, decision threshold and more.</p></div>
+    <div><span class="n">3</span><h2>Train and test</h2><p>Fit on the training points, then check on held-out points, with charts that show why the result came out that way.</p></div>
+  </div>
+  <section class="group" aria-labelledby="g-0"><div class="group-h"><h2 id="g-0">Data and similarity</h2><p>How a table turns into points, and how to say two points are alike.</p></div><div class="cards">
+<a class="card" href="vectors.html"><div class="card-top"><span class="num">0.1</span><span class="tag">Core</span></div><h3>Data as vectors</h3><p>Every row is a point. Pick the columns to plot and match unseen rows to their nearest neighbour.</p><div class="knobs"><b>Knobs:</b> columns, scaling, test row</div></a><a class="card" href="distance.html"><div class="card-top"><span class="num">0.2</span><span class="tag">Core</span></div><h3>Distance and similarity</h3><p>Euclidean, Manhattan, Chebyshev and cosine: four ideas of "close", each with its own shape.</p><div class="knobs"><b>Knobs:</b> distance measure, k</div></a>
+  </div></section>
+  <section class="group" aria-labelledby="g-1"><div class="group-h"><h2 id="g-1">Learning as minimising a loss</h2><p>A model learns by making a number called the loss as small as possible.</p></div><div class="cards">
+<a class="card" href="loss.html"><div class="card-top"><span class="num">0.3</span><span class="tag">Core</span></div><h3>Loss functions</h3><p>Squared, absolute and Huber error. Drag a line by hand and watch the loss react, especially to outliers.</p><div class="knobs"><b>Knobs:</b> loss, δ, slope and intercept</div></a><a class="card" href="gradient-descent.html"><div class="card-top"><span class="num">0.4</span><span class="tag">Core</span></div><h3>Gradient descent</h3><p>Walk downhill on the loss landscape. Replay every step of batch, stochastic, mini-batch and momentum.</p><div class="knobs"><b>Knobs:</b> method, learning rate, steps, start</div></a><a class="card" href="feature-scaling.html"><div class="card-top"><span class="num">0.8</span><span class="tag">Plus</span></div><h3>Feature scaling</h3><p>One big feature turns the loss bowl into a thin valley. Standardise and watch training speed up.</p><div class="knobs"><b>Knobs:</b> scaling, learning rate, steps</div></a>
+  </div></section>
+  <section class="group" aria-labelledby="g-2"><div class="group-h"><h2 id="g-2">Testing honestly</h2><p>Judge a model on data it never saw, and pick the right number to judge it by.</p></div><div class="cards">
+<a class="card" href="cross-validation.html"><div class="card-top"><span class="num">0.5</span><span class="tag">Core</span></div><h3>Train/test and cross-validation</h3><p>Choose a polynomial degree with k folds, without peeking at the test set.</p><div class="knobs"><b>Knobs:</b> degree, number of folds</div></a><a class="card" href="bias-variance.html"><div class="card-top"><span class="num">0.6</span><span class="tag">Plus</span></div><h3>Bias and variance</h3><p>Retrain on many fresh samples. Too simple is consistently wrong; too complex is all over the place.</p><div class="knobs"><b>Knobs:</b> degree, L2 penalty, samples</div></a><a class="card" href="metrics.html"><div class="card-top"><span class="num">0.7</span><span class="tag">Core</span></div><h3>Evaluation metrics</h3><p>Precision, recall, F1 and the ROC curve, live as you slide the decision threshold.</p><div class="knobs"><b>Knobs:</b> threshold, boundary shape</div></a>
+  </div></section>
+  <p class="note"><strong>Suggested order:</strong> 0.1 to 0.8 in number order works well. Do 0.4 Gradient descent before 0.8 Feature scaling, and 0.5 before 0.6.</p>
+</div>
+
+<script>
+(function () {
+  const cv = document.getElementById('hero');
+  function draw() {
+    const cs = getComputedStyle(document.documentElement), col = i => cs.getPropertyValue('--c' + i).trim(), bg = cs.getPropertyValue('--plot').trim(), ink = cs.getPropertyValue('--ink').trim(), acc = cs.getPropertyValue('--accent').trim(), line = cs.getPropertyValue('--line').trim();
+    const ctx = cv.getContext('2d'), W = 440;
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
+    // Decorative hero: loss contours (ellipses) and a zig-zag gradient-descent path to the minimum.
+    ctx.lineWidth = 1.5;
+    for (let k = 1; k <= 7; k++) { ctx.strokeStyle = line; ctx.beginPath(); ctx.ellipse(250, 230, k * 28, k * 13, -0.5, 0, 7); ctx.stroke(); }
+    let x = 70, y = 330; const pts = [[x, y]];
+    for (let i = 0; i < 9; i++) { const dx = 250 - x, dy = 230 - y; x += dx * 0.32 + (i % 2 ? 26 : -26) * Math.pow(0.7, i); y += dy * 0.32 + (i % 2 ? -30 : 30) * Math.pow(0.7, i); pts.push([x, y]); }
+    ctx.strokeStyle = col(1); ctx.lineWidth = 3; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+    pts.forEach(p => { ctx.fillStyle = col(1); ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, 7); ctx.fill(); });
+    ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(240, 230); ctx.lineTo(260, 230); ctx.moveTo(250, 220); ctx.lineTo(250, 240); ctx.stroke();
+  }
+  draw();
+  const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isolation Forest Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 2: Unsupervised learning</a><span class="crumb">Algorithm 2.7 · Stretch</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">2.7 · Anomaly detection</p>
+<h1>Isolation Forest</h1>
+<p class="lead">Odd points are easy to isolate. Keep cutting the space at random: an outlier ends up alone after a few cuts, while a normal point hidden in a crowd needs many.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Take a small random sample of points and cut it with a random line on a random feature, at a random place.</li><li>Keep cutting each side until every point sits alone. This makes one isolation tree.</li><li>Build many trees. A point's score depends on how few cuts it needed on average: short paths mean "strange".</li><li>Flag the given share of most-strange training points. The red line marks that score on the plot.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Hover anywhere: the lines show the random cuts one tree used to isolate that spot, and how many it took.</li><li>Raise the share of outliers in the data, then match the share to flag. Do precision and recall go up?</li><li>Use only 1 tree. The heat map gets blocky and noisy. 100 trees average it out.</li><li>Try Two moons: outliers between the moons are harder to catch than ones far outside.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+function withOut(n, s, r, base){ const X = [], y = [], m = Math.round(n*s); for (let i = 0; i < n; i++) { if (i < m) { X.push([r()*2.1-1.05, r()*2.1-1.05]); y.push(1); } else { X.push(base(r)); y.push(0); } } return { X, y }; }
+const OUT_SETS = {
+  one: { label:'One blob', dim:2, gen:(n,s,r)=>withOut(n,s,r,r=>[Lab.gauss(r)*0.2, Lab.gauss(r)*0.2]) },
+  two: { label:'Two blobs', dim:2, gen:(n,s,r)=>withOut(n,s,r,r=>{ const c = r() < .5 ? -0.45 : 0.45; return [c + Lab.gauss(r)*0.13, c*0.6 + Lab.gauss(r)*0.13]; }) },
+  ring: { label:'Ring', dim:2, gen:(n,s,r)=>withOut(n,s,r,r=>{ const t = r()*6.283, d = 0.6 + Lab.gauss(r)*0.05; return [d*Math.cos(t), d*Math.sin(t)]; }) },
+  moons: { label:'Two moons', dim:2, gen:(n,s,r)=>withOut(n,s,r,r=>{ const d = Lab.CLASS_SETS.moons.gen(2, 0.05, r); return d.X[Math.floor(r()*2)]; }) }
+};
+const cN = m => m <= 1 ? 0 : 2*(Math.log(m-1) + 0.5772156649) - 2*(m-1)/m;
+function iTree(X, rng, limit){
+  function build(P, depth, box){
+    if (P.length <= 1 || depth >= limit) return { size:P.length };
+    const f = rng() < .5 ? 0 : 1, lo = Math.min(...P.map(x=>x[f])), hi = Math.max(...P.map(x=>x[f]));
+    if (hi - lo < 1e-12) return { size:P.length };
+    const t = lo + rng()*(hi-lo);
+    return { f, t, l: build(P.filter(x=>x[f] < t), depth+1), r: build(P.filter(x=>x[f] >= t), depth+1) };
+  }
+  return build(X, 0);
+}
+function pathLen(nd, x){ let h = 0; while (nd.l) { nd = x[nd.f] < nd.t ? nd.l : nd.r; h++; } return h + cN(nd.size); }
+Lab.unsup({ id:'isolation-forest', sets: OUT_SETS, defaults:{ dataset:'one', n:300, noise:0.08 },
+  dataFields:{ noise:'Share of outliers in the data', noiseMax:0.3, noiseHint:'Outliers are scattered at random over the whole square.', testHint:'Flags are checked against the real outliers among these unseen points.' },
+  truthLabel:'show the real outliers instead',
+  readout:()=>'Hover to see the random cuts one tree uses to isolate that spot.',
+  legendExtra:()=>'<span class="sw"><span class="dot" style="background:var(--k0)"></span>normal</span><span class="sw"><span class="dot" style="background:var(--k1)"></span>flagged as outlier</span><span class="sw"><span class="dot" style="background:var(--bad);height:3px;width:16px;border-radius:2px"></span>flag line</span>',
+  params:[
+    { id:'trees', label:'Number of trees', type:'range', min:1, max:200, step:1, value:100 },
+    { id:'psi', label:'Sample size per tree', type:'range', min:8, max:256, step:8, value:64 },
+    { id:'share', label:'Share of points to flag', type:'range', min:0.01, max:0.3, step:0.01, value:0.08, show:v=>Math.round(v*100)+'%' }
+  ],
+  fit(X, p, c){
+    const psi = Math.min(p.psi, X.length), limit = Math.ceil(Math.log2(psi)), trees = [];
+    for (let t = 0; t < p.trees; t++) trees.push(iTree(Lab.shuffle(X.slice(), c.rng).slice(0, psi), c.rng, limit));
+    const score = x => Math.pow(2, -trees.reduce((s,t)=>s+pathLen(t,x),0)/trees.length/cN(psi));
+    const tr = X.map(score), sorted = tr.slice().sort((a,b)=>b-a), thr = sorted[Math.max(0, Math.round(p.share*X.length)-1)];
+    const assign = x => score(x) >= thr ? 1 : 0, labels = tr.map(s=>s >= thr ? 1 : 0);
+    const G = 70; let grid = null;
+    const pr = (L, Y) => { let tp = 0, fp = 0, fn = 0; L.forEach((v,i)=>{ if (v && Y[i]) tp++; else if (v) fp++; else if (Y[i]) fn++; }); return { p: tp+fp ? tp/(tp+fp) : NaN, r: tp+fn ? tp/(tp+fn) : NaN, f: tp+fp }; };
+    const mTr = pr(labels, c.ytr), mTe = pr(c.Xte.map(assign), c.yte);
+    const pct = v => isFinite(v) ? Math.round(v*100) + '%' : '–';
+    return {
+      labels, assign, paint:false,
+      underlay(ctx, plot, col){
+        const D = plot.dom;
+        if (!grid) { grid = []; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) grid.push(score([D.x0 + (i+.5)/G*(D.x1-D.x0), D.y1 - (j+.5)/G*(D.y1-D.y0)])); }
+        const off = document.createElement('canvas'); off.width = G; off.height = G;
+        const o = off.getContext('2d'), img = o.createImageData(G, G), bg = Lab.hexRgb(col.plot), bad = Lab.hexRgb(col.bad);
+        grid.forEach((s,k)=>{ const a = Math.max(0, Math.min(1, (s-0.45)/0.3))*0.6; for (let m = 0; m < 3; m++) img.data[k*4+m] = bg[m]*(1-a) + bad[m]*a; img.data[k*4+3] = 255; });
+        o.putImageData(img, 0, 0); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, plot.w, plot.h); ctx.restore();
+        Lab.contour(ctx, plot, score, thr, { color: col.bad, width: 2 });
+      },
+      hoverOverlay(ctx, plot, col, x){
+        let nd = trees[0], D = plot.dom, box = [D.x0, D.x1, D.y0, D.y1], k = 0;
+        ctx.save(); ctx.strokeStyle = col.ink; ctx.lineWidth = 1.3; ctx.fillStyle = col.ink; ctx.font = '10px "IBM Plex Mono", monospace';
+        while (nd.l) { k++; ctx.beginPath();
+          if (nd.f === 0) { ctx.moveTo(plot.sx(nd.t), plot.sy(box[2])); ctx.lineTo(plot.sx(nd.t), plot.sy(box[3])); ctx.stroke(); ctx.fillText(k, plot.sx(nd.t)+3, plot.sy(Math.min(box[3], 1.1))+12); if (x[0] < nd.t) { box[1] = nd.t; nd = nd.l; } else { box[0] = nd.t; nd = nd.r; } }
+          else { ctx.moveTo(plot.sx(box[0]), plot.sy(nd.t)); ctx.lineTo(plot.sx(box[1]), plot.sy(nd.t)); ctx.stroke(); ctx.fillText(k, plot.sx(Math.max(box[0], -1.1))+3, plot.sy(nd.t)-3); if (x[1] < nd.t) { box[3] = nd.t; nd = nd.l; } else { box[2] = nd.t; nd = nd.r; } } }
+        ctx.restore();
+      },
+      hoverText(x){ const s = score(x); let nd = trees[0], k = 0; while (nd.l) { nd = x[nd.f] < nd.t ? nd.l : nd.r; k++; } return `Tree 1 isolated this spot after ${k} cuts · anomaly score ${Lab.fmt(s,2)} (${s >= thr ? 'flagged' : 'normal'})`; },
+      results: () => `<div class="tiles"><div class="tile"><span class="k">Flagged in training</span><span class="v">${mTr.f}</span><span class="s">of ${X.length} points (${c.ytr.filter(v=>v).length} are real outliers)</span></div><div class="tile"><span class="k">Precision, training</span><span class="v">${pct(mTr.p)}</span><span class="s">flagged points that really are outliers</span></div><div class="tile test"><span class="k">Precision, test</span><span class="v">${pct(mTe.p)}</span><span class="s">on ${c.Xte.length} unseen points</span></div><div class="tile test"><span class="k">Recall, test</span><span class="v">${pct(mTe.r)}</span><span class="s">real outliers that were caught (training: ${pct(mTr.r)})</span></div></div><p class="status">The method never saw which points are outliers. Darker red means a higher anomaly score.</p>`,
+      info: () => `<h3>The forest</h3><p>${trees.length} isolation trees, each built from ${psi} random points and at most ${limit} cuts deep. Scores near 1 mean "very easy to isolate"; scores around 0.5 or below are ordinary. The flag line sits at score ${Lab.fmt(thr,2)}.</p>`
+    };
+  }
+});
+</script>
+</body>
+</html>

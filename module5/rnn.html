@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recurrent neural networks (RNN) Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 5: Text and sequence models</a><span class="crumb">Lab 5.5 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">5.5 · Reading in order</p>
+<h1>Recurrent neural networks (RNN)</h1>
+<p class="lead">Bag of words cannot tell "not good" from "good, not bad". A recurrent network reads one word at a time and carries a memory, the hidden state, from each word to the next. The catch: the memory fades, so a "not" far back is easily forgotten.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Each word is turned into a small vector (an embedding) that is learned during training.</li><li>At every step the network mixes the new word with its memory: h(t) = tanh(W · [word, h(t−1)] + b). The same W is used at every step.</li><li>After the last word, a final layer reads the hidden state and says positive or negative.</li><li>Training unrolls the network over the sentence and runs backpropagation through time: the error flows back through every step.</li><li>The task: short reviews where "not" or "never" flips the meaning, with up to several filler words ("really very quite") between the "not" and the adjective.</li><li>Test sentences have gaps up to 10 words, longer than in training, to see how far the memory reaches.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Train with a longest gap of 0 and look at the accuracy-by-gap chart. Does it work beyond what it saw?</li><li>Type your own sentence: "the plot was not really very good". Watch P(positive) change word by word.</li><li>Set the shortest gap to 5 and the longest to 8, so every example is long-distance. Can the RNN learn at all? (This is the vanishing gradient.)</li><li>Give it only 3 hidden units. Can it still do negation?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="seq.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "bag-of-words", "num": "5.1", "name": "Bag of words and TF-IDF"}, {"id": "tokenization", "num": "5.2", "name": "Tokenisation (BPE)"}, {"id": "n-gram", "num": "5.3", "name": "N-gram models"}, {"id": "word-embeddings", "num": "5.4", "name": "Word embeddings"}, {"id": "rnn", "num": "5.5", "name": "Recurrent networks"}, {"id": "lstm-gru", "num": "5.6", "name": "LSTM and GRU"}, {"id": "seq2seq", "num": "5.7", "name": "Encoder–decoder"}, {"id": "hmm", "num": "5.8", "name": "Hidden Markov models"}];
+Lab.MODULE_NAME = "Module 5: Text and sequence models";
+const T = Lab.SentTask, TEST_GAP = 10;
+const sets = { neg: { label: 'Reviews with "not"', dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c, col) { c.font = '14px "IBM Plex Mono", monospace'; [['the film', 0], ['was not', 1], ['really', 0], ['good', 2]].forEach(([w, k], i) => { c.fillStyle = k === 1 ? col.c1 : k === 2 ? col.accent : col.ink; c.fillText(w, 10, 30 + i * 28); }); } } };
+function drawUnrolled(ctx, g, col, run, words, opt) {
+  const n = words.length, cw = (g.w - 20) / Math.max(1, n), H = run.steps[0] ? run.steps[0].hn.length : 0, top = 34, rows = opt.rows || [['h', 'hn']];
+  const cell = Math.max(3, Math.min(cw - 8, (g.h - top - 70) / (H * rows.length + (rows.length - 1) * 1.5)));
+  ctx.font = '12px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
+  words.forEach((w, t) => { const cx = 10 + (t + 0.5) * cw, s = run.steps[t];
+    ctx.fillStyle = w === 'not' || w === 'never' ? col.c1 : T.pos.includes(w) || T.neg.includes(w) ? col.accent : col.ink;
+    ctx.save(); ctx.translate(cx, top - 10); if (cw < 52) ctx.rotate(-0.5); ctx.fillText(w, 0, 0); ctx.restore();
+    let y = top;
+    rows.forEach(([lab, key, lo, hi], ri) => { const v = s[key]; for (let j = 0; j < H; j++) { const a = lo === 0 ? v[j] : (v[j] + 1) / 2, c = lo === 0 ? Lab.hexRgb(col.accent) : null;
+        ctx.fillStyle = lo === 0 ? `rgba(${c.join(',')},${a.toFixed(3)})` : v[j] >= 0 ? `rgba(${Lab.hexRgb(col.accent).join(',')},${Math.min(1, Math.abs(v[j])).toFixed(3)})` : `rgba(${Lab.hexRgb(col.c1).join(',')},${Math.min(1, Math.abs(v[j])).toFixed(3)})`;
+        ctx.fillRect(cx - cell / 2, y + j * cell, cell - 1, cell - 1); }
+      if (t === 0) { ctx.save(); ctx.textAlign = 'right'; ctx.fillStyle = col.muted; ctx.font = '10.5px "IBM Plex Mono", monospace'; ctx.restore(); }
+      y += H * cell + cell * 1.5; });
+    if (t < n - 1) { ctx.strokeStyle = col.muted; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx + cell / 2 + 2, top + H * cell / 2); ctx.lineTo(cx + cw - cell / 2 - 2, top + H * cell / 2); ctx.stroke(); }
+    const pp = run.probsAt[t][1], by = g.h - 44, bh = 30; ctx.fillStyle = col.grid; ctx.fillRect(cx - cw * 0.3, by, cw * 0.6, bh); ctx.fillStyle = pp > 0.5 ? col.good : col.bad; ctx.fillRect(cx - cw * 0.3, by + bh * (1 - pp), cw * 0.6, bh * pp);
+    ctx.fillStyle = col.muted; ctx.font = '10.5px "IBM Plex Mono", monospace'; ctx.fillText(Math.round(pp * 100) + '%', cx, g.h - 4); ctx.font = '12px "IBM Plex Mono", monospace'; });
+  ctx.textAlign = 'left'; ctx.fillStyle = col.muted; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.fillText('P(positive) after each word ↓', 10, g.h - 50);
+}
+function sentence(p, Dte) { const c = T.parse(p.mine || ''); if (c.toks.length) return Object.assign(c, { custom: true }); const d = Dte[Math.min(p.idx, Dte.length - 1)]; return d; }
+
+let M = null, D = null;
+Lab.unsup({ id: 'rnn', sets, defaults: { dataset: 'neg', n: 600, noise: 0, test: 0 }, slow: true, slowText: 'Training the RNN through time…',
+  dataFields: { hide: ['noise', 'test'], n: 'Training sentences', nShort: 'Sentences', nMin: 200, nMax: 1500, nStep: 100 },
+  mainKind: 'custom', mainAspect: 0.62, mainTitle: () => 'The RNN unrolled: one column per word, one square per hidden unit',
+  legend: () => '<span class="sw"><span class="dot" style="background:var(--accent)"></span>unit positive</span><span class="sw"><span class="dot" style="background:var(--c1)"></span>unit negative</span>',
+  readout: () => 'The arrow carries the hidden state to the next word.',
+  params: [
+    { id: 'H', label: 'Hidden units', type: 'range', min: 2, max: 24, step: 1, value: 12 },
+    { id: 'mingap', label: 'Shortest gap in training sentences', type: 'range', min: 0, max: 8, step: 1, value: 0 },
+    { id: 'gap', label: 'Longest gap in training sentences', type: 'range', min: 0, max: 8, step: 1, value: 3 },
+    { id: 'epochs', label: 'Epochs', type: 'range', min: 2, max: 30, step: 1, value: 20 },
+    { id: 'lr', label: 'Learning rate (Adam)', type: 'range', min: -3, max: -1.3, step: 0.1, value: -2, log: true },
+    { id: 'idx', label: 'Test sentence', type: 'range', min: 0, max: 59, step: 1, value: 0, live: true, show: (v) => v + 1 },
+    { id: 'mine', label: 'Or type a sentence (words from the list in How it works)', type: 'text', rows: 1, value: '', live: true }
+  ],
+  drawMain(g, col, data, p) { if (!M) return; const s = sentence(p, D.te), run = Lab.Seq.runClassifier(M, s.toks); drawUnrolled(g.ctx, g, col, run, s.words, {}); },
+  fit(X, p, ctx) {
+    const r = ctx.rng; D = { tr: T.set(r, ctx.n, p.gap, Math.min(p.mingap, p.gap)), te: T.set(Lab.rng(4242), 400, TEST_GAP) };
+    M = Lab.Seq.classifier('rnn', T.words.length, 8, p.H, 2, r);
+    const h = T.train(M, D.tr, { epochs: p.epochs, lr: p.lr, rng: r, batch: 8 }), bg = T.byGap(M, D.te, TEST_GAP), acc = T.acc(M, D.te);
+    return { M,
+      results(data, pp) { const s = sentence(pp, D.te), run = Lab.Seq.runClassifier(M, s.toks), pr = run.p[1];
+        return `<div class="tiles"><div class="tile test"><span class="k">Test accuracy</span><span class="v">${(acc * 100).toFixed(1)}%</span><span class="s">400 sentences, gaps 0–${TEST_GAP}</span></div><div class="tile"><span class="k">Training accuracy</span><span class="v">${(h.acc.at(-1) * 100).toFixed(1)}%</span><span class="s">gaps ${Math.min(pp.mingap, pp.gap)}–${pp.gap}</span></div></div>` +
+          `<h3>${s.custom ? 'Your sentence' : 'Test sentence ' + (pp.idx + 1)}</h3><p class="mono">${Lab.esc(s.words.join(' '))}</p><div class="tiles"><div class="tile"><span class="k">Network says</span><span class="v">${pr > 0.5 ? 'positive' : 'negative'}</span><span class="s">${Math.round(100 * Math.max(pr, 1 - pr))}% sure</span></div>${s.custom ? '' : `<div class="tile"><span class="k">Correct answer</span><span class="v">${s.y ? 'positive' : 'negative'}</span><span class="s">gap of ${s.gap} word${s.gap === 1 ? '' : 's'}</span></div>`}</div>`; },
+      info: () => `<h3>Words it knows</h3><p class="mono" style="line-height:1.7">${T.words.slice(1).join(' · ')}</p><p>Any other word you type is skipped.</p>`,
+      charts: [{ title: 'Training loss', series: [{ label: 'loss', values: h.loss, color: 'c0' }], xlabel: 'epoch', yMin: 0 }],
+      second: { title: 'Test accuracy by gap between "not" and the adjective', aspect: 0.62, draw(g, col, data, pp) {
+        Lab.plotXY(g.ctx, { x: 0, y: 0, w: g.w, h: g.h }, { xr: [0, TEST_GAP], yr: [0.3, 1], xlabel: 'gap (words)', ylabel: 'accuracy', yfmt: (v) => Math.round(v * 100) + '%', xticks: [0, 2, 4, 6, 8, 10], xfmt: (v) => v, marker: pp.gap,
+          series: [{ label: 'RNN', points: bg.map((v, i) => [i, v]), color: 'accent', dots: true }, { label: 'guessing', points: [[0, 0.5], [TEST_GAP, 0.5]], color: 'muted', dash: [4, 4] }] }, col);
+        g.ctx.fillStyle = col.muted; g.ctx.font = '11px "IBM Plex Sans", sans-serif'; g.ctx.fillText('← gaps seen in training', 46, g.h - 34);
+      } } };
+  },
+  statusText: () => 'Trained the RNN, tested on 400 new sentences'
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Activation functions Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 3: Neural networks</a><span class="crumb">Lab 3.2 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">3.2 · Neurons</p>
+<h1>Activation functions</h1>
+<p class="lead">Between layers, every neuron passes its score through a bend called an activation function. Without the bend, a deep network can only draw straight lines.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>A hidden neuron computes z = w·inputs + b, then outputs f(z). The chart on the right shows f and its slope f′.</li><li>Training needs the slope: the error signal flowing back through a neuron is multiplied by f′(z).</li><li>Sigmoid and tanh flatten out for big z, so their slope goes to almost 0. ReLU has slope 1 for every positive z.</li><li>Linear (no bend) collapses the whole network into one straight-line model. Step has slope 0 everywhere, so nothing can learn.</li></ol></div>
+<div><h2>Try this</h2><ul><li>On Circle in a ring, choose Linear. Even with two hidden layers the boundary stays straight.</li><li>Choose Step. Training accuracy is stuck: no slope, no learning signal.</li><li>Compare ReLU and tanh on the Spiral. ReLU boundaries are made of straight pieces; tanh boundaries are smooth.</li><li>Look at the slope curve: where is it zero or tiny? That is where neurons stop learning.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="nn.js"></script>
+<script src="nnlab.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "perceptron", "num": "3.1", "name": "Perceptron"}, {"id": "activations", "num": "3.2", "name": "Activation functions"}, {"id": "mlp", "num": "3.3", "name": "Multi-layer perceptron"}, {"id": "backprop", "num": "3.4", "name": "Backpropagation"}, {"id": "optimizers", "num": "3.5", "name": "Optimisers"}, {"id": "regularisation", "num": "3.6", "name": "Regularisation"}, {"id": "deep-networks", "num": "3.7", "name": "Deep networks"}];
+Lab.MODULE_NAME = "Module 3: Neural networks";
+Lab.page({ id:'activations', datasets:['circles','moons','xor','spiral'], defaults:{ dataset:'circles', n:240, noise:0.2 },
+  params:[
+    { id:'act', label:'Activation function', type:'select', value:'tanh', options: Lab.actOptions(['sigmoid','tanh','relu','leaky','linear','step']) },
+    { id:'width', label:'Neurons per hidden layer (2 layers)', type:'range', min:2, max:16, step:1, value:8 },
+    { id:'lr', label:'Learning rate', type:'range', min:-3, max:0, step:0.1, value:-1.5, log:true },
+    { id:'epochs', label:'Epochs', type:'range', min:10, max:300, step:10, value:120 }
+  ],
+  train(X, y, p, c){
+    const res = Lab.trainNet(X, y, c.K, { hidden:[p.width, p.width], act:p.act, init: p.act==='relu'||p.act==='leaky' ? 'he' : 'xavier', lr:p.lr, epochs:p.epochs, batch:16, opt:'adam', rng:c.rng, Xte:c.Xte, yte:c.yte });
+    const A = Lab.ACTS[p.act], pts = n=>[...Array(161).keys()].map(i=>{ const z = -4 + i/20; return [z, n ? A.d(z) : A.f(z)]; });
+    let dead = 0, tot = 0; if (p.act === 'relu') X.slice(0, 80).forEach(x=>{ const c2 = Lab.forward(res.net, x); c2.zn.forEach(l=>l.forEach(v=>{ tot++; if (v <= 0) dead++; })); });
+    return Lab.nnModel(res, {
+      info: () => `<h3>${Lab.ACT_LABELS[p.act]}</h3><p>${({ sigmoid:'Squashes any score into 0 to 1. Its slope is at most 0.25, and almost 0 for big scores.', tanh:'Squashes into −1 to 1, centred on 0. Slope up to 1, but flat for big scores.', relu:'Keeps positive scores, zeroes negative ones. Slope 1 or 0. Fast and simple: the most common choice.', leaky:'Like ReLU, but negative scores keep a small slope (0.1), so neurons never go completely silent.', linear:'No bend at all. Stacking linear layers is still just one linear function.', step:'Jumps from 0 to 1. Its slope is 0 everywhere, so gradient descent gets no signal.' })[p.act]}</p>${p.act==='relu' ? `<p>${Math.round(100*dead/Math.max(1,tot))}% of hidden-neuron outputs are exactly 0 for these inputs.</p>` : ''}`,
+      charts: [{ xy:true, title:'The function f(z) and its slope f′(z)', xr:[-4,4], yr:[-1.5,1.5], zero:true, xlabel:'z (neuron score)', series:[{ points: pts(0), color:'accent', width:2.6 }, { points: pts(1), color:'c1', dash:[5,4] }], note:'<span class="cls" style="background:var(--accent)"></span>f(z) <span class="cls" style="background:var(--c1);margin-left:10px"></span>slope f′(z), dashed' }].concat(Lab.lossCharts(res))
+    });
+  }
+});
+</script>
+</body>
+</html>

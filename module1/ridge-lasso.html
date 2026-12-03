@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ridge and Lasso Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 1: Classic supervised learning</a><span class="crumb">Algorithm 1.11 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">1.11 · Regression</p>
+<h1>Ridge and Lasso</h1>
+<p class="lead">Fit a very flexible curve, then add a penalty on large weights. The penalty tames overfitting. Lasso can even switch features off completely.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Start from polynomial regression with a high degree, which on its own overfits.</li><li>Ridge adds α × (sum of squared weights) to the error. Weights shrink smoothly toward zero.</li><li>Lasso adds α × (sum of absolute weights). Some weights become exactly zero, so it also picks features.</li><li>α sets the strength: 0 is plain regression, very large α flattens the curve into a constant.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Choose None (degree 12) and see the wild, overfitted curve. Then choose Ridge and slowly raise α.</li><li>Watch the dashed line: it is the unpenalised fit, for comparison.</li><li>Switch to Lasso and count the zero weights in the bar chart as α grows.</li><li>Find the α that gives the lowest test error. It is usually somewhere in the middle.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script>
+function design(x, deg){ return x.map(v=>Lab.poly1(v,deg).slice(1)); }
+function fitPenalised(x, y, deg, type, alpha){
+  const F = design(x, deg), n = F.length, d = deg;
+  const mu = [...Array(d).keys()].map(j=>F.reduce((s,f)=>s+f[j],0)/n);
+  const sd = mu.map((m,j)=>Math.sqrt(F.reduce((s,f)=>s+(f[j]-m)**2,0)/n) || 1);
+  const Z = F.map(f=>f.map((v,j)=>(v-mu[j])/sd[j])), ym = y.reduce((a,b)=>a+b,0)/n, yc = y.map(v=>v-ym);
+  let w = new Array(d).fill(0);
+  if (type === 'lasso' && alpha > 0) {
+    const z2 = [...Array(d).keys()].map(j=>Z.reduce((s,r)=>s+r[j]*r[j],0)/n);
+    const r = yc.slice();
+    for (let it = 0; it < 3000; it++) {
+      let mx = 0;
+      for (let j = 0; j < d; j++) {
+        let rho = 0; for (let i = 0; i < n; i++) rho += Z[i][j]*(r[i] + Z[i][j]*w[j]); rho /= n;
+        const nw = Math.sign(rho)*Math.max(Math.abs(rho) - alpha, 0)/z2[j], dw = nw - w[j];
+        if (dw !== 0) { for (let i = 0; i < n; i++) r[i] -= Z[i][j]*dw; w[j] = nw; mx = Math.max(mx, Math.abs(dw)); }
+      }
+      if (mx < 1e-7) break;
+    }
+  } else {
+    w = Lab.lstsq(Z, yc, (type === 'none' ? 1e-8 : alpha)*n);
+  }
+  const predict = v => { const f = Lab.poly1(v,deg).slice(1); let s = ym; for (let j = 0; j < d; j++) s += w[j]*(f[j]-mu[j])/sd[j]; return s; };
+  return { w, predict };
+}
+Lab.page({ id:'ridge-lasso', kind:'regression', datasets:['sine','cubic','quadratic','step','noisy','linear'],
+  defaults:{ dataset:'sine', n:40, noise:0.3, test:0.3 },
+  params:[
+    { id:'type', label:'Penalty', type:'select', value:'ridge', options:[['ridge','Ridge (squared weights)'],['lasso','Lasso (absolute weights)'],['none','None (plain polynomial regression)']] },
+    { id:'alpha', label:'α (penalty strength)', type:'range', min:-5, max:0.5, step:0.1, value:-2, log:true, when:p=>p.type!=='none' },
+    { id:'deg', label:'Polynomial degree', type:'range', min:2, max:15, step:1, value:12 },
+    { id:'ghost', label:'Show the unpenalised fit (dashed)', type:'check', value:true, live:true }
+  ],
+  train(x, y, p){
+    const m = fitPenalised(x, y, p.deg, p.type, p.alpha), plain = fitPenalised(x, y, p.deg, 'none', 0);
+    const maxW = Math.max(...m.w.map(Math.abs), 1e-9), zeros = m.w.filter(v=>Math.abs(v) < 1e-6).length;
+    const bars = m.w.map((v,j)=>{ const pct = Math.abs(v)/maxW*50; return `<div class="bar-row"><span>x${j+1>1?'<sup>'+(j+1)+'</sup>':''}</span><span class="bar-track"><span class="bar-fill${Math.abs(v)<1e-6?' zero':''}" style="left:${v<0?50-pct:50}%;width:${pct}%"></span></span><span class="num">${Math.abs(v)<1e-6?'0':Lab.fmt(v,2)}</span></div>`; }).join('');
+    return {
+      predict: m.predict,
+      overlay(ctx, plot, col, d, pp){ if (!pp.ghost || p.type==='none') return; ctx.save(); ctx.strokeStyle = col.muted; ctx.setLineDash([5,4]); ctx.lineWidth = 1.5; ctx.beginPath(); let st = false; for (let i = 0; i <= 300; i++) { const v = plot.dom.x0 + i/300*(plot.dom.x1-plot.dom.x0), Y = Math.max(-50, Math.min(plot.h+50, plot.sy(plain.predict(v)))); if (!st) { ctx.moveTo(plot.sx(v), Y); st = true; } else ctx.lineTo(plot.sx(v), Y); } ctx.stroke(); ctx.restore(); },
+      info: () => `<h3>Weights (on standardised features)</h3><div class="bars">${bars}</div><p>${zeros ? zeros + ' of ' + m.w.length + ' weights are exactly zero: Lasso switched those features off.' : 'No weight is exactly zero.'} Largest weight: ${Lab.fmt(maxW,2)}.</p>`
+    };
+  }
+});
+</script>
+</body>
+</html>

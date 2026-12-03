@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Perceptron Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 3: Neural networks</a><span class="crumb">Lab 3.1 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">3.1 · The first neuron</p>
+<h1>Perceptron</h1>
+<p class="lead">The perceptron is one artificial neuron: it adds up weighted inputs and says yes if the total is above zero. It learns by nudging its weights every time it makes a mistake.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Score = w₁·x₁ + w₂·x₂ + b. If the score is above 0 the answer is B, otherwise A. The line where the score is exactly 0 is the boundary.</li><li>Go through the training points one by one. When a point is on the wrong side, move the weights a little towards it: w ← w + rate · (correct answer) · x.</li><li>One pass through all the points is an epoch. If the classes can be split by a straight line, the mistakes eventually drop to zero.</li><li>If they cannot, it never settles. That limit is why we stack neurons into networks (next labs).</li></ol></div>
+<div><h2>Try this</h2><ul><li>Two blobs: drag the replay slider from 0 and watch the line swing into place. Mistakes reach zero.</li><li>XOR corners: no straight line works, so mistakes never stop. Now switch features to "with squares and product". It can work now.</li><li>Circle in a ring with squared features: the boundary becomes a circle, made by the same single neuron.</li><li>Set the learning rate very low or very high on blobs. Does it change where the line ends up? (For a perceptron, much less than you would think.)</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="nn.js"></script>
+<script src="nnlab.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "perceptron", "num": "3.1", "name": "Perceptron"}, {"id": "activations", "num": "3.2", "name": "Activation functions"}, {"id": "mlp", "num": "3.3", "name": "Multi-layer perceptron"}, {"id": "backprop", "num": "3.4", "name": "Backpropagation"}, {"id": "optimizers", "num": "3.5", "name": "Optimisers"}, {"id": "regularisation", "num": "3.6", "name": "Regularisation"}, {"id": "deep-networks", "num": "3.7", "name": "Deep networks"}];
+Lab.MODULE_NAME = "Module 3: Neural networks";
+const FE = { raw: x=>[x[0], x[1]], sq: x=>[x[0], x[1], x[0]*x[0], x[1]*x[1], x[0]*x[1]] };
+Lab.page({ id:'perceptron', datasets:['blobs','xor','circles','moons'], defaults:{ dataset:'blobs', n:160, noise:0.25 },
+  params:[
+    { id:'feat', label:'Inputs to the neuron', type:'select', value:'raw', options:[['raw','x₁, x₂ (straight line)'],['sq','with squares and product (x₁², x₂², x₁x₂)']] },
+    { id:'lr', label:'Learning rate', type:'range', min:-2, max:0.5, step:0.1, value:-1, log:true },
+    { id:'epochs', label:'Epochs (passes through the data)', type:'range', min:1, max:60, step:1, value:25 },
+    { id:'frame', label:'Replay: show epoch', type:'range', min:0, max:100, step:1, value:100, live:true, show:v=>v+'%' }
+  ],
+  train(X, y, p, c){
+    const f = FE[p.feat], F = X.map(f), d = F[0].length; let w = new Array(d).fill(0), b = 0;
+    const hist = [{ w: w.slice(), b }], mist = [], acc = [];
+    for (let e = 1; e <= p.epochs; e++) {
+      let m = 0; Lab.shuffle([...F.keys()], c.rng).forEach(i=>{ const t = y[i] ? 1 : -1, s = Lab.dot(w, F[i]) + b; if (t*s <= 0) { m++; w = w.map((v,j)=>v + p.lr*t*F[i][j]); b += p.lr*t; } });
+      mist.push(m); hist.push({ w: w.slice(), b });
+      acc.push(c.Xte.filter((x,i)=>((Lab.dot(w, f(x))+b) > 0 ? 1 : 0) === c.yte[i]).length / c.Xte.length);
+    }
+    const cur = { k: hist.length-1 }, sc = x=>{ const h = hist[cur.k]; return Lab.dot(h.w, f(x)) + h.b; };
+    const names = p.feat === 'raw' ? ['x₁','x₂'] : ['x₁','x₂','x₁²','x₂²','x₁x₂'];
+    return {
+      view(pp){ cur.k = Math.round(pp.frame/100*(hist.length-1)); },
+      score: sc,
+      proba(x){ const s = 1/(1+Math.exp(-4*sc(x))); return [1-s, s]; },
+      predict(x){ return sc(x) > 0 ? 1 : 0; },
+      overlay(ctx, plot, col){ Lab.contour(ctx, plot, sc, 0, { color: col.ink, width: 2.2 }); },
+      info(){ const h = hist[cur.k], m = cur.k ? mist[cur.k-1] : '–';
+        return `<h3>The neuron after epoch ${cur.k} of ${hist.length-1}</h3><p style="font:13px var(--f-mono)">score = ${h.w.map((v,j)=>`${Lab.fmt(v,2)}·${names[j]}`).join(' + ').replace(/\+ -/g,'− ')} ${h.b<0?'−':'+'} ${Lab.fmt(Math.abs(h.b),2)}</p><p>Mistakes during this epoch: <b>${m}</b> of ${F.length} training points. ${mist[mist.length-1]===0 ? 'The last epoch had no mistakes, so learning stopped changing anything.' : 'It still makes mistakes at the end, so the weights keep moving.'}</p>`; },
+      get charts(){ return [{ title:'Mistakes per epoch', series:[{ label:'mistakes', values: mist, color:'c1' }], marker: Math.max(0, cur.k-1), xlabel:'epoch', yMin:0, note:'Each mistake moves the weights. Zero mistakes means the line separates the training points perfectly.' },
+        { title:'Test accuracy per epoch', series:[{ label:'test', values: acc, color:'accent' }], marker: Math.max(0, cur.k-1), xlabel:'epoch', yMin:0, yMax:1 }]; }
+    };
+  }
+});
+</script>
+</body>
+</html>

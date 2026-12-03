@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boosting (AdaBoost) Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 1: Classic supervised learning</a><span class="crumb">Algorithm 1.8 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">1.8 · Classification</p>
+<h1>Boosting (AdaBoost)</h1>
+<p class="lead">Add small, weak trees one at a time. Each new tree focuses on the points the earlier ones got wrong, and together they become strong.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Every training point starts with the same weight.</li><li>Train a tiny tree (often a single cut, a "stump") on the weighted points.</li><li>Points it gets wrong gain weight; the tree gets a say (α) based on how accurate it was.</li><li>Repeat. The final answer is a weighted vote of all the small trees.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Start with 1 round and stumps: one straight cut. Then raise the rounds to 5, 20 and 100 and watch the boundary build up.</li><li>Look at the halos around training points: bigger halos are points with more weight, the "hard" ones.</li><li>Read the error chart. Does test error keep falling, or does it rise again after many rounds?</li><li>Lower the learning rate to 0.2. It needs more rounds, but is the result smoother?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script>
+Lab.page({ id:'boosting', datasets:['circles','moons','xor','spiral','blobs','three'],
+  defaults:{ dataset:'circles', n:240, noise:0.35, test:0.3 },
+  params:[
+    { id:'rounds', label:'Boosting rounds (number of small trees)', type:'range', min:1, max:200, step:1, value:40 },
+    { id:'depth', label:'Depth of each small tree', type:'range', min:1, max:3, step:1, value:1, hint:'Depth 1 is a stump: a single cut.' },
+    { id:'lr', label:'Learning rate (shrinks each tree\'s say)', type:'range', min:0.05, max:1, step:0.05, value:1 },
+    { id:'halos', label:'Show point weights as halos', type:'check', value:true, live:true }
+  ],
+  train(X, y, p, c){
+    const n = X.length, K = c.K; let w = new Array(n).fill(1/n);
+    const learners = [], trErr = [], teErr = [];
+    const sTr = X.map(()=>new Array(K).fill(0)), sTe = c.Xte.map(()=>new Array(K).fill(0));
+    for (let m = 0; m < p.rounds; m++) {
+      const t = Lab.buildTree(X, y, K, { maxDepth:p.depth, minSplit:2, minLeaf:1, w });
+      const pred = X.map(x=>t.predict(x));
+      let err = 0; for (let i = 0; i < n; i++) if (pred[i] !== y[i]) err += w[i];
+      err = Math.max(err, 1e-10);
+      if (err >= 1 - 1/K) break;
+      const a = p.lr * (Math.log((1-err)/err) + Math.log(K-1));
+      learners.push({ t, a });
+      for (let i = 0; i < n; i++) if (pred[i] !== y[i]) w[i] *= Math.exp(a);
+      const s = w.reduce((u,v)=>u+v,0); w = w.map(v=>v/s);
+      X.forEach((x,i)=>{ sTr[i][pred[i]] += a; }); c.Xte.forEach((x,i)=>{ sTe[i][t.predict(x)] += a; });
+      trErr.push(sTr.filter((s,i)=>Lab.argmax(s)!==y[i]).length/n);
+      teErr.push(sTe.filter((s,i)=>Lab.argmax(s)!==c.yte[i]).length/c.Xte.length);
+      if (err <= 1e-10) break;
+    }
+    const total = learners.reduce((s,l)=>s+l.a,0) || 1;
+    const score = x => { const v = new Array(K).fill(0); learners.forEach(l=>{ v[l.t.predict(x)] += l.a; }); return v.map(s=>s/total); };
+    return {
+      proba: x => Lab.softmax(score(x).map(v=>v*6)), predict: x => Lab.argmax(score(x)),
+      overlay(ctx, plot, col, d, pp){ if (!pp.halos) return; ctx.save(); X.forEach((x,i)=>{ const r = Math.min(26, 3 + Math.sqrt(w[i]*n)*5); ctx.globalAlpha = .22; ctx.fillStyle = col.classes[y[i]]; ctx.beginPath(); ctx.arc(plot.sx(x[0]), plot.sy(x[1]), r, 0, 7); ctx.fill(); }); ctx.restore(); },
+      info: () => `<h3>${learners.length} small trees</h3><div class="scroll"><table class="plain"><tr><th>round</th><th>say (α)</th><th>first cut</th></tr>${learners.slice(0,6).map((l,i)=>`<tr><td>${i+1}</td><td>${Lab.fmt(l.a,2)}</td><td>${l.t.root.leaf?'none':(['x₁','x₂'][l.t.root.feature]+' ≤ '+Lab.fmt(l.t.root.thr,2))}</td></tr>`).join('')}</table></div>${learners.length>6?'<p>First 6 rounds shown.</p>':''}`,
+      charts: [{ title:'Error after each round', series:[{label:'training', values:trErr, color:'c0'},{label:'test', values:teErr, color:'c1'}], xlabel:'round', yMin:0, note:'<span class="cls" style="background:var(--c0)"></span>training error <span class="cls" style="background:var(--c1);margin-left:10px"></span>test error' }]
+    };
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feature scaling Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 0: Foundations</a><span class="crumb">Lab 0.8 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">0.8 · Preparing data</p>
+<h1>Feature scaling</h1>
+<p class="lead">When one feature is measured in much bigger numbers than another, gradient descent zig-zags and crawls. Scaling the features to the same spread makes the loss bowl round and training fast.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>The model predicts y = w₁·x₁ + w₂·x₂. x₁ runs from −1 to 1; x₂ can run up to ±100.</li><li>A big feature makes the loss very steep in its weight's direction and flat in the other. The landscape becomes a long, thin valley.</li><li>Gradient descent must use a tiny learning rate to avoid bouncing out of the steep direction, so it barely moves along the flat one.</li><li>Standardising (subtract the mean, divide by the spread) makes every feature range about −1 to 1, and the valley becomes a round bowl.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Pick "x₂ is 10× bigger" with scaling off. Watch the path bounce across the valley. Now tick scaling.</li><li>With "x₂ is 100× bigger" and no scaling, find any learning rate that converges in 100 steps. It is very hard.</li><li>Look at the left view: it is drawn with equal axes, so the unscaled data looks like a thin vertical line.</li><li>Compare the "steps to converge" tiles: they always show both versions.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "vectors", "num": "0.1", "name": "Data as vectors"}, {"id": "distance", "num": "0.2", "name": "Distance and similarity"}, {"id": "loss", "num": "0.3", "name": "Loss functions"}, {"id": "gradient-descent", "num": "0.4", "name": "Gradient descent"}, {"id": "cross-validation", "num": "0.5", "name": "Train/test and cross-validation"}, {"id": "bias-variance", "num": "0.6", "name": "Bias and variance"}, {"id": "metrics", "num": "0.7", "name": "Evaluation metrics"}, {"id": "feature-scaling", "num": "0.8", "name": "Feature scaling"}];
+Lab.MODULE_NAME = "Module 0: Foundations";
+function mk(S, label){ return { label, dim:'feat', S, gen(n, s, r){ const X = [], y = []; for (let i = 0; i < n; i++) { const a = r()*2-1, b = (r()*2-1)*S; X.push([a, b]); y.push(0.8*a + 0.6*b/S + Lab.gauss(r)*(0.02+0.3*s)); } return { X, y }; },
+  thumb(c, col){ const r = Lab.rng(3); for (let i = 0; i < 70; i++) { const a = r()*2-1, b = (r()*2-1); c.fillStyle = Lab.rampColor((0.8*a+0.6*b+1.4)/2.8); c.beginPath(); c.arc(72 + a*60/Math.max(1, Math.sqrt(S)), 72 - b*60, 3.4, 0, 7); c.fill(); } } }; }
+const SETS = { same: mk(1, 'Same ranges'), ten: mk(10, 'x₂ is 10× bigger'), hundred: mk(100, 'x₂ is 100× bigger') };
+function prep(X, scale){ const mu = [0,1].map(j=>X.reduce((s,x)=>s+x[j],0)/X.length), sd = mu.map((m,j)=>Math.sqrt(X.reduce((s,x)=>s+(x[j]-m)**2,0)/X.length)||1); return x => scale ? [(x[0]-mu[0])/sd[0], (x[1]-mu[1])/sd[1]] : x; }
+function run(X, y, scale, lr, steps){
+  const t = prep(X, scale), F = X.map(t), ym = scale ? y.reduce((a,b)=>a+b,0)/y.length : 0, n = F.length;
+  let A = [[0,0],[0,0]], v = [0,0]; F.forEach((f,i)=>{ for (let a = 0; a < 2; a++) { v[a] += f[a]*(y[i]-ym)/n; for (let b = 0; b < 2; b++) A[a][b] += f[a]*f[b]/n; } });
+  const opt = Lab.solve(A, v), J = (w)=>F.reduce((s,f,i)=>s+(w[0]*f[0]+w[1]*f[1]-(y[i]-ym))**2,0)/n, best = J(opt);
+  let w = [0,0]; const path = [w.slice()], loss = [J(w)]; let conv = -1, div = false;
+  for (let s = 1; s <= steps; s++) { const g = [0,1].map(a=>2*(A[a][0]*w[0]+A[a][1]*w[1]-v[a])); w = [w[0]-lr*g[0], w[1]-lr*g[1]]; path.push(w.slice()); const l = J(w); loss.push(l);
+    if (!isFinite(l) || l > 1e8) { div = true; break; } if (conv < 0 && l <= best*1.02 + 1e-6) conv = s; }
+  return { path, loss, opt, J, best, conv, div, t, ym };
+}
+Lab.unsup({ id:'feature-scaling', sets: SETS, defaults:{ dataset:'ten', n:120, noise:0.2 }, mainKind:'custom', mainAspect:1,
+  mainTitle:(d,p,m)=>p.scale && m ? 'The features after scaling (equal axes)' : 'The raw features x₁ and x₂ (equal axes)',
+  readout:()=>'Colour shows the target y. Rings are test points.', legend:()=>'',
+  params:[
+    { id:'scale', label:'Standardise the features first', type:'check', value:false },
+    { id:'lr', label:'Learning rate', type:'range', min:-3, max:0, step:0.05, value:-1.7, log:true },
+    { id:'steps', label:'Number of steps', type:'range', min:5, max:400, step:5, value:200 },
+    { id:'frame', label:'Replay: show step', type:'range', min:0, max:100, step:1, value:100, live:true, show:v=>v+'%' }
+  ],
+  drawMain(g, col, data, p, model){
+    const ctx = g.ctx, t = model ? model.cur.t : (x=>x), all = data.Xtr.concat(data.Xte).map(t), ys = data.ytr.concat(data.yte);
+    const R = Math.max(...all.map(a=>Math.max(Math.abs(a[0]), Math.abs(a[1])))) * 1.08, X = v=>g.w/2 + v/R*g.w/2*0.92, Y = v=>g.h/2 - v/R*g.h/2*0.92;
+    const lo = Math.min(...ys), hi = Math.max(...ys);
+    ctx.strokeStyle = col.grid; ctx.beginPath(); ctx.moveTo(0, g.h/2); ctx.lineTo(g.w, g.h/2); ctx.moveTo(g.w/2, 0); ctx.lineTo(g.w/2, g.h); ctx.stroke();
+    ctx.fillStyle = col.muted; ctx.font = '10.5px "IBM Plex Mono", monospace'; ctx.fillText(Lab.fmt(R,1), g.w-34, g.h/2+14); ctx.fillText(Lab.fmt(R,1), g.w/2+4, 14);
+    all.forEach((a,i)=>{ const c2 = Lab.rampColor((ys[i]-lo)/(hi-lo||1)); ctx.beginPath(); ctx.arc(X(a[0]), Y(a[1]), 4, 0, 7); if (i >= data.Xtr.length) { ctx.strokeStyle = c2; ctx.lineWidth = 1.8; ctx.stroke(); } else { ctx.fillStyle = c2; ctx.fill(); } });
+    ctx.fillStyle = col.ink; ctx.font = '600 12px "IBM Plex Sans", sans-serif'; ctx.fillText('x₁ →', g.w-36, g.h/2-6); ctx.fillText('↑ x₂', g.w/2+6, 28);
+  },
+  fit(X, p, c){
+    const y = c.ytr, cur = run(X, y, p.scale, p.lr, p.steps), other = run(X, y, !p.scale, p.lr, p.steps);
+    const at = fr => Math.round(fr/100*(cur.path.length-1));
+    const conv = r => r.div ? 'diverged' : r.conv < 0 ? 'not yet' : r.conv;
+    const sc = p.scale ? cur : other, un = p.scale ? other : cur;
+    const teLoss = (r, w) => c.Xte.reduce((s,x,i)=>{ const f = r.t(x); return s + (w[0]*f[0]+w[1]*f[1]+r.ym - c.yte[i])**2; }, 0)/c.Xte.length;
+    return { cur,
+      second:{ title: (p.scale ? 'Loss landscape after scaling' : 'Loss landscape without scaling') + ' (w₁ across, w₂ up)', aspect:1, draw(g, col, data, pp){
+        const ctx = g.ctx, o = cur.opt, sx = Math.max(Math.abs(o[0]), 0.3)*2.2, sy = Math.max(Math.abs(o[1]), Math.abs(o[0])/ (p.scale?1:1))*2.2;
+        const span = p.scale ? Math.max(sx, sy) : null, WX = [-(span||sx)*0.6, (span||sx)*1.1], WY = [-(span||Math.max(Math.abs(o[1])*2.2, 1e-3))*0.6, (span||Math.max(Math.abs(o[1])*2.2,1e-3))*1.1];
+        const G = 70, vals = []; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) vals.push(Math.log(1e-4 + cur.J([WX[0]+(i+.5)/G*(WX[1]-WX[0]), WY[1]-(j+.5)/G*(WY[1]-WY[0])])));
+        const lo = Math.min(...vals), hi = Math.max(...vals), off = document.createElement('canvas'); off.width = G; off.height = G;
+        const ox = off.getContext('2d'), img = ox.createImageData(G, G), A = Lab.hexRgb(col.accent), P = Lab.hexRgb(col.plot);
+        vals.forEach((v,k)=>{ const t = 1-(v-lo)/(hi-lo||1); for (let m = 0; m < 3; m++) img.data[k*4+m] = P[m]*(1-t*0.6) + A[m]*t*0.6; img.data[k*4+3] = 255; });
+        ox.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, g.w, g.h);
+        const X = w=>(w-WX[0])/(WX[1]-WX[0])*g.w, Y = w=>g.h-(w-WY[0])/(WY[1]-WY[0])*g.h, f = at(pp.frame);
+        ctx.strokeStyle = col.bad; ctx.lineWidth = 1.6; ctx.beginPath(); cur.path.slice(0,f+1).forEach((w,k)=>{ const a = Math.max(-50,Math.min(g.w+50,X(w[0]))), b = Math.max(-50,Math.min(g.h+50,Y(w[1]))); k ? ctx.lineTo(a,b) : ctx.moveTo(a,b); }); ctx.stroke();
+        const w = cur.path[f]; ctx.fillStyle = col.bad; ctx.beginPath(); ctx.arc(X(w[0]), Y(w[1]), 5.5, 0, 7); ctx.fill();
+        ctx.strokeStyle = col.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(o[0])-7, Y(o[1])); ctx.lineTo(X(o[0])+7, Y(o[1])); ctx.moveTo(X(o[0]), Y(o[1])-7); ctx.lineTo(X(o[0]), Y(o[1])+7); ctx.stroke();
+        ctx.fillStyle = col.muted; ctx.font = '10.5px "IBM Plex Mono", monospace'; ctx.fillText(`w₂ axis: ${Lab.fmt(WY[0],3)} to ${Lab.fmt(WY[1],3)}`, 6, 14); ctx.fillText(`w₁ axis: ${Lab.fmt(WX[0],2)} to ${Lab.fmt(WX[1],2)}`, 6, g.h-6);
+      } },
+      results: (d, pp) => { const f = at(pp.frame), w = cur.path[f];
+        return `<div class="tiles"><div class="tile"><span class="k">Steps to converge, scaled</span><span class="v">${conv(sc)}</span><span class="s">same learning rate</span></div><div class="tile"><span class="k">Steps to converge, not scaled</span><span class="v">${conv(un)}</span><span class="s">same learning rate</span></div><div class="tile"><span class="k">Training loss at step ${f}</span><span class="v">${Lab.fmt(cur.loss[Math.min(f, cur.loss.length-1)],4)}</span><span class="s">best possible ${Lab.fmt(cur.best,4)}</span></div><div class="tile test"><span class="k">Test loss at step ${f}</span><span class="v">${isFinite(w[0]) ? Lab.fmt(teLoss(cur, w),4) : '∞'}</span><span class="s">on ${c.Xte.length} unseen points</span></div></div>`; },
+      charts:[{ title:'Training loss: scaled vs not scaled', series:[{ label:'scaled', values: sc.loss, color:'c0' }, { label:'not scaled', values: un.loss, color:'c1' }], xlabel:'step', yMin:0, yMax: Math.max(sc.loss[0], un.loss[0])*1.1, note:'<span class="cls" style="background:var(--c0)"></span>scaled <span class="cls" style="background:var(--c1);margin-left:10px"></span>not scaled (same learning rate)' }]
+    };
+  }
+});
+</script>
+</body>
+</html>

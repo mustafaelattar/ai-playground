@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deep CNNs and skip connections (ResNet) Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 4: Convolutional networks and computer vision</a><span class="crumb">Lab 4.5 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">4.5 · Going deeper</p>
+<h1>Deep CNNs and skip connections (ResNet)</h1>
+<p class="lead">More layers should mean more power, yet very deep plain networks are often harder to train than shallow ones: every layer scrambles the signal a little, and the error signal has to come back through all of them. ResNet adds skip connections, shortcuts that let each block start out as "do nothing", and depth starts to help again.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>A plain network passes the picture through convolution after convolution: x → layer → layer → …</li><li>In training, the error signal (the gradient) travels backwards through every layer and gets multiplied at each one. Through many layers it gets noisy, and it can shrink or blow up, so training stalls or jumps around.</li><li>A residual block adds its input back to its output: out = layer(x) + x. The "+ x" is a skip connection.</li><li>Each block starts with small weights, so at first it barely changes x: a 12-layer ResNet starts out behaving like a shallow network and adds depth only where it helps.</li><li>Both versions here use plain gradient descent with momentum (no Adam), the same pictures, the same depth and the same number of weights.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Start with depth 4: both versions do about as well.</li><li>Use depth 12 or 14. Compare the loss curves: which one falls steadily, and which one stalls or jumps around?</li><li>Look at the gradient bars: in the plain network, how different are the first and last layers?</li><li>Lower the learning rate. Does the plain network catch up, or does it just get slower?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="cnn.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "image-grid", "num": "4.1", "name": "Image as numbers"}, {"id": "convolution", "num": "4.2", "name": "Convolution"}, {"id": "pooling", "num": "4.3", "name": "Pooling and stride"}, {"id": "cnn", "num": "4.4", "name": "CNN (LeNet-style)"}, {"id": "deep-cnn", "num": "4.5", "name": "Deep CNNs and ResNet"}, {"id": "transfer-learning", "num": "4.6", "name": "Transfer learning"}, {"id": "object-detection", "num": "4.7", "name": "Object detection"}, {"id": "segmentation", "num": "4.8", "name": "Segmentation (U-Net)"}, {"id": "saliency", "num": "4.9", "name": "Saliency and Grad-CAM"}, {"id": "adversarial", "num": "4.10", "name": "Adversarial examples"}];
+Lab.MODULE_NAME = "Module 4: Convolutional networks and computer vision";
+const S = 10;
+const sets = { bars: { label: 'Bars, crosses, squares, rings', dim: 0, gen: (n, s, r) => Lab.makeImages('bars', n, S, 0.3 + s, r), thumb: Lab.imageThumb('bars') },
+  shapes: { label: 'Four shapes', dim: 0, gen: (n, s, r) => Lab.makeImages('shapes', n, S, 0.3 + s, r), thumb: Lab.imageThumb('shapes') } };
+function build(depth, w, skip, r) {
+  const spec = [['conv', w, 3], ['relu']];
+  for (let i = 1; i < depth; i++) {
+    const inIdx = spec.length; spec.push(['conv', w, 3, 1]); spec.push(['relu']);
+    if (skip) spec.push(['add', inIdx]);
+    if (skip) spec[spec.length - 3][4] = 0.1;
+  }
+  spec.push(['pool'], ['dense', 4]);
+  return Lab.CNN.create(spec, { c: 1, h: S, w: S }, r);
+}
+Lab.unsup({ id: 'deep-cnn', sets, defaults: { dataset: 'bars', n: 200, noise: 0.3, test: 0.25 }, slow: true, slowText: 'Training a plain network and a ResNet…',
+  dataFields: { n: 'Training images', nMin: 120, nMax: 480, nStep: 40, noise: 'Distortion', noiseShort: 'Distortion' },
+  mainKind: 'custom', mainAspect: 0.85, mainTitle: (d, p) => `Gradient strength in each layer (first epoch), ${p.depth} conv layers`,
+  legend: () => '<span class="sw"><span class="dot" style="background:var(--c1)"></span>plain network</span><span class="sw"><span class="dot" style="background:var(--c0)"></span>ResNet (with skips)</span>',
+  readout: () => 'Bars on the left are the layers nearest the input, the ones that suffer most.',
+  params: [
+    { id: 'depth', label: 'Convolution layers', type: 'range', min: 2, max: 14, step: 2, value: 12 },
+    { id: 'w', label: 'Filters per layer', type: 'range', min: 3, max: 6, step: 1, value: 4 },
+    { id: 'epochs', label: 'Epochs', type: 'range', min: 2, max: 12, step: 1, value: 6 },
+    { id: 'lr', label: 'Learning rate (SGD with momentum)', type: 'range', min: -2.5, max: -1.2, step: 0.1, value: -1.5, log: true }
+  ],
+  drawMain(g, col, data, p, m) {
+    if (!m) return; const ctx = g.ctx, n = m.gp.length, all = m.gp.concat(m.gr).filter((v) => v > 0);
+    const lo = Math.log10(Math.min(...all)) - 0.2, hi = Math.log10(Math.max(...all)) + 0.2, L = 44, B = 30, T = 14, ph = g.h - B - T, pw = g.w - L - 10, bw = pw / n;
+    ctx.font = '10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = col.muted; ctx.strokeStyle = col.grid;
+    for (let e = Math.ceil(lo); e <= hi; e++) { const y = T + ph * (1 - (e - lo) / (hi - lo)); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke(); ctx.fillText('1e' + e, 4, y + 3); }
+    [[m.gp, col.c1, 0], [m.gr, col.c0, 1]].forEach(([arr, c, j]) => arr.forEach((v, i) => { const hgt = ph * (Math.log10(Math.max(v, 10 ** lo)) - lo) / (hi - lo); ctx.fillStyle = c; ctx.fillRect(L + i * bw + 3 + j * (bw - 6) / 2, T + ph - hgt, (bw - 6) / 2, hgt); }));
+    ctx.fillStyle = col.muted; ctx.textAlign = 'center'; for (let i = 0; i < n; i++) ctx.fillText(String(i + 1), L + (i + 0.5) * bw, g.h - 14); ctx.fillText('layer (1 = nearest the input) →', L + pw / 2, g.h - 2); ctx.textAlign = 'left';
+  },
+  fit(X, p, ctx) {
+    const d = ctx.api.data, out = {};
+    [['plain', false], ['res', true]].forEach(([nm, skip]) => {
+      const net = build(p.depth, p.w, skip, Lab.rng(ctx.seed + 5));
+      const h = Lab.CNN.train(net, d.Xtr, d.ytr, { epochs: p.epochs, lr: p.lr, batch: 16, rng: Lab.rng(ctx.seed + 9), Xte: d.Xte, Yte: d.yte, gradStats: true, opt: 'sgd' });
+      const g0 = h.grads[0] || []; const conv = net.layers.map((l, i) => l.type === 'conv' ? i : -1).filter((i) => i >= 0);
+      out[nm] = { h, g: conv.map((li) => { const s = g0.find((q) => q[0] === li); return s ? s[1] : 0; }) };
+    });
+    const P = out.plain.h, R = out.res.h;
+    return { gp: out.plain.g, gr: out.res.g,
+      results: () => `<div class="tiles"><div class="tile"><span class="k">Plain network, test</span><span class="v">${(P.teAcc.at(-1) * 100).toFixed(1)}%</span><span class="s">training ${(P.trAcc.at(-1) * 100).toFixed(0)}%</span></div>` +
+        `<div class="tile test"><span class="k">ResNet, test</span><span class="v">${(R.teAcc.at(-1) * 100).toFixed(1)}%</span><span class="s">training ${(R.trAcc.at(-1) * 100).toFixed(0)}%</span></div>` +
+        `<div class="tile"><span class="k">Layer-1 gradient, plain</span><span class="v">${out.plain.g[0].toExponential(1)}</span><span class="s">how hard the first layer is pushed</span></div>` +
+        `<div class="tile"><span class="k">Layer-1 gradient, ResNet</span><span class="v">${out.res.g[0].toExponential(1)}</span><span class="s">${out.res.g[0] > out.plain.g[0] * 1.5 ? Math.round(out.res.g[0] / out.plain.g[0]) + '× stronger' : 'about the same'}</span></div></div>` +
+        `<p class="status">Same data, same depth, same number of weights. The only difference is the skip connections.</p>`,
+      info: () => `<h3>The two networks</h3><p class="mono">Plain: input → [conv → ReLU] × ${p.depth} → pool → dense</p><p class="mono">ResNet: input → conv → ReLU → [conv → ReLU → + input of the block] × ${p.depth - 1} → pool → dense</p><p>Each "+" is a skip connection. It adds no weights at all.</p>`,
+      charts: [{ title: 'Loss while training', series: [{ label: 'plain', values: P.tr, color: 'c1' }, { label: 'ResNet', values: R.tr, color: 'c0' }], xlabel: 'epoch', yMin: 0, note: '<span class="cls" style="background:var(--c1)"></span>plain <span class="cls" style="background:var(--c0)"></span>ResNet (training loss)' },
+               { title: 'Test accuracy while training', series: [{ label: 'plain', values: P.teAcc, color: 'c1' }, { label: 'ResNet', values: R.teAcc, color: 'c0' }], xlabel: 'epoch', yMin: 0, yMax: 1 }],
+      second: { title: 'Training loss: plain vs ResNet', aspect: 0.85, draw(g, col) {
+        const n = P.tr.length, mx = Math.max(...P.tr, ...R.tr);
+        Lab.plotXY(g.ctx, { x: 0, y: 0, w: g.w, h: g.h }, { xr: [1, Math.max(2, n)], yr: [0, mx * 1.05], xlabel: 'epoch', ylabel: 'loss', xticks: [...Array(n).keys()].map((i) => i + 1), xfmt: (v) => v, series: [{ label: 'plain', color: 'c1', dots: true, points: P.tr.map((v, i) => [i + 1, v]) }, { label: 'ResNet', color: 'c0', dots: true, points: R.tr.map((v, i) => [i + 1, v]) }] }, col);
+      } } };
+  },
+  statusText: (d) => `Trained two networks on ${d.Xtr.length} images, tested on ${d.Xte.length}`
+});
+</script>
+</body>
+</html>

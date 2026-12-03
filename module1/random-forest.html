@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Random forest Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 1: Classic supervised learning</a><span class="crumb">Algorithm 1.7 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">1.7 · Classification</p>
+<h1>Random forest</h1>
+<p class="lead">Train many different trees and let them vote. Each tree is a bit wrong in its own way, and the errors cancel out.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Bagging: each tree trains on a random sample of the training points, drawn with replacement.</li><li>Feature randomness: at each split a tree may only look at a random subset of the features.</li><li>Each tree grows on its own, usually fairly deep.</li><li>To predict, every tree votes and the forest reports the share of votes for each class.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Tick "Show one tree" and step through trees 1, 2, 3. Each is jagged and different. Untick it to see the smooth vote.</li><li>Compare 1 tree with 50 trees at the same depth. Which has the better test accuracy?</li><li>Turn off bootstrap sampling and set features per split to both. Every tree becomes the same, and the forest is just one tree.</li><li>The faded areas show where trees disagree. Are your mistakes mostly there?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script>
+Lab.page({ id:'random-forest', datasets:['moons','circles','spiral','xor','blobs','three'],
+  defaults:{ dataset:'moons', n:240, noise:0.4, test:0.3 },
+  params:[
+    { id:'trees', label:'Number of trees', type:'range', min:1, max:100, step:1, value:30 },
+    { id:'maxDepth', label:'Maximum depth of each tree', type:'range', min:1, max:14, step:1, value:7 },
+    { id:'maxFeatures', label:'Features each split may look at', type:'select', value:'1', options:[['1','One random feature'],['2','Both features']] },
+    { id:'bootstrap', label:'Bootstrap sampling (each tree sees a random sample)', type:'check', value:true },
+    { id:'single', label:'Show one tree instead of the whole forest', type:'check', value:false, live:true },
+    { id:'which', label:'Which tree', type:'range', min:1, max:100, step:1, value:1, live:true, when:p=>p.single }
+  ],
+  train(X, y, p, c){
+    const forest = [];
+    for (let t = 0; t < p.trees; t++) {
+      let Xb = X, yb = y;
+      if (p.bootstrap) { const idx = X.map(()=>Math.floor(c.rng()*X.length)); Xb = idx.map(i=>X[i]); yb = idx.map(i=>y[i]); }
+      forest.push(Lab.buildTree(Xb, yb, c.K, { maxDepth:p.maxDepth, minSplit:2, minLeaf:1, maxFeatures:+p.maxFeatures, rng:c.rng }));
+    }
+    const live = {}; // read the "single tree" switches at draw time
+    const pick = () => forest[Math.min(forest.length, live.which||1) - 1];
+    const vote = x => { const v = new Array(c.K).fill(0); forest.forEach(t=>{ v[t.predict(x)] += 1; }); return v.map(s=>s/forest.length); };
+    return {
+      proba(x){ return live.single ? pick().proba(x) : vote(x); },
+      predict(x){ return Lab.argmax(this.proba(x)); },
+      view(pp){ live.single = pp.single; live.which = pp.which; },
+      overlay(ctx, plot, col, d, pp){ if (pp.single) Lab.drawTreeSplits(ctx, plot, pick().root, col.ink); },
+      info: () => { const lv = forest.map(t=>t.stats.leaves); return `<h3>The forest</h3><p>${forest.length} trees with ${Math.min(...lv)} to ${Math.max(...lv)} leaves each (average ${Math.round(lv.reduce((a,b)=>a+b,0)/lv.length)}). ${live.single ? `Showing tree ${Math.min(forest.length, live.which)} on its own.` : 'Showing the vote of all trees: strong colour means the trees agree.'}</p><p>Note: the results above always describe what the plot shows.</p>`; }
+    };
+  }
+});
+</script>
+</body>
+</html>

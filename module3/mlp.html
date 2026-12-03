@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multi-layer perceptron Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 3: Neural networks</a><span class="crumb">Lab 3.3 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">3.3 · Networks</p>
+<h1>Multi-layer perceptron</h1>
+<p class="lead">Stack layers of neurons and the network can bend its boundary into almost any shape. Build one, train it, and replay how the boundary forms.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Inputs go in on the left. Each hidden layer mixes the previous layer's outputs with its own weights, then applies the activation.</li><li>The output layer gives a score per class, turned into probabilities with softmax.</li><li>Training repeats: take a small batch of points, measure the loss (how wrong the probabilities are), and move every weight a little downhill (backpropagation, lab 3.4).</li><li>The diagram shows the weights: blue lines are positive, orange negative, and thicker means bigger.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Spiral with 1 layer of 4 neurons: it cannot fit. Add layers and neurons until it can.</li><li>Replay the training with the slider. The boundary starts nearly flat and slowly curls.</li><li>Feed in extra features (squares, or sines) and see how a tiny network suddenly copes with circles or spirals.</li><li>Make the batch size 1 and then 64. Smaller batches give noisier but more frequent updates.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="nn.js"></script>
+<script src="nnlab.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "perceptron", "num": "3.1", "name": "Perceptron"}, {"id": "activations", "num": "3.2", "name": "Activation functions"}, {"id": "mlp", "num": "3.3", "name": "Multi-layer perceptron"}, {"id": "backprop", "num": "3.4", "name": "Backpropagation"}, {"id": "optimizers", "num": "3.5", "name": "Optimisers"}, {"id": "regularisation", "num": "3.6", "name": "Regularisation"}, {"id": "deep-networks", "num": "3.7", "name": "Deep networks"}];
+Lab.MODULE_NAME = "Module 3: Neural networks";
+Lab.page({ id:'mlp', datasets:['spiral','circles','moons','xor','three'], defaults:{ dataset:'spiral', n:260, noise:0.15 },
+  params:[
+    { id:'features', label:'Inputs', type:'select', value:'xy', options: Object.keys(Lab.FEATURES).map(k=>[k, Lab.FEATURES[k].label]) },
+    { id:'layers', label:'Hidden layers', type:'range', min:1, max:4, step:1, value:2 },
+    { id:'width', label:'Neurons per hidden layer', type:'range', min:2, max:16, step:1, value:12 },
+    { id:'act', label:'Activation', type:'select', value:'tanh', options: Lab.actOptions(['tanh','relu','sigmoid','leaky']) },
+    { id:'lr', label:'Learning rate (Adam)', type:'range', min:-3, max:-0.5, step:0.1, value:-1.5, log:true },
+    { id:'batch', label:'Batch size', type:'select', value:'16', options:[['1','1'],['4','4'],['16','16'],['64','64']] },
+    { id:'epochs', label:'Epochs', type:'range', min:10, max:400, step:10, value:300 },
+    { id:'frame', label:'Replay: show training at', type:'range', min:0, max:100, step:1, value:100, live:true, show:v=>v+'%' }
+  ],
+  train(X, y, p, c){
+    const res = Lab.trainNet(X, y, c.K, { hidden: Array(p.layers).fill(p.width), act:p.act, init: p.act==='relu'||p.act==='leaky' ? 'he' : 'xavier', lr:p.lr, epochs:p.epochs, batch:+p.batch, opt:'adam', features:p.features, rng:c.rng, Xte:c.Xte, yte:c.yte });
+    const nW = res.net.W.reduce((s,m)=>s + m.length*m[0].length, 0) + res.net.b.reduce((s,v)=>s+v.length, 0);
+    let snap = { epoch: res.hist.tr.length, net: res.net };
+    const m = Lab.nnModel(res, {
+      view(pp){ snap = Lab.snapAt(res, pp.frame); m.cur.net = snap.net; },
+      info: () => { const e = snap.epoch, h = res.hist; return `<h3>Network at epoch ${e} of ${h.tr.length}</h3><p>${res.sizes.join(' → ')} neurons, <b>${nW}</b> weights and biases to learn.${e ? ` Training loss ${Lab.fmt(h.tr[e-1],3)}, test accuracy ${Math.round(h.teAcc[e-1]*100)}%.` : ' Before any training the weights are random.'}</p><canvas class="netcv" id="netcv" aria-label="Network diagram"></canvas>`; },
+      afterInfo(el){ const cv = el.querySelector('#netcv'); if (cv) Lab.drawNet(cv, snap.net, { inNames: Lab.FEATURES[p.features].names, radius: res.sizes.some(s=>s>10) ? 6 : 9 }); },
+      get charts(){ return Lab.lossCharts(res, Math.max(0, snap.epoch-1)); }
+    });
+    return m;
+  }
+});
+</script>
+</body>
+</html>

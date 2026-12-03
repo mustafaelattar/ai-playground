@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polynomial regression Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 1: Classic supervised learning</a><span class="crumb">Algorithm 1.2 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">1.2 · Regression</p>
+<h1>Polynomial regression</h1>
+<p class="lead">Give linear regression curved features (x², x³ …) and it can bend. The degree controls how flexible the curve is, and too much flexibility memorises the noise.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Each x is expanded into features 1, x, x², …, xᵈ, where d is the degree.</li><li>Ordinary linear regression is then fitted on those features, so the result is a curve.</li><li>Low degree: the curve is too stiff and misses the pattern (underfitting).</li><li>High degree: the curve wiggles through every training point but fails on test points (overfitting).</li></ol></div>
+<div><h2>Try this</h2><ul><li>On the Wave, move the degree from 1 to 15. Watch the error-vs-degree chart: training error keeps falling, test error goes down then up.</li><li>Find the degree with the lowest test error. That is the sweet spot.</li><li>Set the degree to 15 and lower the number of points to 20. The curve goes wild between points.</li><li>Choose Pure noise. Any curve that looks like a pattern is overfitting.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script>
+function fitPoly(x, y, deg){ const c = Lab.lstsq(x.map(v=>Lab.poly1(v,deg)), y, 1e-9); return v => Lab.dot(c, Lab.poly1(v,deg)); }
+function mseOf(f, x, y){ let s=0; x.forEach((v,i)=>{ const e=f(v)-y[i]; s+=e*e; }); return s/x.length; }
+Lab.page({ id:'polynomial-regression', kind:'regression', datasets:['sine','cubic','quadratic','step','noisy','linear'],
+  defaults:{ dataset:'sine', n:40, noise:0.3, test:0.3 },
+  params:[
+    { id:'deg', label:'Polynomial degree', type:'range', min:1, max:15, step:1, value:3, hint:'Degree 1 is a straight line. Each step up adds one more bend.' }
+  ],
+  train(x, y, p, ctx){
+    const c = Lab.lstsq(x.map(v=>Lab.poly1(v,p.deg)), y, 1e-9);
+    const tr = [], te = [];
+    for (let d = 1; d <= 15; d++) { const f = fitPoly(x, y, d); tr.push(mseOf(f, x, y)); te.push(mseOf(f, ctx.Xte, ctx.yte)); }
+    const terms = c.map((v,i)=> i===0 ? Lab.fmt(v,2) : `${v<0?'−':'+'} ${Lab.fmt(Math.abs(v),2)}x${i>1?'<sup>'+i+'</sup>':''}`).join(' ');
+    const best = te.indexOf(Math.min(...te)) + 1;
+    return {
+      predict: v => Lab.dot(c, Lab.poly1(v,p.deg)),
+      info: () => `<h3>Learned curve (${c.length} numbers)</h3><p class="eq">ŷ = ${terms}</p><p>Lowest test error on this sample is at degree ${best}.</p>`,
+      charts: [{ title:'Error vs degree', xs:[...Array(15).keys()].map(i=>i+1), series:[{label:'training', values:tr, color:'c0'},{label:'test', values:te, color:'c1'}], marker:p.deg-1, xlabel:'degree', yMin:0, yMax: Math.max(te[0], tr[0])*2.2, note:'<span class="cls" style="background:var(--c0)"></span>training error <span class="cls" style="background:var(--c1);margin-left:10px"></span>test error. The dashed line is your current degree.' }]
+    };
+  }
+});
+</script>
+</body>
+</html>

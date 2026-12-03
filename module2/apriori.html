@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Association rules (Apriori) Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 2: Unsupervised learning</a><span class="crumb">Algorithm 2.8 · Stretch</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">2.8 · Association rules</p>
+<h1>Association rules (Apriori)</h1>
+<p class="lead">Find "people who buy X also buy Y" patterns in shopping baskets. Apriori counts which item combinations are common, then turns them into rules.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Support: the share of baskets that contain an itemset. Keep single items with enough support.</li><li>Apriori trick: a combination can only be common if all its parts are common, so grow pairs from common items, triples from common pairs, and so on.</li><li>Turn each common itemset into rules A → B. Confidence = how often B is in the basket when A is.</li><li>Lift compares that with how popular B is anyway. Lift above 1 means A really makes B more likely.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Lower the minimum support and watch the number of itemsets and rules grow quickly.</li><li>Raise the random extra items. Do the rules found on training baskets still hold on the test baskets?</li><li>Sort by lift instead of confidence. Popular items such as milk can give high confidence with a lift near 1.</li><li>In the basket grid, the highlighted rows are baskets where the top rule appears.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+const SHOPS = {
+  grocery: { label:'Grocery', items:['bread','butter','milk','cereal','pasta','tomato sauce','cheese','chips','soda','eggs'], patterns:[[0,1],[2,3],[4,5,6],[7,8],[9,0,2]] },
+  school: { label:'Stationery', items:['notebook','pen','pencil','eraser','ruler','glue','scissors','markers','folder','calculator'], patterns:[[2,3],[5,6],[0,1],[4,9],[7,8,0]] },
+  cafe: { label:'Café', items:['coffee','croissant','tea','muffin','juice','sandwich','water','cookie','cake','milkshake'], patterns:[[0,1],[2,3],[5,6],[8,0],[9,7]] }
+};
+Object.values(SHOPS).forEach(S=>{
+  S.dim = 'basket';
+  S.gen = (n, s, r) => { const X = [], y = []; for (let b = 0; b < n; b++) { const set = new Set(), pt = Math.floor(r()*S.patterns.length); S.patterns[pt].forEach(i=>{ if (r() < .88) set.add(i); }); if (r() < .4) S.patterns[Math.floor(r()*S.patterns.length)].forEach(i=>{ if (r() < .88) set.add(i); }); S.items.forEach((_,i)=>{ if (r() < 0.02 + 0.22*s) set.add(i); }); if (!set.size) set.add(Math.floor(r()*S.items.length)); X.push([...set].sort((a,b)=>a-b)); y.push(pt); } return { X, y }; };
+  S.thumb = (c, col) => { const d = S.gen(16, 0.1, Lab.rng(3)); d.X.forEach((b,row)=>b.forEach(i=>{ c.fillStyle = col.k[d.y[row]%8]; c.fillRect(12 + i*12, 10 + row*7.8, 10, 6); })); };
+});
+const name = (S, set) => set.map(i=>S.items[i]).join(' + ');
+Lab.unsup({ id:'apriori', sets: SHOPS, defaults:{ dataset:'grocery', n:300, noise:0.2 }, mainKind:'custom', mainAspect:1,
+  step1:'Choose the shop (the data)',
+  dataFields:{ n:'Number of shopping baskets', nMin:50, nMax:600, noise:'Random extra items', noiseHint:'Items thrown into baskets at random, unrelated to any habit.', testHint:'Rules found on training baskets are checked on these.' },
+  trainWord:'Find rules & test', trainLabel:'Find rules &amp; test',
+  mainTitle:(d)=>'Training baskets: one row per basket (first 36)',
+  readout:()=>'Highlighted rows contain the top rule. Each column is one product.',
+  statusText:(d)=>`Mined ${d.Xtr.length} training baskets, then checked on ${d.Xte.length} unseen baskets`,
+  legend:()=> '',
+  params:[
+    { id:'sup', label:'Minimum support', type:'range', min:0.02, max:0.4, step:0.01, value:0.08, show:v=>Math.round(v*100)+'% of baskets' },
+    { id:'conf', label:'Minimum confidence', type:'range', min:0.2, max:1, step:0.05, value:0.6, show:v=>Math.round(v*100)+'%' },
+    { id:'maxLen', label:'Largest itemset', type:'range', min:2, max:4, step:1, value:3, show:v=>v+' items' },
+    { id:'sort', label:'Sort rules by', type:'select', value:'lift', options:[['lift','Lift'],['conf','Confidence'],['sup','Support']] }
+  ],
+  drawMain(g, col, data, p, model){
+    const S = data.set, ctx = g.ctx, B = data.Xtr.slice(0,36), m = S.items.length, top = 92, left = 8, cw = (g.w-left-8)/m, rh = (g.h-top-6)/36;
+    const rule = model && model.rules[0], all = rule ? rule.a.concat(rule.b) : [];
+    ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.fillStyle = col.ink;
+    S.items.forEach((it,i)=>{ ctx.save(); ctx.translate(left + (i+.5)*cw + 4, top-6); ctx.rotate(-Math.PI/3); ctx.fillStyle = all.includes(i) ? col.accent : col.muted; ctx.fillText(it, 0, 0); ctx.restore(); });
+    B.forEach((b,row)=>{ const hit = rule && all.every(i=>b.includes(i)); if (hit) { ctx.fillStyle = col.accent; ctx.globalAlpha = .13; ctx.fillRect(left, top + row*rh, cw*m, rh); ctx.globalAlpha = 1; }
+      b.forEach(i=>{ ctx.fillStyle = all.includes(i) && hit ? col.accent : col.muted; ctx.globalAlpha = all.includes(i) && hit ? 1 : .55; ctx.fillRect(left + i*cw + 2, top + row*rh + 1.5, cw-4, rh-3); ctx.globalAlpha = 1; }); });
+  },
+  fit(X, p, c){
+    const S = c.set, m = S.items.length, n = X.length, sets = X.map(b=>new Set(b));
+    const sup = (I, bs) => bs.filter(b=>I.every(i=>b.has(i))).length/bs.length;
+    const freq = {}; let level = []; for (let i = 0; i < m; i++) { const s = sup([i], sets); if (s >= p.sup) { level.push([i]); freq[i] = s; } }
+    let nItemsets = level.length;
+    for (let k = 2; k <= p.maxLen && level.length; k++) {
+      const cand = new Map();
+      for (let a = 0; a < level.length; a++) for (let b = a+1; b < level.length; b++) {
+        const A = level[a], Bv = level[b]; if (A.slice(0,-1).join() !== Bv.slice(0,-1).join()) continue;
+        const C = A.concat([Bv[Bv.length-1]]).sort((x,y)=>x-y);
+        const subsOk = C.every((_,i)=>freq[C.filter((_,j)=>j!==i).join()] !== undefined);
+        if (subsOk) cand.set(C.join(), C);
+      }
+      level = []; cand.forEach(C=>{ const s = sup(C, sets); if (s >= p.sup) { level.push(C); freq[C.join()] = s; } });
+      nItemsets += level.length;
+    }
+    const teSets = c.Xte.map(b=>new Set(b)), rules = [];
+    Object.keys(freq).forEach(key=>{ const I = key.split(',').map(Number); if (I.length < 2) return;
+      for (let mask = 1; mask < (1<<I.length)-1; mask++) { const a = I.filter((_,i)=>mask&(1<<i)), b = I.filter((_,i)=>!(mask&(1<<i)));
+        const conf = freq[key]/freq[a.join()]; if (conf < p.conf) continue;
+        const lift = conf/sup(b, sets), sa = sup(a, teSets), tConf = sa ? sup(I, teSets)/sa : NaN;
+        rules.push({ a, b, sup: freq[key], conf, lift, tConf }); } });
+    rules.sort((x,y)=>y[p.sort]-x[p.sort]);
+    const held = rules.filter(r=>r.tConf >= p.conf).length, avg = k => rules.length ? rules.reduce((s,r)=>s+(isFinite(r[k])?r[k]:0),0)/rules.length : NaN;
+    const pairs = [...Array(m)].map((_,i)=>[...Array(m)].map((_,j)=>sup(i===j?[i]:[i,j], sets)));
+    return {
+      rules,
+      second:{ title:'How often each pair is bought together (support)', aspect:1, draw(g, col){
+        const ctx = g.ctx, L = 78, T = 78, cs = (Math.min(g.w, g.h) - L - 6)/m, mx = Math.max(...pairs.flat().filter((_,k)=>k % (m+1) !== 0), 0.01);
+        ctx.font = '10.5px "IBM Plex Sans", sans-serif';
+        S.items.forEach((it,i)=>{ ctx.fillStyle = col.muted; ctx.textAlign = 'right'; ctx.fillText(it, L-4, T + (i+.6)*cs); ctx.save(); ctx.translate(L + (i+.6)*cs, T-4); ctx.rotate(-Math.PI/3); ctx.textAlign = 'left'; ctx.fillText(it, 0, 0); ctx.restore(); });
+        ctx.textAlign = 'left';
+        for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) { const v = i === j ? null : pairs[i][j]/mx; ctx.fillStyle = i === j ? col.grid : col.accent; ctx.globalAlpha = i === j ? 1 : 0.07 + 0.93*v; ctx.fillRect(L + j*cs + 1, T + i*cs + 1, cs-2, cs-2); ctx.globalAlpha = 1; }
+      } },
+      results: () => `<div class="tiles"><div class="tile"><span class="k">Common itemsets</span><span class="v">${nItemsets}</span><span class="s">with support ≥ ${Math.round(p.sup*100)}%</span></div><div class="tile"><span class="k">Rules found</span><span class="v">${rules.length}</span><span class="s">with confidence ≥ ${Math.round(p.conf*100)}%</span></div><div class="tile"><span class="k">Average confidence, training</span><span class="v">${isFinite(avg('conf')) ? Math.round(avg('conf')*100)+'%' : '–'}</span><span class="s">on ${n} baskets</span></div><div class="tile test"><span class="k">Rules that still hold on test</span><span class="v">${rules.length ? Math.round(held/rules.length*100)+'%' : '–'}</span><span class="s">${held} of ${rules.length} keep confidence ≥ ${Math.round(p.conf*100)}% on ${c.Xte.length} unseen baskets</span></div></div>`,
+      info: () => rules.length ? `<h3>Top rules (sorted by ${({lift:'lift',conf:'confidence',sup:'support'})[p.sort]})</h3><div class="rules">${rules.slice(0,10).map(r=>`<div class="rule"><div>${r.a.map(i=>`<span class="chip">${S.items[i]}</span>`).join('')} → ${r.b.map(i=>`<span class="chip">${S.items[i]}</span>`).join('')}<br><span style="color:var(--muted)">support ${Math.round(r.sup*100)}% · lift ${Lab.fmt(r.lift,2)} · test confidence ${isFinite(r.tConf)?Math.round(r.tConf*100)+'%':'–'}</span></div><div><div class="meter"><span style="width:${Math.round(r.conf*100)}%"></span></div><span style="color:var(--muted)">confidence ${Math.round(r.conf*100)}%</span></div></div>`).join('')}</div>` : '<h3>No rules</h3><p>Nothing passes both thresholds. Lower the minimum support or confidence.</p>'
+    };
+  }
+});
+</script>
+</body>
+</html>

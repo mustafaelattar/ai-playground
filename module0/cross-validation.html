@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Train/test split and cross-validation Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 0: Foundations</a><span class="crumb">Lab 0.5 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">0.5 · Testing models</p>
+<h1>Train/test split and cross-validation</h1>
+<p class="lead">A model must be judged on data it never trained on. Hold out a test set, and use cross-validation on the training set to choose settings without touching the test set.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Split the data: training points (filled) to learn from, test points (rings) to check at the very end.</li><li>To pick a setting such as the polynomial degree, split the training points again into k folds (coloured rings on the plot).</li><li>Train k times, each time leaving one fold out and measuring the error on it. The average is the cross-validation (CV) error.</li><li>Pick the degree with the lowest CV error. Only then look at the test error, as an honest final grade.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Compare the CV curve and the test curve in the chart. CV is a good stand-in for the test error, without ever using the test set.</li><li>Raise the degree until training error is tiny. CV error shoots up: that is overfitting, caught without peeking at the test set.</li><li>Use 2 folds, then 10. With more folds each model trains on more data, but the estimate takes longer.</li><li>Press New random sample several times and watch how much the fold errors jump around with few points.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "vectors", "num": "0.1", "name": "Data as vectors"}, {"id": "distance", "num": "0.2", "name": "Distance and similarity"}, {"id": "loss", "num": "0.3", "name": "Loss functions"}, {"id": "gradient-descent", "num": "0.4", "name": "Gradient descent"}, {"id": "cross-validation", "num": "0.5", "name": "Train/test and cross-validation"}, {"id": "bias-variance", "num": "0.6", "name": "Bias and variance"}, {"id": "metrics", "num": "0.7", "name": "Evaluation metrics"}, {"id": "feature-scaling", "num": "0.8", "name": "Feature scaling"}];
+Lab.MODULE_NAME = "Module 0: Foundations";
+function fit(x, y, deg){ const c = Lab.lstsq(x.map(v=>Lab.poly1(v,deg)), y, 1e-9); return v=>Lab.dot(c, Lab.poly1(v,deg)); }
+const mse = (f, x, y) => x.reduce((s,v,i)=>s+(f(v)-y[i])**2, 0)/x.length;
+function cv(x, y, deg, k, folds){ const errs = []; for (let f = 0; f < k; f++) { const tr = [], ty = [], vx = [], vy = []; x.forEach((v,i)=>{ if (folds[i] === f) { vx.push(v); vy.push(y[i]); } else { tr.push(v); ty.push(y[i]); } }); if (!vx.length || tr.length < 2) continue; errs.push(mse(fit(tr, ty, deg), vx, vy)); } return errs; }
+Lab.page({ id:'cross-validation', kind:'regression', datasets:['sine','cubic','quadratic','step','linear','noisy'], defaults:{ dataset:'sine', n:60, noise:0.3 },
+  params:[
+    { id:'deg', label:'Polynomial degree (the setting to choose)', type:'range', min:1, max:12, step:1, value:3 },
+    { id:'k', label:'Number of folds (k)', type:'range', min:2, max:10, step:1, value:5 },
+    { id:'folds', label:'Show the folds as coloured rings', type:'check', value:true, live:true }
+  ],
+  train(x, y, p, c){
+    const folds = Lab.shuffle(x.map((_,i)=>i % p.k), c.rng);
+    const errs = cv(x, y, p.deg, p.k, folds), m = errs.reduce((a,b)=>a+b,0)/errs.length, sd = Math.sqrt(errs.reduce((a,b)=>a+(b-m)**2,0)/errs.length);
+    const cvc = [], tec = [], trc = [];
+    for (let d = 1; d <= 12; d++) { const e = cv(x, y, d, p.k, folds); cvc.push(e.reduce((a,b)=>a+b,0)/e.length); const f = fit(x, y, d); tec.push(mse(f, c.Xte, c.yte)); trc.push(mse(f, x, y)); }
+    const bestCV = cvc.indexOf(Math.min(...cvc)) + 1, f = fit(x, y, p.deg);
+    const cap = Math.max(trc[0], tec[0]) * 2.5;
+    return { predict: f,
+      overlayTop(ctx, plot, col, d, pp){ if (!pp.folds) return; ctx.save(); ctx.lineWidth = 2; x.forEach((v,i)=>{ ctx.strokeStyle = Lab.cssVar('--k' + (folds[i] % 8)); ctx.beginPath(); ctx.arc(plot.sx(v), plot.sy(y[i]), 7.5, 0, 7); ctx.stroke(); }); ctx.restore(); },
+      info: () => `<h3>${p.k}-fold cross-validation at degree ${p.deg}</h3><div class="bars">${errs.map((e,i)=>`<div class="bar-row" style="grid-template-columns:60px minmax(0,1fr) 64px"><span><span class="cls" style="background:var(--k${i%8})"></span>fold ${i+1}</span><span class="bar-track plain"><span class="bar-fill" style="left:0;width:${Math.min(100, e/Math.max(...errs)*100)}%;background:var(--k${i%8})"></span></span><span class="num">${Lab.fmt(e,4)}</span></div>`).join('')}</div><p>CV error: <b>${Lab.fmt(m,4)}</b> ± ${Lab.fmt(sd,4)}. Real test error: <b>${Lab.fmt(mse(f, c.Xte, c.yte),4)}</b>. Lowest CV error is at degree ${bestCV}.</p>`,
+      charts:[{ title:'Error against degree', xs:[...Array(12).keys()].map(i=>i+1), series:[{label:'training', values:trc, color:'c0'},{label:'cross-validation', values:cvc, color:'accent'},{label:'test', values:tec, color:'c1'}], marker:p.deg-1, xlabel:'degree', yMin:0, yMax:cap, note:'<span class="cls" style="background:var(--c0)"></span>training <span class="cls" style="background:var(--accent);margin-left:10px"></span>cross-validation <span class="cls" style="background:var(--c1);margin-left:10px"></span>test. The dashed line is your degree.' }]
+    };
+  }
+});
+</script>
+</body>
+</html>

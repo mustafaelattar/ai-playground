@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tokenisation and byte-pair encoding Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 5: Text and sequence models</a><span class="crumb">Lab 5.2 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">5.2 · Splitting text</p>
+<h1>Tokenisation and byte-pair encoding</h1>
+<p class="lead">Language models do not read letters or whole words: they read tokens, pieces in between. Byte-pair encoding (BPE) builds those pieces from data by repeatedly gluing together the two symbols that most often sit side by side. Common words end up as one token, rare words as a few.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Start with every word split into single characters, plus an end-of-word marker ▁.</li><li>Count every pair of neighbouring symbols across the text, weighted by how often each word appears.</li><li>Merge the most frequent pair into one new symbol everywhere. That is one merge, and the vocabulary grows by one.</li><li>Repeat. After a few hundred thousand merges on real text, you get the vocabulary of a model such as GPT.</li><li>An unseen word is never a problem: it is split into smaller known pieces, down to single characters if needed.</li><li>Whole-word tokens need a huge vocabulary and fail on new words; single characters make texts very long. BPE sits in between.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Drag the merges slider from 0 upwards. Which pieces appear first?</li><li>Type a word that is not in the text into "Try a new word". How does BPE split it? What does whole-word mode do?</li><li>Use the word-family preset. Do -er and -est become tokens?</li><li>Watch the chart: how fast does the token count drop for the first merges, and for the last ones?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="seq.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "bag-of-words", "num": "5.1", "name": "Bag of words and TF-IDF"}, {"id": "tokenization", "num": "5.2", "name": "Tokenisation (BPE)"}, {"id": "n-gram", "num": "5.3", "name": "N-gram models"}, {"id": "word-embeddings", "num": "5.4", "name": "Word embeddings"}, {"id": "rnn", "num": "5.5", "name": "Recurrent networks"}, {"id": "lstm-gru", "num": "5.6", "name": "LSTM and GRU"}, {"id": "seq2seq", "num": "5.7", "name": "Encoder–decoder"}, {"id": "hmm", "num": "5.8", "name": "Hidden Markov models"}];
+Lab.MODULE_NAME = "Module 5: Text and sequence models";
+const PRESETS = {
+  english: { label: 'A paragraph', text: 'the model reads the text as tokens. the tokens are pieces of words. common words become one token and rarer words become several tokens. the reader learns the pieces from the text itself, so the tokens fit the language they were learned from.' },
+  family: { label: 'Word families', text: 'low lower lowest slow slower slowest new newer newest wide wider widest fast faster fastest tall taller tallest small smaller smallest kind kinder kindest' },
+  numbers: { label: 'Numbers and code', text: 'x = 1200 + 1250 ; y = 1200 * 2 ; print ( x + y ) ; total = total + 1200 ; print ( total )' } };
+const sets = {}; Object.keys(PRESETS).forEach((k) => { sets[k] = { label: PRESETS[k].label, dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c, col) { c.fillStyle = col.ink; c.font = '14px "IBM Plex Mono", monospace'; const w = PRESETS[k].text.split(' '); for (let i = 0; i < 5; i++) c.fillText(w.slice(i * 2, i * 2 + 2).join(' ').slice(0, 14), 8, 26 + i * 26); } }; });
+let lastKey = null, B = null;
+const words = (t) => String(t).toLowerCase().split(/\s+/).filter(Boolean);
+function learn(text, maxM) {
+  const freq = {}; words(text).forEach((w) => { freq[w] = (freq[w] || 0) + 1; });
+  let segs = Object.keys(freq).map((w) => ({ w, f: freq[w], s: [...w, '▁'] }));
+  const merges = [], counts = [], base = new Set(); segs.forEach((x) => x.s.forEach((c) => base.add(c)));
+  const total = () => segs.reduce((a, x) => a + x.f * x.s.length, 0);
+  counts.push(total());
+  for (let m = 0; m < maxM; m++) {
+    const pc = new Map(); segs.forEach((x) => { for (let i = 0; i < x.s.length - 1; i++) { const k = x.s[i] + '\u0001' + x.s[i + 1]; pc.set(k, (pc.get(k) || 0) + x.f); } });
+    let best = null, bc = 1; pc.forEach((c, k) => { if (c > bc || (c === bc && best !== null && k < best)) { best = k; bc = c; } });
+    if (!best) break;
+    const [a, b] = best.split('\u0001'); merges.push({ a, b, c: bc });
+    segs.forEach((x) => { const o = []; for (let i = 0; i < x.s.length; i++) { if (i < x.s.length - 1 && x.s[i] === a && x.s[i + 1] === b) { o.push(a + b); i++; } else o.push(x.s[i]); } x.s = o; });
+    counts.push(total());
+  }
+  return { merges, counts, base: base.size, freq };
+}
+function apply(word, k) { let s = [...word, '▁']; for (let m = 0; m < k && m < B.merges.length; m++) { const { a, b } = B.merges[m], o = []; for (let i = 0; i < s.length; i++) { if (i < s.length - 1 && s[i] === a && s[i + 1] === b) { o.push(a + b); i++; } else o.push(s[i]); } s = o; } return s; }
+function tokenise(text, p) {
+  return words(text).map((w) => p.method === 'word' ? [B.freq[w] ? w + '▁' : '[UNK]'] : apply(w, p.method === 'char' ? 0 : p.merges));
+}
+const hue = (t) => { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) % 997; return h % 8; };
+Lab.unsup({ id: 'tokenization', sets, defaults: { dataset: 'english' }, auto: true,
+  dataFields: { hide: ['n', 'noise', 'test'], noReseed: true },
+  mainKind: 'custom', mainAspect: 0.5, mainTitle: (d, p) => `The text as ${p.method === 'bpe' ? `BPE tokens after ${p.merges} merges` : p.method === 'char' ? 'single characters' : 'whole words'}`,
+  legend: () => '<span class="sw">▁ marks the end of a word</span><span class="sw">each colour is one token type</span>',
+  readout: () => 'Each box is one token, the unit a language model reads.',
+  params: [
+    { id: 'text', label: 'Training text', type: 'text', rows: 5, value: PRESETS.english.text },
+    { id: 'method', label: 'Tokeniser', type: 'select', value: 'bpe', live: true, options: [['char', 'Characters'], ['bpe', 'Byte-pair encoding (BPE)'], ['word', 'Whole words']] },
+    { id: 'merges', label: 'Number of merges', type: 'range', min: 0, max: 120, step: 1, value: 30, live: true, when: (p) => p.method === 'bpe' },
+    { id: 'probe', label: 'Try a new word', type: 'text', rows: 1, value: 'unreadable tokenisers', live: true }
+  ],
+  drawMain(g, col, data, p) {
+    if (!B) return; const toks = []; tokenise(p.text, p).forEach((ws) => ws.forEach((t) => toks.push({ text: t, bg: t === '[UNK]' ? col.bad : Lab.kcol(hue(t), 0.22) })));
+    const r = Lab.chips(g.ctx, toks, 8, 8, g.w - 16, col, { size: 13, gap: 3 });
+    if (r.bottom > g.h) { g.ctx.fillStyle = col.plot; g.ctx.fillRect(0, g.h - 26, g.w, 26); g.ctx.fillStyle = col.muted; g.ctx.font = '12px "IBM Plex Sans", sans-serif'; g.ctx.fillText('… more tokens below the fold (see the token count)', 10, g.h - 9); }
+  },
+  fit(X, p, ctx) {
+    if (ctx.key !== lastKey) { if (lastKey !== null) { ctx.api.setParam('text', PRESETS[ctx.key].text); p.text = PRESETS[ctx.key].text; } lastKey = ctx.key; }
+    B = learn(p.text, 120);
+    return {
+      results(data, pp) {
+        const k = pp.method === 'bpe' ? Math.min(pp.merges, B.merges.length) : 0, toks = tokenise(pp.text, pp).flat(), nw = words(pp.text).length;
+        const vocab = pp.method === 'word' ? Object.keys(B.freq).length : B.base + k, chars = words(pp.text).join('').length + nw;
+        const probe = words(pp.probe).map((w) => tokenise(w, pp)[0]);
+        return `<div class="tiles"><div class="tile test"><span class="k">Tokens in the text</span><span class="v">${toks.length}</span><span class="s">${nw} words, ${chars} characters</span></div><div class="tile"><span class="k">Vocabulary size</span><span class="v">${vocab}</span><span class="s">${pp.method === 'bpe' ? B.base + ' characters + ' + k + ' merges' : pp.method === 'word' ? 'one entry per distinct word' : 'distinct characters'}</span></div></div>` +
+          `<h3>Your new word${probe.length > 1 ? 's' : ''}</h3><p class="mono">${probe.map((ts) => ts.map((t) => `<span class="tok"${t === '[UNK]' ? ' style="background:var(--bad);color:#fff"' : ''}>${Lab.esc(t)}</span>`).join('')).join(' &nbsp; ') || '(type something)'}</p>` +
+          (pp.method === 'bpe' && k ? `<h3>Latest merges</h3><p class="mono" style="line-height:1.8">${B.merges.slice(Math.max(0, k - 6), k).reverse().map((m, i) => `${k - i}. ${Lab.esc(m.a)} + ${Lab.esc(m.b)} → <b>${Lab.esc(m.a + m.b)}</b> <span style="color:var(--muted)">(${m.c}×)</span>`).join('<br>')}</p>` : '');
+      },
+      info: () => `<h3>All merges, in order</h3><p class="mono" style="line-height:1.7">${B.merges.map((m, i) => `${i + 1}:${Lab.esc(m.a + m.b)}`).join(' ')}</p><p>${B.merges.length < 120 ? `After ${B.merges.length} merges no pair appears twice, so BPE stops.` : ''}</p>`,
+      get charts() { return [{ title: 'Tokens needed for the whole text, by number of merges', series: [{ label: 'tokens', values: B.counts, color: 'c0' }], xs: B.counts.map((_, i) => i), xlabel: 'merges', yMin: 0, note: 'Each merge saves as many tokens as the pair appeared. Early merges catch very common pairs; later ones save less and less.' }]; } };
+  },
+  statusText: () => 'Learned the merges'
+});
+</script>
+</body>
+</html>

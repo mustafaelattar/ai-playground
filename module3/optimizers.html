@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Optimisers: SGD, Momentum, RMSprop, Adam Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 3: Neural networks</a><span class="crumb">Lab 3.5 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">3.5 · Training</p>
+<h1>Optimisers: SGD, Momentum, RMSprop, Adam</h1>
+<p class="lead">Four ways to walk downhill. All four start from exactly the same random network and see the same batches; only the rule for taking a step differs.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>SGD: step = learning rate × gradient. Simple, but slow in flat directions and jumpy in steep ones.</li><li>Momentum: keep a running velocity, like a ball rolling downhill. It speeds up along a consistent slope and smooths out the jitter.</li><li>RMSprop: divide each weight's step by the recent size of its gradients, so every weight moves at a similar pace.</li><li>Adam: momentum and RMSprop together. It is the usual default for training networks.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Look at the loss curves. Which optimiser gets lowest fastest?</li><li>Lower the learning rate a lot. SGD nearly stops; Adam and RMSprop still move, because they rescale their steps.</li><li>Raise the learning rate to the top. Which ones become unstable?</li><li>Use "Show the boundary of" to compare what each network has learned after the same number of epochs.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="nn.js"></script>
+<script src="nnlab.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "perceptron", "num": "3.1", "name": "Perceptron"}, {"id": "activations", "num": "3.2", "name": "Activation functions"}, {"id": "mlp", "num": "3.3", "name": "Multi-layer perceptron"}, {"id": "backprop", "num": "3.4", "name": "Backpropagation"}, {"id": "optimizers", "num": "3.5", "name": "Optimisers"}, {"id": "regularisation", "num": "3.6", "name": "Regularisation"}, {"id": "deep-networks", "num": "3.7", "name": "Deep networks"}];
+Lab.MODULE_NAME = "Module 3: Neural networks";
+const OPT = [['sgd','SGD','c0'],['momentum','Momentum','c1'],['rmsprop','RMSprop','c2'],['adam','Adam','accent']];
+Lab.page({ id:'optimizers', datasets:['spiral','moons','circles','xor'], defaults:{ dataset:'moons', n:200, noise:0.2 },
+  params:[
+    { id:'lr', label:'Learning rate (SGD, Momentum)', type:'range', min:-3, max:0, step:0.1, value:-1, log:true },
+    { id:'epochs', label:'Epochs', type:'range', min:10, max:200, step:10, value:80 },
+    { id:'batch', label:'Batch size', type:'select', value:'16', options:[['4','4'],['16','16'],['64','64']] },
+    { id:'show', label:'Show the boundary of', type:'select', value:'adam', live:true, options: OPT.map(o=>[o[0], o[1]]) }
+  ],
+  train(X, y, p, c){
+    const seed = Math.floor(c.rng()*1e9), R = {};
+    OPT.forEach(([k])=>{ R[k] = Lab.trainNet(X, y, c.K, { hidden:[8,8], act:'tanh', init:'xavier', lr: k==='rmsprop'||k==='adam' ? p.lr/10 : p.lr, epochs:p.epochs, batch:+p.batch, opt:k, rng:Lab.rng(seed), Xte:c.Xte, yte:c.yte }); });
+    const cur = { k: p.show }, net = () => R[cur.k].net;
+    const reach = h => { const i = h.findIndex(v=>v < 0.3); return i < 0 ? 'never' : String(i+1); };
+    return {
+      view(pp){ cur.k = pp.show; },
+      proba: x => Lab.predictNet(net(), x),
+      predict: x => Lab.argmax(Lab.predictNet(net(), x)),
+      info: () => `<h3>After ${p.epochs} epochs</h3><div class="scroll"><table class="cm"><tr><th>optimiser</th><th>step size</th><th>training loss</th><th>test accuracy</th><th>epochs to loss &lt; 0.3</th></tr>${OPT.map(([k,n,col])=>{ const h = R[k].hist, L = h.tr.length-1; return `<tr${k===cur.k?' style="font-weight:600"':''}><th><span class="cls" style="background:var(--${col==='accent'?'accent':col})"></span>${n}</th><td>${Lab.fmt(k==='rmsprop'||k==='adam' ? p.lr/10 : p.lr,3)}</td><td>${isFinite(h.tr[L]) ? Lab.fmt(h.tr[L],3) : 'blew up'}</td><td>${Math.round(h.teAcc[L]*100)}%</td><td>${reach(h.tr)}</td></tr>`; }).join('')}</table></div><p>RMSprop and Adam use one tenth of the learning rate, because they rescale their own steps. The plot shows the boundary of <b>${OPT.find(o=>o[0]===cur.k)[1]}</b>.</p>`,
+      charts:[{ title:'Training loss: all four optimisers', series: OPT.map(([k,n,col])=>({ label:n, values:R[k].hist.tr, color:col })), xlabel:'epoch', yMin:0, yMax: Math.max(1, R.sgd.hist.tr[0]*1.1), note: OPT.map(([k,n,col],i)=>`<span class="cls" style="background:var(--${col})${i?';margin-left:10px':''}"></span>${n}`).join(' ') }]
+    };
+  }
+});
+</script>
+</body>
+</html>

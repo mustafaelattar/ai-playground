@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transfer learning Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 4: Convolutional networks and computer vision</a><span class="crumb">Lab 4.6 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">4.6 · Reusing knowledge</p>
+<h1>Transfer learning</h1>
+<p class="lead">Training a vision network from nothing needs lots of pictures. Transfer learning starts from a network already trained on a different task, keeps its filters, and retrains only the last layer for the new job. A handful of examples can then be enough.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>First, a base network is trained on a big task: here, 600 pictures of digits 0–9. Its filters learn general strokes, edges and curves.</li><li>For the new task (for example star vs heart) we keep those filters frozen and replace the last layer with a new one that has two outputs.</li><li>Only the new last layer is trained, on just a few examples per class.</li><li>For comparison, the same network is also trained from scratch on the same few examples, with every weight starting random.</li><li>Real systems do the same with networks trained on millions of photos (ImageNet), then fine-tune them for X-rays, plants or factory parts.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Use 3 examples per class. Which approach wins on the test pictures?</li><li>Raise to 30 examples per class. Does training from scratch catch up?</li><li>Tick "also fine-tune the filters". With very few examples, does unfreezing help or hurt?</li><li>Try letters A vs B: the base network has never seen letters. Do digit filters still help?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="cnn.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "image-grid", "num": "4.1", "name": "Image as numbers"}, {"id": "convolution", "num": "4.2", "name": "Convolution"}, {"id": "pooling", "num": "4.3", "name": "Pooling and stride"}, {"id": "cnn", "num": "4.4", "name": "CNN (LeNet-style)"}, {"id": "deep-cnn", "num": "4.5", "name": "Deep CNNs and ResNet"}, {"id": "transfer-learning", "num": "4.6", "name": "Transfer learning"}, {"id": "object-detection", "num": "4.7", "name": "Object detection"}, {"id": "segmentation", "num": "4.8", "name": "Segmentation (U-Net)"}, {"id": "saliency", "num": "4.9", "name": "Saliency and Grad-CAM"}, {"id": "adversarial", "num": "4.10", "name": "Adversarial examples"}];
+Lab.MODULE_NAME = "Module 4: Convolutional networks and computer vision";
+const S = 16;
+const TASKS = { stars: { label: 'Star vs heart', names: ['star', 'heart'], make: (k, d, r) => Lab.makeShape(['star', 'heart'][k], S, d, r) },
+  letters: { label: 'Letter A vs B', names: ['A', 'B'], make: (k, d, r) => Lab.makeDigit(['A', 'B'][k], S, d, r) },
+  rings: { label: 'Ring vs bar', names: ['ring', 'bar'], make: (k, d, r) => Lab.makeShape(['ring', 'bar'][k], S, d, r) } };
+const sets = {};
+Object.keys(TASKS).forEach((k) => { sets[k] = { label: TASKS[k].label, dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c, col) { const r = Lab.rng(2); for (let i = 0; i < 4; i++) Lab.drawMap(c, TASKS[k].make(i % 2, 0.4, r), S, S, (i % 2) * 72, Math.floor(i / 2) * 72, 72, 72, { gray: true, lo: 0, hi: 1, frame: false, col }); } }; });
+let base = null;
+function getBase() {
+  if (base) return base;
+  const r = Lab.rng(77), D = Lab.makeImages('digits', 600, S, 0.6, r);
+  base = Lab.CNN.create([['conv', 6, 3], ['relu'], ['pool'], ['conv', 12, 3], ['relu'], ['pool'], ['dense', 10]], { c: 1, h: S, w: S }, r);
+  const h = Lab.CNN.train(base, D.X.slice(0, 500), D.y.slice(0, 500), { epochs: 5, lr: 0.005, batch: 16, rng: r, Xte: D.X.slice(500), Yte: D.y.slice(500) });
+  base.acc = h.teAcc.at(-1); return base;
+}
+function headed(src, freeze, r) {
+  const net = src ? Lab.CNN.cloneNet(src) : Lab.CNN.create([['conv', 6, 3], ['relu'], ['pool'], ['conv', 12, 3], ['relu'], ['pool'], ['dense', 10]], { c: 1, h: S, w: S }, r);
+  const last = net.layers.length - 1, fresh = Lab.CNN.create([['dense', 2]], net.shapes[last], r).layers[0];
+  fresh.from = [last]; net.layers[last] = fresh; net.shapes[last + 1] = fresh.out;
+  net.layers.forEach((l, i) => { l.frozen = freeze && i < last; });
+  return net;
+}
+let ex = null;
+Lab.unsup({ id: 'transfer-learning', sets, defaults: { dataset: 'letters', n: 3, noise: 0.5 }, slow: true, slowText: 'Training (the first run also trains the digit base network)…',
+  dataFields: { n: 'Examples per class', nMin: 1, nMax: 40, nStep: 1, nShort: 'Examples per class', noise: 'Distortion', noiseShort: 'Distortion', hide: ['test'] },
+  mainKind: 'custom', mainAspect: 0.62, mainTitle: (d, p) => 'The only training examples the new task gets',
+  legend: () => '<span class="sw">Test: 120 new pictures. <span class="dot" style="background:var(--good)"></span> right <span class="dot" style="background:var(--bad)"></span> wrong (transfer model)</span>',
+  readout: () => 'Both models see exactly these examples.',
+  params: [
+    { id: 'epochs', label: 'Epochs', type: 'range', min: 5, max: 80, step: 5, value: 40 },
+    { id: 'lr', label: 'Learning rate (Adam)', type: 'range', min: -3, max: -1.5, step: 0.1, value: -2.3, log: true },
+    { id: 'unfreeze', label: 'Also fine-tune the filters (unfreeze the base)', type: 'check', value: false }
+  ],
+  drawMain(g, col) {
+    if (!ex) return; const ctx = g.ctx, K = 2, per = ex.n, cols = Math.min(per, 10), sz = Math.min(72, Math.floor((g.w - 70) / cols) - 4), rows = Math.ceil(per / cols);
+    let y = 6; ctx.font = '12px "IBM Plex Sans", sans-serif';
+    for (let k = 0; k < K; k++) {
+      ctx.fillStyle = col.ink; ctx.fillText(ex.names[k], 4, y + 14);
+      ex.X.forEach((t, i) => { if (ex.y[i] !== k) return; const j = Math.floor(i / K); Lab.drawMap(ctx, t.d, S, S, 64 + (j % cols) * (sz + 4), y + Math.floor(j / cols) * (sz + 4), sz, sz, { gray: true, lo: 0, hi: 1, col }); });
+      y += rows * (sz + 4) + 14;
+    }
+  },
+  fit(X, p, ctx) {
+    const T = TASKS[ctx.key], r = Lab.rng(ctx.seed), b = getBase(), Xtr = [], ytr = [], Xte = [], yte = [];
+    for (let i = 0; i < 2 * ctx.n; i++) { Xtr.push({ c: 1, h: S, w: S, d: T.make(i % 2, 0.3 + ctx.noise, r) }); ytr.push(i % 2); }
+    const r2 = Lab.rng(999); for (let i = 0; i < 120; i++) { Xte.push({ c: 1, h: S, w: S, d: T.make(i % 2, 0.3 + ctx.noise, r2) }); yte.push(i % 2); }
+    ex = { X: Xtr, y: ytr, n: ctx.n, names: T.names };
+    const tl = headed(b, !p.unfreeze, Lab.rng(ctx.seed + 1)), sc = headed(null, false, Lab.rng(ctx.seed + 1));
+    const o = { epochs: p.epochs, lr: p.lr, batch: 8, Xte, Yte: yte };
+    const hT = Lab.CNN.train(tl, Xtr, ytr, Object.assign({ rng: Lab.rng(ctx.seed + 3) }, o)), hS = Lab.CNN.train(sc, Xtr, ytr, Object.assign({ rng: Lab.rng(ctx.seed + 3) }, o));
+    const trainable = (net) => net.layers.reduce((a, l) => a + (l.W && !l.frozen ? l.W.length + l.b.length : 0), 0);
+    const preds = Xte.map((x) => Lab.argmax(Lab.CNN.predict(tl, x)));
+    return {
+      results: () => `<div class="tiles"><div class="tile test"><span class="k">Transfer, test accuracy</span><span class="v">${(hT.teAcc.at(-1) * 100).toFixed(0)}%</span><span class="s">${trainable(tl)} weights trained</span></div>` +
+        `<div class="tile"><span class="k">From scratch, test accuracy</span><span class="v">${(hS.teAcc.at(-1) * 100).toFixed(0)}%</span><span class="s">${trainable(sc)} weights trained</span></div>` +
+        `<div class="tile"><span class="k">Examples used</span><span class="v">${2 * ctx.n}</span><span class="s">${ctx.n} per class</span></div>` +
+        `<div class="tile"><span class="k">Base network</span><span class="v">${(b.acc * 100).toFixed(0)}%</span><span class="s">its accuracy on digits</span></div></div>` +
+        `<p class="status">Guessing gives 50%. ${hT.teAcc.at(-1) > hS.teAcc.at(-1) + 0.03 ? 'The reused filters help here.' : hS.teAcc.at(-1) > hT.teAcc.at(-1) + 0.03 ? 'Here the digit filters do not fit the new task well.' : 'Both end up close.'}</p>`,
+      info: () => `<h3>What was reused</h3><p>The two convolution layers (6 and 12 filters) come from the digit network${p.unfreeze ? ' and are fine-tuned' : ' and stay frozen'}. Only the new final layer, 2 outputs, ${p.unfreeze ? 'and the filters are' : 'is'} trained on the ${2 * ctx.n} examples.</p>`,
+      charts: [{ title: 'Test accuracy while training', series: [{ label: 'transfer', values: hT.teAcc, color: 'c0' }, { label: 'scratch', values: hS.teAcc, color: 'c1' }], xlabel: 'epoch', yMin: 0.3, yMax: 1, note: '<span class="cls" style="background:var(--c0)"></span>transfer <span class="cls" style="background:var(--c1)"></span>from scratch' }],
+      second: { title: 'Test pictures and the transfer model\'s answers', aspect: 0.62, draw(g, col) {
+        const per = 12, sz = Math.floor((g.w - 4) / per) - 4, ctx = g.ctx;
+        for (let i = 0; i < Math.min(Xte.length, per * Math.floor((g.h) / (sz + 18))); i++) {
+          const x0 = 2 + (i % per) * (sz + 4), y0 = 2 + Math.floor(i / per) * (sz + 18);
+          Lab.drawMap(ctx, Xte[i].d, S, S, x0, y0, sz, sz, { gray: true, lo: 0, hi: 1, frame: false, col });
+          ctx.strokeStyle = preds[i] === yte[i] ? col.good : col.bad; ctx.lineWidth = 2.5; ctx.strokeRect(x0 + 1, y0 + 1, sz - 2, sz - 2);
+          ctx.fillStyle = col.muted; ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(T.names[preds[i]], x0 + sz / 2, y0 + sz + 11); ctx.textAlign = 'left';
+        }
+      } } };
+  },
+  statusText: () => 'Trained both models, tested on 120 new pictures'
+});
+</script>
+</body>
+</html>

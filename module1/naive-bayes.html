@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Naive Bayes Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 1: Classic supervised learning</a><span class="crumb">Algorithm 1.5 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">1.5 · Classification</p>
+<h1>Naive Bayes</h1>
+<p class="lead">Describe each class with a simple bell curve per feature, then use Bayes' rule to ask which class most likely produced a new point.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>For each class, measure the average and spread of x₁ and of x₂ separately.</li><li>The "naive" part: the model assumes x₁ and x₂ are independent within a class, so their bell curves just multiply.</li><li>Multiply by the prior: how common the class is in the training data.</li><li>Bayes' rule turns these into the probability of each class at any point. The highest one wins.</li></ol></div>
+<div><h2>Try this</h2><ul><li>On Three blobs, look at the ellipses: one per class, showing 1 and 2 standard deviations.</li><li>Turn class priors off and on. Here the classes are the same size, so little changes; priors matter when one class is rare.</li><li>Try Two moons. The ellipses are always lined up with the axes, so curved shapes are hard for this model.</li><li>Naive Bayes trains in one pass. Compare its speed with logistic regression.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script>
+Lab.page({ id:'naive-bayes', datasets:['three','blobs','moons','circles','xor','spiral'],
+  defaults:{ dataset:'three', n:210, noise:0.3, test:0.3 },
+  params:[
+    { id:'smooth', label:'Variance smoothing', type:'range', min:-4, max:-0.5, step:0.1, value:-3, log:true, hint:'Adds this much spread to every bell curve, so no curve is ever too narrow.' },
+    { id:'priors', label:'Use class priors (how common each class is)', type:'check', value:true },
+    { id:'ellipses', label:'Show the bell-curve ellipses', type:'check', value:true, live:true }
+  ],
+  train(X, y, p, c){
+    const K = c.K, st = [];
+    for (let k = 0; k < K; k++) {
+      const pts = X.filter((_,i)=>y[i]===k), n = pts.length || 1;
+      const mu = [0,1].map(j=>pts.reduce((s,q)=>s+q[j],0)/n);
+      const v = [0,1].map(j=>pts.reduce((s,q)=>s+(q[j]-mu[j])**2,0)/n + p.smooth);
+      st.push({ mu, v, prior: p.priors ? pts.length/X.length : 1/K, n:pts.length });
+    }
+    const logp = x => st.map(s=>Math.log(s.prior||1e-9) + [0,1].reduce((a,j)=>a - 0.5*Math.log(2*Math.PI*s.v[j]) - (x[j]-s.mu[j])**2/(2*s.v[j]), 0));
+    return {
+      proba: x => Lab.softmax(logp(x)),
+      predict(x){ return Lab.argmax(logp(x)); },
+      overlay(ctx, plot, col, d, pp){
+        if (!pp.ellipses) return;
+        const sc = plot.w/(plot.dom.x1-plot.dom.x0);
+        st.forEach((s,k)=>{ ctx.save(); ctx.strokeStyle = col.classes[k]; ctx.lineWidth = 2;
+          [1,2].forEach(m=>{ ctx.setLineDash(m===2?[5,4]:[]); ctx.beginPath(); ctx.ellipse(plot.sx(s.mu[0]), plot.sy(s.mu[1]), m*Math.sqrt(s.v[0])*sc, m*Math.sqrt(s.v[1])*sc, 0, 0, 7); ctx.stroke(); });
+          ctx.setLineDash([]); ctx.fillStyle = col.ink; ctx.fillRect(plot.sx(s.mu[0])-3, plot.sy(s.mu[1])-3, 6, 6); ctx.restore(); });
+      },
+      info: () => `<h3>What each class looks like</h3><div class="scroll"><table class="plain"><tr><th>class</th><th>prior</th><th>mean x₁</th><th>spread x₁</th><th>mean x₂</th><th>spread x₂</th></tr>${st.map((s,k)=>`<tr><td><span class="cls" style="background:var(--c${k})"></span>${Lab.CLASS_NAMES[k]}</td><td>${Lab.fmt(s.prior,2)}</td><td>${Lab.fmt(s.mu[0],2)}</td><td>${Lab.fmt(Math.sqrt(s.v[0]),2)}</td><td>${Lab.fmt(s.mu[1],2)}</td><td>${Lab.fmt(Math.sqrt(s.v[1]),2)}</td></tr>`).join('')}</table></div><p>Spread is the standard deviation. These ${K*5} numbers are the whole model.</p>`
+    };
+  }
+});
+</script>
+</body>
+</html>

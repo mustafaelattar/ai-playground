@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neural Networks Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body { margin: 0; }
+/* Layout: a short title band, the three-step lab flow, then groups of lab cards. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --sunk: #eceff4; --ink: #141b24; --muted: #566376; --line: #d8dee7;
+  --accent: #2c56c9; --c0: #127c90; --c1: #d4621a; --c2: #7a4dd0; --plot: #fbfcfd;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e131a; --surface: #151c26; --sunk: #1b2430; --ink: #e5eaf1; --muted: #93a0b2; --line: #273243; --accent: #7ea3ff; --c0: #3cb6cb; --c1: #f2964f; --c2: #ab88f2; --plot: #111821; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0e131a; --surface: #151c26; --sunk: #1b2430; --ink: #e5eaf1; --muted: #93a0b2; --line: #273243; --accent: #7ea3ff; --c0: #3cb6cb; --c1: #f2964f; --c2: #ab88f2; --plot: #111821; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font: 500 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+header.hero { padding-block: 40px 28px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: center; border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) { header.hero { grid-template-columns: minmax(0, 1fr); } .hero canvas { display: none; } }
+.hero h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 700; letter-spacing: -.01em; }
+.hero p.lead { font-size: 17.5px; color: var(--muted); max-width: 60ch; margin: 14px 0 0; }
+.hero canvas { width: 220px; height: 220px; border-radius: 12px; background: var(--plot); border: 1px solid var(--line); }
+.flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-block: 26px; }
+@media (max-width: 760px) { .flow { grid-template-columns: minmax(0, 1fr); } }
+.flow > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+.flow .n { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--f-mono); background: var(--ink); color: var(--surface); }
+.flow h2 { font-size: 16px; }
+.flow p { margin: 0; color: var(--muted); font-size: 14px; }
+section.group { padding-block: 18px 8px; }
+.group-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+.group-h h2 { font-size: 22px; }
+.group-h p { margin: 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+a.card { display: grid; gap: 8px; align-content: start; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; transition: border-color .15s, transform .15s; }
+a.card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.num { font: 600 13px var(--f-mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+.tag { font: 600 10.5px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+.card h3 { font-size: 18px; font-weight: 600; }
+.card p { margin: 0; font-size: 14px; color: var(--muted); }
+.knobs { font: 12px var(--f-mono); color: var(--ink); background: var(--sunk); border-radius: 6px; padding: 6px 8px; }
+.knobs b { font-weight: 600; color: var(--muted); font-family: var(--f-body); }
+.note { margin-top: 30px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); font-size: 14px; max-width: 75ch; }
+.note strong { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { a.card { transition: none; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">AI Playground · Module 3 of 12</p>
+      <h1>Neural networks</h1>
+      <p class="lead">Seven hands-on labs that build a neural network from a single neuron up to deep stacks, then open it up: watch values flow forward, errors flow back, and the boundary take shape epoch by epoch.</p>
+    </div>
+    <canvas id="hero" width="440" height="440" aria-hidden="true"></canvas>
+  </header>
+  <div class="flow" aria-label="How every lab works">
+    <div><span class="n">1</span><h2>Choose the feature space</h2><p>Pick a shape: blobs, XOR corners, a circle in a ring, two moons, a spiral, or noisy labels.</p></div>
+    <div><span class="n">2</span><h2>Set the parameters</h2><p>Layers, neurons, activation, learning rate, optimiser, batch size, L2, dropout, initialisation and more.</p></div>
+    <div><span class="n">3</span><h2>Train and test</h2><p>Train in your browser, replay the training, and check accuracy on held-out points.</p></div>
+  </div>
+  <section class="group" aria-labelledby="g-0"><div class="group-h"><h2 id="g-0">From one neuron to a network</h2><p>What a neuron computes, and why stacking them with a bend makes them powerful.</p></div><div class="cards">
+<a class="card" href="perceptron.html"><div class="card-top"><span class="num">3.1</span><span class="tag">Core</span></div><h3>Perceptron</h3><p>One neuron that learns from its mistakes. Replay it, and watch it fail on XOR.</p><div class="knobs"><b>Knobs:</b> inputs, learning rate, epochs</div></a><a class="card" href="activations.html"><div class="card-top"><span class="num">3.2</span><span class="tag">Core</span></div><h3>Activation functions</h3><p>Sigmoid, tanh, ReLU and friends, with their slopes, and what each does to the boundary.</p><div class="knobs"><b>Knobs:</b> activation, neurons, learning rate</div></a><a class="card" href="mlp.html"><div class="card-top"><span class="num">3.3</span><span class="tag">Core</span></div><h3>Multi-layer perceptron</h3><p>Build a network, train it and replay the boundary forming. See every weight in the diagram.</p><div class="knobs"><b>Knobs:</b> inputs, layers, neurons, batch size</div></a>
+  </div></section>
+  <section class="group" aria-labelledby="g-1"><div class="group-h"><h2 id="g-1">How networks learn</h2><p>The machinery under the hood of every modern model.</p></div><div class="cards">
+<a class="card" href="backprop.html"><div class="card-top"><span class="num">3.4</span><span class="tag">Plus</span></div><h3>Backpropagation</h3><p>Follow one point forward to a prediction and backward as gradients, with every number shown.</p><div class="knobs"><b>Knobs:</b> hidden neurons, point, direction</div></a><a class="card" href="optimizers.html"><div class="card-top"><span class="num">3.5</span><span class="tag">Plus</span></div><h3>Optimisers</h3><p>SGD, Momentum, RMSprop and Adam race from the same start.</p><div class="knobs"><b>Knobs:</b> learning rate, epochs, batch size</div></a>
+  </div></section>
+  <section class="group" aria-labelledby="g-2"><div class="group-h"><h2 id="g-2">Making networks work well</h2><p>Fighting overfitting, and keeping deep networks trainable.</p></div><div class="cards">
+<a class="card" href="regularisation.html"><div class="card-top"><span class="num">3.6</span><span class="tag">Plus</span></div><h3>Regularisation</h3><p>L2, dropout and early stopping against a network that memorises noisy labels.</p><div class="knobs"><b>Knobs:</b> L2, dropout, early stopping</div></a><a class="card" href="deep-networks.html"><div class="card-top"><span class="num">3.7</span><span class="tag">Stretch</span></div><h3>Deep networks</h3><p>Vanishing gradients, good initialisation and layer normalisation, layer by layer.</p><div class="knobs"><b>Knobs:</b> depth, activation, init, layer norm</div></a>
+  </div></section>
+  <p class="note"><strong>Suggested order:</strong> 3.1 to 3.7. Module 0 (loss and gradient descent) helps before 3.4 Backpropagation.</p>
+</div>
+
+<script>
+(function () {
+  const cv = document.getElementById('hero');
+  function draw() {
+    const cs = getComputedStyle(document.documentElement), col = i => cs.getPropertyValue('--c' + i).trim(), bg = cs.getPropertyValue('--plot').trim(), ink = cs.getPropertyValue('--ink').trim(), acc = cs.getPropertyValue('--accent').trim(), line = cs.getPropertyValue('--line').trim();
+    const ctx = cv.getContext('2d'), W = 440;
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
+    // Decorative hero: a small network, positive weights in accent, negative in orange.
+    const S = [3, 5, 5, 2], P = S.map((n, l) => [...Array(n)].map((_, i) => [70 + l * 100, 220 + (i - (n - 1) / 2) * 70]));
+    let s = 5; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let l = 0; l < S.length - 1; l++) P[l].forEach(a => P[l + 1].forEach(b => { const w = r() * 2 - 1; ctx.strokeStyle = w > 0 ? acc : col(1); ctx.globalAlpha = 0.25 + 0.75 * Math.abs(w); ctx.lineWidth = 0.8 + 3 * Math.abs(w); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }));
+    ctx.globalAlpha = 1;
+    P.forEach(L => L.forEach(p => { ctx.fillStyle = bg; ctx.strokeStyle = ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, 7); ctx.fill(); ctx.stroke(); }));
+  }
+  draw();
+  const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>
+</body>
+</html>

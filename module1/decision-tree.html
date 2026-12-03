@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Decision tree Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 1: Classic supervised learning</a><span class="crumb">Algorithm 1.6 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">1.6 · Classification</p>
+<h1>Decision tree</h1>
+<p class="lead">A flowchart of yes/no questions such as "is x₁ ≤ 0.2?". Each question cuts the space with a straight, axis-aligned line.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Start with all training points in one box.</li><li>Try every possible cut on x₁ and on x₂. Keep the cut that makes the two halves the most pure (lowest Gini impurity or entropy).</li><li>Repeat inside each half until the box is pure, the tree hits its maximum depth, or too few points are left.</li><li>To predict, follow the questions down to a leaf and answer with its majority class.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Set max depth to 1. This is a "stump": one single cut. Then step up one level at a time and read the tree below.</li><li>Set max depth to 12 on a noisy dataset. Training accuracy hits 100%, test accuracy drops: the tree memorised the noise.</li><li>Raise the minimum points per leaf to 10. It acts as a brake on overfitting.</li><li>Try the Circle in a ring. Why does a tree need many cuts to draw a round shape?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script>
+Lab.page({ id:'decision-tree', datasets:['moons','blobs','three','circles','xor','spiral'],
+  defaults:{ dataset:'moons', n:220, noise:0.35, test:0.3 },
+  params:[
+    { id:'maxDepth', label:'Maximum depth', type:'range', min:1, max:12, step:1, value:4, hint:'How many questions in a row the tree may ask.' },
+    { id:'minLeaf', label:'Minimum points per leaf', type:'range', min:1, max:30, step:1, value:1 },
+    { id:'criterion', label:'Split quality measure', type:'select', value:'gini', options:[['gini','Gini impurity'],['entropy','Entropy (information gain)']] },
+    { id:'splits', label:'Draw the cut lines', type:'check', value:true, live:true }
+  ],
+  train(X, y, p, c){
+    const t = Lab.buildTree(X, y, c.K, { maxDepth:p.maxDepth, minLeaf:p.minLeaf, minSplit:2, criterion:p.criterion });
+    return {
+      proba: x => t.proba(x), predict: x => t.predict(x),
+      overlay(ctx, plot, col, d, pp){ if (pp.splits) Lab.drawTreeSplits(ctx, plot, t.root, col.ink); },
+      info: () => `<h3>The tree: ${t.stats.leaves} leaves, depth ${t.stats.depth}</h3><div class="scroll">${Lab.treeHTML(t.root, 4)}</div>`
+    };
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linear regression Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 1: Classic supervised learning</a><span class="crumb">Algorithm 1.1 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">1.1 · Regression</p>
+<h1>Linear regression</h1>
+<p class="lead">Fit the straight line that best predicts y from x. The model has just two numbers to learn: a slope and an intercept.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>The model guesses ŷ = w·x + b for every point.</li><li>The error for one point is the vertical gap between the point and the line (the residual).</li><li>Training finds the w and b that make the average squared error (MSE) as small as possible.</li><li>The exact method solves this in one step with algebra. Gradient descent gets there by taking many small steps downhill.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Pick Gradient descent and set the learning rate very low. Watch the loss curve fall slowly and the line stop short.</li><li>Push the learning rate above 1. The loss explodes: the steps are too big and overshoot.</li><li>Choose the Parabola. A straight line cannot bend, so both errors stay high. This is underfitting.</li><li>Drop the number of points to 10 and press New random sample a few times. How much does the line move?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script>
+Lab.page({ id:'linear-regression', kind:'regression', datasets:['linear','quadratic','sine','step','noisy'],
+  defaults:{ dataset:'linear', n:60, noise:0.3, test:0.3 },
+  params:[
+    { id:'method', label:'Training method', type:'select', value:'gd', options:[['gd','Gradient descent (many small steps)'],['normal','Exact solution (normal equation)']] },
+    { id:'lr', label:'Learning rate', type:'range', min:-3, max:0.35, step:0.05, value:-1, log:true, when:p=>p.method==='gd', hint:'How big each downhill step is.' },
+    { id:'epochs', label:'Training steps', type:'range', min:1, max:500, step:1, value:80, when:p=>p.method==='gd' },
+    { id:'residuals', label:'Show the errors (residuals) as lines', type:'check', value:true, live:true }
+  ],
+  train(x, y, p){
+    let w = 0, b = 0; const hist = [], n = x.length;
+    if (p.method === 'normal') { const s = Lab.lstsq(x.map(v=>[1,v]), y); b = s[0]; w = s[1]; }
+    else for (let e = 0; e < p.epochs; e++) {
+      let gw = 0, gb = 0, loss = 0;
+      for (let i = 0; i < n; i++) { const err = w*x[i] + b - y[i]; gw += err*x[i]; gb += err; loss += err*err; }
+      hist.push(loss/n); w -= p.lr*2*gw/n; b -= p.lr*2*gb/n;
+      if (!isFinite(w) || Math.abs(w) > 1e6) { hist.push(Infinity); break; }
+    }
+    return {
+      predict: v => w*v + b,
+      overlay(ctx, plot, col, d, pp){
+        if (!pp.residuals) return;
+        ctx.save(); ctx.strokeStyle = col.bad; ctx.globalAlpha = .55; ctx.lineWidth = 1.2;
+        d.Xtr.forEach((v,i)=>{ ctx.beginPath(); ctx.moveTo(plot.sx(v), plot.sy(d.ytr[i])); ctx.lineTo(plot.sx(v), plot.sy(w*v+b)); ctx.stroke(); });
+        ctx.restore();
+      },
+      info: () => `<h3>Learned line</h3><p class="eq">ŷ = ${Lab.fmt(w)} · x ${b>=0?'+':'−'} ${Lab.fmt(Math.abs(b))}</p><p>Slope w = ${Lab.fmt(w)}: y changes by this much when x goes up by 1. Intercept b = ${Lab.fmt(b)}: the prediction at x = 0.</p>`,
+      charts: hist.length ? [{ title:'Training loss after each step', series:[{label:'MSE', values:hist, color:'accent'}], xlabel:'step', yMin:0, yMax: Math.max(...hist.filter(isFinite).slice(0,1), 0.5)*1.05, note:'A good learning rate makes this curve drop quickly and then flatten.' }] : []
+    };
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gaussian mixtures (EM) Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 2: Unsupervised learning</a><span class="crumb">Algorithm 2.4 · Stretch</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">2.4 · Clustering</p>
+<h1>Gaussian mixtures (EM)</h1>
+<p class="lead">Model the data as a mix of k bell-shaped clouds that can stretch and tilt. Each point belongs to every cloud a little, with a probability.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Start with k clouds, each with a centre, a shape (covariance) and a weight.</li><li>E-step: for every point, work out how likely each cloud is to have produced it (its soft membership).</li><li>M-step: move, reshape and reweight each cloud to fit the points it is responsible for.</li><li>Repeat. The log-likelihood (how well the clouds explain the data) goes up every round.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Try Stretched blobs. Full covariance tilts the ellipses to match; k-Means could not.</li><li>Switch covariance to Spherical: every cloud becomes a circle, much like k-Means.</li><li>Look at the faded areas between clusters: that is where the memberships are split.</li><li>Set the rounds to 1, 3, 10 and watch the ellipses grow into place.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script>
+function eig2(S){ const a = S[0][0], b = S[0][1], d = S[1][1], tr = a+d, det = a*d-b*b, q = Math.sqrt(Math.max(0, tr*tr/4-det)), l1 = tr/2+q, l2 = tr/2-q, ang = Math.abs(b) < 1e-12 ? (a >= d ? 0 : Math.PI/2) : Math.atan2(l1-a, b); return [l1, l2, ang]; }
+Lab.unsup({ id:'gmm', sets: Lab.CLUSTER_SETS, defaults:{ dataset:'stretched', n:300, noise:0.3 },
+  params:[
+    { id:'k', label:'Number of clouds (components)', type:'range', min:1, max:6, step:1, value:3 },
+    { id:'cov', label:'Cloud shape (covariance)', type:'select', value:'full', options:[['full','Full: any tilted ellipse'],['diag','Diagonal: ellipse along the axes'],['sph','Spherical: circles']] },
+    { id:'iters', label:'EM rounds', type:'range', min:1, max:150, step:1, value:80 }
+  ],
+  fit(X, p, c){
+    const n = X.length, K = p.k, reg = 1e-4;
+    const idx = Lab.shuffle([...Array(n).keys()], c.rng).slice(0, K);
+    let mu = idx.map(i=>X[i].slice()), S = mu.map(()=>[[0.05,0],[0,0.05]]), w = mu.map(()=>1/K);
+    const pdf = (x,m,s)=>{ const det = s[0][0]*s[1][1]-s[0][1]*s[1][0], dx = x[0]-m[0], dy = x[1]-m[1]; const q = (s[1][1]*dx*dx - 2*s[0][1]*dx*dy + s[0][0]*dy*dy)/det; return Math.exp(-q/2)/(2*Math.PI*Math.sqrt(det)); };
+    const ll = []; let R = [];
+    for (let it = 0; it < p.iters; it++) {
+      let tot = 0;
+      R = X.map(x=>{ const v = mu.map((m,k)=>w[k]*pdf(x,m,S[k])); const s = v.reduce((a,b)=>a+b,0) || 1e-300; tot += Math.log(s); return v.map(t=>t/s); });
+      ll.push(tot/n);
+      for (let k = 0; k < K; k++) {
+        const Nk = R.reduce((s,r)=>s+r[k],0) + 1e-10;
+        const m = [0,1].map(j=>X.reduce((s,x,i)=>s+R[i][k]*x[j],0)/Nk);
+        let sxx = 0, sxy = 0, syy = 0;
+        X.forEach((x,i)=>{ const dx = x[0]-m[0], dy = x[1]-m[1]; sxx += R[i][k]*dx*dx; sxy += R[i][k]*dx*dy; syy += R[i][k]*dy*dy; });
+        sxx /= Nk; sxy /= Nk; syy /= Nk;
+        if (p.cov === 'diag') sxy = 0;
+        if (p.cov === 'sph') { const v = (sxx+syy)/2; sxx = syy = v; sxy = 0; }
+        mu[k] = m; S[k] = [[sxx+reg, sxy],[sxy, syy+reg]]; w[k] = Nk/n;
+      }
+    }
+    const soft = x=>{ const v = mu.map((m,k)=>w[k]*pdf(x,m,S[k])); const s = v.reduce((a,b)=>a+b,0); return s > 1e-300 ? v.map(t=>t/s) : v.map(()=>1/K); };
+    return {
+      labels: X.map(x=>Lab.argmax(soft(x))), assign: x=>Lab.argmax(soft(x)), soft,
+      overlay(ctx, plot, col){ const sc = plot.w/(plot.dom.x1-plot.dom.x0); mu.forEach((m,k)=>{ const [l1,l2,a] = eig2(S[k]); ctx.save(); ctx.strokeStyle = col.k[k%8]; ctx.lineWidth = 2;
+        [1,2].forEach(z=>{ ctx.setLineDash(z===2?[5,4]:[]); ctx.beginPath(); ctx.ellipse(plot.sx(m[0]), plot.sy(m[1]), z*Math.sqrt(l1)*sc, z*Math.sqrt(Math.max(l2,1e-9))*sc, -a, 0, 7); ctx.stroke(); });
+        ctx.setLineDash([]); ctx.fillStyle = col.ink; ctx.fillRect(plot.sx(m[0])-3, plot.sy(m[1])-3, 6, 6); ctx.restore(); }); },
+      hoverText(x){ const s = soft(x); return 'Membership here: ' + s.map((v,k)=>`cloud ${k+1} ${Math.round(v*100)}%`).join(' · '); },
+      info: () => `<h3>The clouds</h3><div class="scroll"><table class="plain"><tr><th>cloud</th><th>weight</th><th>centre</th><th>spread (long, short)</th></tr>${mu.map((m,k)=>{ const e = eig2(S[k]); return `<tr><td><span class="cls" style="background:var(--k${k%8})"></span>${k+1}</td><td>${Lab.fmt(w[k],2)}</td><td>(${Lab.fmt(m[0],2)}, ${Lab.fmt(m[1],2)})</td><td>${Lab.fmt(Math.sqrt(e[0]),2)}, ${Lab.fmt(Math.sqrt(Math.max(e[1],0)),2)}</td></tr>`; }).join('')}</table></div>`,
+      charts: [{ title:'Average log-likelihood after each round', series:[{label:'log-likelihood', values:ll, color:'accent'}], xlabel:'round', note:'Higher means the clouds explain the data better. EM never makes it worse.' }]
+    };
+  }
+});
+</script>
+</body>
+</html>

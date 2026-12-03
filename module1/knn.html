@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>k-Nearest Neighbours Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 1: Classic supervised learning</a><span class="crumb">Algorithm 1.4 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">1.4 · Classification</p>
+<h1>k-Nearest Neighbours</h1>
+<p class="lead">To label a new point, look at the k closest training points and let them vote. There is no real training: the model just remembers the data.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Store every training point with its label.</li><li>For a new point, measure the distance to every stored point.</li><li>Take the k nearest ones. The most common label among them wins.</li><li>With distance weighting, closer neighbours get a bigger vote.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Move your pointer over the plot: lines show the k neighbours that are voting.</li><li>Set k = 1. Training accuracy is 100% (each point is its own neighbour), but the boundary is jagged. Is test accuracy as good?</li><li>Raise k to 50. The boundary gets smooth, then too smooth. Where does test accuracy peak?</li><li>Compare Euclidean and Manhattan distance on the Spiral.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script>
+Lab.page({ id:'knn', datasets:['moons','blobs','three','circles','xor','spiral'],
+  defaults:{ dataset:'moons', n:200, noise:0.35, test:0.3 },
+  params:[
+    { id:'k', label:'k (number of neighbours)', type:'range', min:1, max:60, step:1, value:7 },
+    { id:'metric', label:'Distance', type:'select', value:'euclid', options:[['euclid','Euclidean (straight line)'],['manhattan','Manhattan (city blocks)'],['cheb','Chebyshev (largest gap)']] },
+    { id:'weight', label:'Votes', type:'select', value:'uniform', options:[['uniform','Every neighbour counts the same'],['distance','Closer neighbours count more']] }
+  ],
+  train(X, y, p, c){
+    const K = c.K, k = Math.min(p.k, X.length);
+    const dist = p.metric==='manhattan' ? (a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]) : p.metric==='cheb' ? (a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])) : (a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const near = x => X.map((q,i)=>[dist(x,q),i]).sort((a,b)=>a[0]-b[0]).slice(0,k);
+    return {
+      near,
+      proba(x){ const v = new Array(K).fill(0); near(x).forEach(([d,i])=>{ v[y[i]] += p.weight==='distance' ? 1/(d+1e-3) : 1; }); const s = v.reduce((a,b)=>a+b,0); return v.map(t=>t/s); },
+      predict(x){ return Lab.argmax(this.proba(x)); },
+      hoverOverlay(ctx, plot, col, x){
+        const nb = near(x); ctx.save(); ctx.lineWidth = 1.2;
+        nb.forEach(([d,i])=>{ ctx.strokeStyle = col.classes[y[i]]; ctx.beginPath(); ctx.moveTo(plot.sx(x[0]),plot.sy(x[1])); ctx.lineTo(plot.sx(X[i][0]),plot.sy(X[i][1])); ctx.stroke(); });
+        if (p.metric==='euclid') { const r = nb[nb.length-1][0]; ctx.strokeStyle = col.muted; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.arc(plot.sx(x[0]), plot.sy(x[1]), r/(plot.dom.x1-plot.dom.x0)*plot.w, 0, 7); ctx.stroke(); }
+        ctx.restore();
+      },
+      info: () => `<h3>What was learned</h3><p>Nothing was computed during training: kNN keeps all ${X.length} training points and does the work at prediction time. Each prediction measures ${X.length} distances and keeps the closest ${k}.</p>`
+    };
+  }
+});
+</script>
+</body>
+</html>

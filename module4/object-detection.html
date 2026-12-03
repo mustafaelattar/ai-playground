@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Object detection (YOLO-style) Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 4: Convolutional networks and computer vision</a><span class="crumb">Lab 4.7 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">4.7 · Finding many objects</p>
+<h1>Object detection (YOLO-style)</h1>
+<p class="lead">A detector does not give one answer for the whole picture. It splits the picture into a grid, and every cell proposes boxes with a class and a confidence. Most proposals are junk or duplicates, so two clean-up steps decide what you finally see: a confidence threshold, then non-max suppression.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>The picture is divided into a grid (here 8 × 8). The cell that contains an object's centre is responsible for it.</li><li>Each cell outputs candidate boxes: position, size, class and a confidence between 0 and 1.</li><li>Step 1, threshold: throw away boxes whose confidence is below the threshold.</li><li>Step 2, non-max suppression (NMS): sort the remaining boxes by confidence. Keep the best one, delete every other box of the same class that overlaps it too much (IoU above the limit), and repeat.</li><li>IoU (intersection over union) = overlap area ÷ combined area. 1 means the same box, 0 means no overlap.</li><li>Note: to keep this lab fast, the candidate boxes come from a simulated detector (true objects plus realistic noise), not a trained network. The clean-up steps are exactly the real ones.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Turn NMS off. How many boxes sit on each object? Turn it back on.</li><li>Raise the threshold to 0.9: precision goes up, but which objects disappear?</li><li>Set the IoU limit to 0.1 on the crowded scenes. Why do neighbouring objects vanish?</li><li>Switch to the sloppy detector and find the threshold that gives the best balance in the precision–recall chart.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="cnn.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "image-grid", "num": "4.1", "name": "Image as numbers"}, {"id": "convolution", "num": "4.2", "name": "Convolution"}, {"id": "pooling", "num": "4.3", "name": "Pooling and stride"}, {"id": "cnn", "num": "4.4", "name": "CNN (LeNet-style)"}, {"id": "deep-cnn", "num": "4.5", "name": "Deep CNNs and ResNet"}, {"id": "transfer-learning", "num": "4.6", "name": "Transfer learning"}, {"id": "object-detection", "num": "4.7", "name": "Object detection"}, {"id": "segmentation", "num": "4.8", "name": "Segmentation (U-Net)"}, {"id": "saliency", "num": "4.9", "name": "Saliency and Grad-CAM"}, {"id": "adversarial", "num": "4.10", "name": "Adversarial examples"}];
+Lab.MODULE_NAME = "Module 4: Convolutional networks and computer vision";
+const KIND = ['circle', 'square', 'triangle'];
+const sets = { few: { label: 'A few objects', dim: 0, objs: [2, 3], sz: [0.12, 0.2] }, crowded: { label: 'Crowded scene', dim: 0, objs: [6, 9], sz: [0.08, 0.14] }, small: { label: 'Tiny objects', dim: 0, objs: [3, 5], sz: [0.05, 0.08] } };
+Object.keys(sets).forEach((k) => { sets[k].gen = () => ({ X: [0, 0], y: [0, 0] }); sets[k].thumb = (c, col) => { const sc = scene(sets[k], Lab.rng(3)); drawScene(c, sc, 0, 0, 144, col); }; });
+const iou = (a, b) => { const x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y), x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h), i = Math.max(0, x2 - x1) * Math.max(0, y2 - y1); return i / (a.w * a.h + b.w * b.h - i || 1); };
+function scene(S, r) {
+  const n = S.objs[0] + Math.floor(r() * (S.objs[1] - S.objs[0] + 1)), objs = [];
+  for (let t = 0; objs.length < n && t < 200; t++) { const s = S.sz[0] + r() * (S.sz[1] - S.sz[0]), o = { x: r() * (1 - s), y: r() * (1 - s), w: s, h: s, k: Math.floor(r() * 3) }; if (objs.every((q) => iou(q, o) < 0.05)) objs.push(o); }
+  return { objs };
+}
+function drawScene(ctx, sc, x0, y0, W, col) {
+  ctx.fillStyle = col.plot; ctx.fillRect(x0, y0, W, W);
+  sc.objs.forEach((o) => { ctx.fillStyle = Lab.kcol(o.k + 3, 0.85); Lab.drawShape(ctx, KIND[o.k], x0 + (o.x + o.w / 2) * W, y0 + (o.y + o.h / 2) * W, o.w * W / 2, 0); });
+}
+function detect(sc, q, r) {
+  const sd = q === 'good' ? 0.06 : 0.18, c0 = q === 'good' ? 0.82 : 0.6, cands = [];
+  sc.objs.forEach((o, oi) => { const m = 3 + Math.floor(r() * 3); for (let j = 0; j < m; j++) {
+    const jx = Lab.gauss(r) * sd, jy = Lab.gauss(r) * sd, js = Math.exp(Lab.gauss(r) * sd), err = Math.abs(jx) + Math.abs(jy) + Math.abs(Math.log(js));
+    cands.push({ x: o.x + jx * o.w, y: o.y + jy * o.h, w: o.w * js, h: o.h * js, k: r() < (q === 'good' ? 0.95 : 0.8) ? o.k : Math.floor(r() * 3), conf: Math.max(0.02, Math.min(0.99, c0 + 0.12 * Lab.gauss(r) - err)), obj: oi }); } });
+  const fp = q === 'good' ? 4 : 9;
+  for (let j = 0; j < fp; j++) { const s = 0.06 + r() * 0.15; cands.push({ x: r() * (1 - s), y: r() * (1 - s), w: s, h: s, k: Math.floor(r() * 3), conf: 0.03 + r() * (q === 'good' ? 0.5 : 0.75), obj: -1 }); }
+  return cands;
+}
+function clean(c, p) {
+  let b = c.filter((x) => x.conf >= p.thr).sort((a, z) => z.conf - a.conf);
+  if (!p.nms) return b;
+  const keep = []; b.forEach((x) => { if (keep.every((k) => k.k !== x.k || iou(k, x) <= p.iou)) keep.push(x); }); return keep;
+}
+function score(sc, boxes) {
+  const used = new Set(); let tp = 0;
+  boxes.forEach((b) => { let best = -1, bi = 0.5; sc.objs.forEach((o, i) => { if (used.has(i) || o.k !== b.k) return; const v = iou(o, b); if (v >= bi) { bi = v; best = i; } }); if (best >= 0) { used.add(best); tp++; b.tp = true; } else b.tp = false; });
+  return { tp, fp: boxes.length - tp, n: sc.objs.length };
+}
+function drawBoxes(ctx, boxes, x0, y0, W, col, labels) {
+  boxes.forEach((b) => { ctx.strokeStyle = Lab.kcol(b.k + 3, labels ? 1 : 0.25 + 0.75 * b.conf); ctx.lineWidth = labels ? 2.5 : 1.3; ctx.strokeRect(x0 + b.x * W, y0 + b.y * W, b.w * W, b.h * W);
+    if (labels) { const t = `${KIND[b.k]} ${Math.round(b.conf * 100)}%`; ctx.font = '11px "IBM Plex Sans", sans-serif'; const tw = ctx.measureText(t).width + 6; ctx.fillStyle = Lab.kcol(b.k + 3, 1); ctx.fillRect(x0 + b.x * W, y0 + b.y * W - 15, tw, 15); ctx.fillStyle = '#fff'; ctx.fillText(t, x0 + b.x * W + 3, y0 + b.y * W - 4); } });
+}
+let SC = [];
+Lab.unsup({ id: 'object-detection', sets, defaults: { dataset: 'few' }, auto: true,
+  dataFields: { hide: ['n', 'noise', 'test'] },
+  mainKind: 'custom', mainAspect: 1, mainTitle: (d, p) => `Scene ${p.scene + 1} of 20: final detections`,
+  legend: () => KIND.map((k, i) => `<span class="sw"><span class="dot" style="background:var(--k${i + 3})"></span>${k}</span>`).join(''),
+  readout: () => 'Boxes with a label survived both clean-up steps.',
+  params: [
+    { id: 'thr', label: 'Confidence threshold', type: 'range', min: 0.05, max: 0.95, step: 0.05, value: 0.5, live: true },
+    { id: 'nms', label: 'Non-max suppression', type: 'check', value: true, live: true },
+    { id: 'iou', label: 'NMS overlap limit (IoU)', type: 'range', min: 0.1, max: 0.9, step: 0.05, value: 0.45, live: true, when: (p) => p.nms },
+    { id: 'quality', label: 'Detector', type: 'select', value: 'good', options: [['good', 'Good: tight boxes, few false alarms'], ['sloppy', 'Sloppy: loose boxes, many false alarms']] },
+    { id: 'grid', label: 'Show the 8 × 8 grid', type: 'check', value: true, live: true },
+    { id: 'scene', label: 'Scene', type: 'range', min: 0, max: 19, step: 1, value: 0, live: true, show: (v) => (v + 1) + ' / 20' }
+  ],
+  drawMain(g, col, data, p) {
+    if (!SC.length) return; const s = SC[p.scene], W = Math.min(g.w, g.h), x0 = (g.w - W) / 2, ctx = g.ctx;
+    drawScene(ctx, s.sc, x0, 0, W, col);
+    if (p.grid) { ctx.strokeStyle = col.grid; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 1; i < 8; i++) { ctx.moveTo(x0 + i * W / 8, 0); ctx.lineTo(x0 + i * W / 8, W); ctx.moveTo(x0, i * W / 8); ctx.lineTo(x0 + W, i * W / 8); } ctx.stroke();
+      s.sc.objs.forEach((o) => { const cx = Math.floor((o.x + o.w / 2) * 8), cy = Math.floor((o.y + o.h / 2) * 8); ctx.fillStyle = Lab.kcol(o.k + 3, 0.12); ctx.fillRect(x0 + cx * W / 8, cy * W / 8, W / 8, W / 8); }); }
+    drawBoxes(ctx, clean(s.c, p), x0, 0, W, col, true);
+  },
+  fit(X, p, ctx) {
+    const r = Lab.rng(ctx.seed); SC = [];
+    for (let i = 0; i < 20; i++) { const sc = scene(ctx.set, r); SC.push({ sc, c: detect(sc, p.quality, r) }); }
+    let lastP = p;
+    const totals = (pp) => { let tp = 0, fp = 0, n = 0; SC.forEach((s) => { const v = score(s.sc, clean(s.c, pp)); tp += v.tp; fp += v.fp; n += v.n; }); return { prec: tp / Math.max(1, tp + fp), rec: tp / n, tp, fp, n }; };
+    return {
+      results(data, pp) {
+        lastP = Object.assign({}, pp); const s = SC[pp.scene], above = s.c.filter((b) => b.conf >= pp.thr).length, fin = clean(s.c, pp), v = score(s.sc, fin), T = totals(pp);
+        return `<div class="tiles"><div class="tile"><span class="k">Candidate boxes</span><span class="v">${s.c.length}</span><span class="s">${above} pass the threshold</span></div>` +
+          `<div class="tile"><span class="k">After NMS</span><span class="v">${fin.length}</span><span class="s">${pp.nms ? 'duplicates removed' : 'NMS is off'}</span></div>` +
+          `<div class="tile test"><span class="k">Objects found (this scene)</span><span class="v">${v.tp} / ${v.n}</span><span class="s">${v.fp} wrong or duplicate box${v.fp === 1 ? '' : 'es'}</span></div>` +
+          `<div class="tile test"><span class="k">All 20 scenes</span><span class="v" style="font-size:16px">P ${(T.prec * 100).toFixed(0)}% · R ${(T.rec * 100).toFixed(0)}%</span><span class="s">precision: boxes that are right; recall: objects found</span></div></div>` +
+          `<p class="status">A box counts as right when its class matches and it overlaps a real object with IoU ≥ 0.5.</p>`;
+      },
+      info() { return `<h3>IoU in one line</h3><p>IoU = overlap area ÷ (area A + area B − overlap). Two boxes of the same object usually have IoU above 0.5; two neighbouring objects usually below 0.3. The NMS limit decides which is which.</p>`; },
+      get charts() { const pts = [], rec = []; for (let t = 0.05; t <= 0.951; t += 0.05) { const T = totals(Object.assign({}, lastP, { thr: t })); pts.push([t, T.prec]); rec.push([t, T.rec]); }
+        return [{ title: 'Precision and recall vs threshold (all 20 scenes)', xy: true, xr: [0, 1], yr: [0, 1], xlabel: 'threshold', series: [{ points: pts, color: 'c0' }, { points: rec, color: 'c1' }], dots: [{ x: lastP.thr, y: totals(lastP).prec, color: 'c0' }, { x: lastP.thr, y: totals(lastP).rec, color: 'c1' }], note: '<span class="cls" style="background:var(--c0)"></span>precision <span class="cls" style="background:var(--c1)"></span>recall' }]; },
+      second: { title: 'Every candidate box the detector proposed', aspect: 1, draw(g, col, data, pp) {
+        const s = SC[pp.scene], W = Math.min(g.w, g.h), x0 = (g.w - W) / 2; drawScene(g.ctx, s.sc, x0, 0, W, col); drawBoxes(g.ctx, s.c, x0, 0, W, col, false);
+      } } };
+  },
+  statusText: () => 'Detected objects in 20 scenes'
+});
+</script>
+</body>
+</html>

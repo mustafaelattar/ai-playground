@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Convolution and filters Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 4: Convolutional networks and computer vision</a><span class="crumb">Lab 4.2 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">4.2 · Finding patterns</p>
+<h1>Convolution and filters</h1>
+<p class="lead">A filter is a tiny grid of weights, usually 3 × 3, that slides over the picture. At every spot it multiplies the pixels under it by its weights and adds them up. Different weights find different patterns: edges, blur, sharp details.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Put the 3 × 3 kernel on top of the picture, centred on one pixel.</li><li>Multiply each of the 9 pixels by the kernel weight on top of it, and add the 9 products. That sum is one pixel of the output.</li><li>Slide one step and repeat, until every position has an output value. The result is called a feature map.</li><li>Weights that add up to 1 keep the brightness (blur, sharpen). Weights that add up to 0 react only where the picture changes (edges).</li><li>A CNN does not get its kernels from a person: it learns the weights during training.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Pick "Vertical edges" on the shapes picture. Which sides of the square light up? Now "Horizontal edges".</li><li>Hover a pixel: the Model tab shows the 9 multiplications that made its output value.</li><li>Type your own kernel: all 0 except −1 on the left and +1 on the right. Which preset is it close to?</li><li>Turn on "keep only positive values" (ReLU). Half of the edges disappear. Why?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="cnn.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "image-grid", "num": "4.1", "name": "Image as numbers"}, {"id": "convolution", "num": "4.2", "name": "Convolution"}, {"id": "pooling", "num": "4.3", "name": "Pooling and stride"}, {"id": "cnn", "num": "4.4", "name": "CNN (LeNet-style)"}, {"id": "deep-cnn", "num": "4.5", "name": "Deep CNNs and ResNet"}, {"id": "transfer-learning", "num": "4.6", "name": "Transfer learning"}, {"id": "object-detection", "num": "4.7", "name": "Object detection"}, {"id": "segmentation", "num": "4.8", "name": "Segmentation (U-Net)"}, {"id": "saliency", "num": "4.9", "name": "Saliency and Grad-CAM"}, {"id": "adversarial", "num": "4.10", "name": "Adversarial examples"}];
+Lab.MODULE_NAME = "Module 4: Convolutional networks and computer vision";
+const KER = { identity: [0,0,0, 0,1,0, 0,0,0], blur: [1,1,1, 1,1,1, 1,1,1].map((v) => +(v / 9).toFixed(3)), gauss: [1,2,1, 2,4,2, 1,2,1].map((v) => v / 16),
+  sharpen: [0,-1,0, -1,5,-1, 0,-1,0], vedge: [-1,0,1, -2,0,2, -1,0,1], hedge: [-1,-2,-1, 0,0,0, 1,2,1], outline: [-1,-1,-1, -1,8,-1, -1,-1,-1], emboss: [-2,-1,0, -1,1,1, 0,1,2] };
+const PIC = { shapes: 'Shapes', scene: 'Painted scene', digit: 'Digit 7', checker: 'Checkerboard', smiley: 'Smiley' };
+const sets = {};
+Object.keys(PIC).forEach((k) => { sets[k] = { label: PIC[k], dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c) { Lab.drawRGB(c, Lab.makePicture(k, 32), 0, 0, 144, 144); } }; });
+let pos = null, cache = {}, lay = {};
+function input(key, res) { const k = key + res; if (!cache[k]) cache[k] = Lab.toGray(Lab.makePicture(key, res)); return cache[k]; }
+function output(g, p) { const o = Lab.conv2d(g, p.k, 3); if (p.relu) for (let i = 0; i < o.d.length; i++) o.d[i] = Math.max(0, o.d[i]); return o; }
+function box(g, n) { const cell = Math.floor(Math.min(g.w, g.h) / n); return { cell, x0: Math.floor((g.w - cell * n) / 2), y0: Math.floor((g.h - cell * n) / 2) }; }
+let A = null;
+Lab.unsup({ id: 'convolution', statusText: () => 'Filter applied to every pixel', sets, defaults: { dataset: 'shapes' }, auto: true,
+  dataFields: { hide: ['n', 'noise', 'test'], noReseed: true },
+  mainKind: 'custom', mainAspect: 1, mainTitle: () => 'Input (hover to move the filter)',
+  legend: () => '<span class="sw"><span class="dot" style="background:var(--accent)"></span>positive output</span><span class="sw"><span class="dot" style="background:var(--c1)"></span>negative output</span>',
+  readout: () => pos ? `Filter centred on row ${pos.y + 1}, column ${pos.x + 1}` : 'Hover either picture to place the filter.',
+  params: [
+    { id: 'preset', label: 'Kernel', type: 'select', value: 'vedge', live: true, options: [['identity', 'Identity (no change)'], ['blur', 'Box blur'], ['gauss', 'Gaussian blur'], ['sharpen', 'Sharpen'], ['vedge', 'Vertical edges (Sobel)'], ['hedge', 'Horizontal edges (Sobel)'], ['outline', 'Outline (all edges)'], ['emboss', 'Emboss'], ['custom', 'My own (edit the grid)']],
+      onChange(v, api) { if (KER[v]) api.setParam('k', KER[v]); } },
+    { id: 'k', label: 'The 9 weights (type to edit)', type: 'grid', size: 3, value: KER.vedge, live: true, onChange(v, api) { const m = Object.keys(KER).find((n) => KER[n].every((u, i) => Math.abs(u - v[i]) < 1e-3)); api.setParam('preset', m || 'custom'); } },
+    { id: 'relu', label: 'Keep only positive values (ReLU)', type: 'check', value: false, live: true },
+    { id: 'res', label: 'Picture size', type: 'select', value: '32', live: true, options: [['16', '16 × 16'], ['32', '32 × 32'], ['48', '48 × 48']] }
+  ],
+  drawMain(g, col, data, p) {
+    const inp = input(A.st.dataset, +p.res), b = box(g, inp.w); lay.main = b;
+    Lab.drawMap(g.ctx, inp.d, inp.w, inp.h, b.x0, b.y0, b.cell * inp.w, b.cell * inp.h, { gray: true, lo: 0, hi: 1, col });
+    if (pos) { g.ctx.strokeStyle = col.accent; g.ctx.lineWidth = 3; g.ctx.strokeRect(b.x0 + (pos.x - 1) * b.cell, b.y0 + (pos.y - 1) * b.cell, 3 * b.cell, 3 * b.cell); }
+  },
+  pointer(type, e) {
+    const b = lay[e.view]; if (!b) return;
+    if (type === 'pointerleave') return;
+    const n = +A.p.res, x = Math.floor((e.x - b.x0) / b.cell), y = Math.floor((e.y - b.y0) / b.cell);
+    if (x < 0 || y < 0 || x >= n || y >= n) return;
+    if (pos && pos.x === x && pos.y === y) return;
+    pos = { x, y }; return 'results';
+  },
+  trainWord: 'Apply the filter',
+  fit(X, p0, ctx) { A = ctx.api; return {
+    results(data, p) {
+      const inp = input(A.st.dataset, +p.res), o = output(inp, p), sum = p.k.reduce((a, b) => a + b, 0);
+      let lo = Infinity, hi = -Infinity; o.d.forEach((v) => { lo = Math.min(lo, v); hi = Math.max(hi, v); });
+      const here = pos ? o.d[pos.y * o.w + pos.x] : null;
+      return `<div class="tiles"><div class="tile"><span class="k">Output size</span><span class="v">${o.w} × ${o.h}</span><span class="s">same as the input: zero padding at the borders</span></div>` +
+        `<div class="tile test"><span class="k">Weights add up to</span><span class="v">${Lab.fmt(sum, 2)}</span><span class="s">${Math.abs(sum) < 1e-6 ? 'reacts only to changes: an edge finder' : Math.abs(sum - 1) < 1e-3 ? 'keeps overall brightness' : 'changes overall brightness'}</span></div>` +
+        `<div class="tile"><span class="k">Output range</span><span class="v" style="font-size:16px">${Lab.fmt(lo, 2)} … ${Lab.fmt(hi, 2)}</span><span class="s">input pixels are 0 (black) to 1 (white)</span></div>` +
+        `<div class="tile"><span class="k">At the filter</span><span class="v">${here === null ? '–' : Lab.fmt(here, 2)}</span><span class="s">${pos ? 'see the Model tab for the sum' : 'hover the picture'}</span></div></div>` +
+        `<p class="status">Each output pixel = sum of (pixel × weight) over the 3 × 3 window. A CNN learns these 9 weights by itself.</p>`;
+    },
+    info(data, p) {
+      if (!pos) return '<h3>The sum at one pixel</h3><p>Hover the picture to see the 9 multiplications.</p>';
+      const inp = input(A.st.dataset, +p.res); let rows = '', tot = 0;
+      for (let dy = -1; dy <= 1; dy++) { rows += '<tr>'; for (let dx = -1; dx <= 1; dx++) { const yy = pos.y + dy, xx = pos.x + dx, v = yy >= 0 && xx >= 0 && yy < inp.h && xx < inp.w ? inp.d[yy * inp.w + xx] : 0, w = p.k[(dy + 1) * 3 + dx + 1]; tot += v * w; rows += `<td>${Lab.fmt(v, 2)}<br><span style="color:var(--muted)">× ${Lab.fmt(w, 2)}</span></td>`; } rows += '</tr>'; }
+      return `<h3>The sum at row ${pos.y + 1}, column ${pos.x + 1}</h3><table class="cm">${rows}</table><p>Pixel × weight, added up: <b class="mono">${Lab.fmt(tot, 3)}</b>${p.relu ? ` → after ReLU <b class="mono">${Lab.fmt(Math.max(0, tot), 3)}</b>` : ''}.</p>`;
+    },
+    second: { title: 'Output: the feature map', aspect: 1, draw(g, col, data, p) {
+      const inp = input(A.st.dataset, +p.res), o = output(inp, p), b = box(g, o.w); lay.second = b;
+      const signed = !p.relu && p.k.some((v) => v < 0);
+      Lab.drawMap(g.ctx, o.d, o.w, o.h, b.x0, b.y0, b.cell * o.w, b.cell * o.h, signed ? { signed: true, col } : { gray: true, col });
+      if (pos) { g.ctx.strokeStyle = col.accent; g.ctx.lineWidth = 3; g.ctx.strokeRect(b.x0 + pos.x * b.cell, b.y0 + pos.y * b.cell, b.cell, b.cell); }
+    } }
+  }; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Logistic regression Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 1: Classic supervised learning</a><span class="crumb">Algorithm 1.3 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">1.3 · Classification</p>
+<h1>Logistic regression</h1>
+<p class="lead">Predict the probability that a point belongs to each class. The boundary is a straight line unless you give the model curved features.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>For each class the model computes a score: a weighted sum of the features.</li><li>Softmax (the S-shaped sigmoid when there are two classes) turns the scores into probabilities that add up to 1.</li><li>Training uses gradient descent to make the probability of the correct class as high as possible (it lowers the cross-entropy loss).</li><li>With straight features the boundary is a line. Adding x₁², x₁x₂ and other curved features lets it bend.</li></ol></div>
+<div><h2>Try this</h2><ul><li>On Two blobs the straight boundary works well. Raise the noise and watch the faded band of uncertainty widen.</li><li>Switch to Circle in a ring. A straight line fails at around 50%. Now choose degree 2 features.</li><li>Try XOR corners with degree 1, then degree 2. Why does x₁·x₂ solve it?</li><li>Set a strong penalty (L2) and see the boundary become less sharp.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script>
+Lab.page({ id:'logistic-regression', datasets:['blobs','three','circles','xor','moons','spiral'],
+  defaults:{ dataset:'blobs', n:200, noise:0.3, test:0.3 },
+  params:[
+    { id:'deg', label:'Features', type:'select', value:'1', options:[['1','Straight: x₁, x₂'],['2','Curved: + x₁², x₁x₂, x₂²'],['3','More curved: up to degree 3'],['5','Very curved: up to degree 5']] },
+    { id:'lr', label:'Learning rate', type:'range', min:-2, max:1, step:0.05, value:0.3, log:true },
+    { id:'epochs', label:'Training steps', type:'range', min:1, max:1500, step:1, value:400 },
+    { id:'l2', label:'Penalty on large weights (L2)', type:'range', min:0, max:0.2, step:0.005, value:0, hint:'Keeps the weights small, which gives a softer, simpler boundary.' }
+  ],
+  train(X, y, p, c){
+    const deg = +p.deg, K = c.K, feat = x => [1].concat(Lab.poly2(x, deg));
+    const F = X.map(feat), d = F[0].length, n = F.length;
+    const W = [...Array(K)].map(()=>new Array(d).fill(0)), hist = [];
+    for (let e = 0; e < p.epochs; e++) {
+      const G = W.map(()=>new Array(d).fill(0)); let loss = 0;
+      for (let i = 0; i < n; i++) {
+        const pr = Lab.softmax(W.map(w=>Lab.dot(w,F[i])));
+        loss -= Math.log(pr[y[i]] + 1e-12);
+        for (let k = 0; k < K; k++) { const g = pr[k] - (y[i]===k?1:0); for (let j = 0; j < d; j++) G[k][j] += g*F[i][j]; }
+      }
+      for (let k = 0; k < K; k++) for (let j = 0; j < d; j++) W[k][j] -= p.lr*(G[k][j]/n + (j>0 ? p.l2*W[k][j] : 0));
+      hist.push(loss/n);
+    }
+    const fn = []; for (let dd=1; dd<=deg; dd++) for (let i=dd;i>=0;i--) fn.push((i?('x₁'+(i>1?'^'+i:'')):'') + (dd-i?('x₂'+(dd-i>1?'^'+(dd-i):'')):''));
+    const rows = ['bias'].concat(fn).map((nm,j)=>`<tr><td>${nm}</td>${W.map(w=>`<td>${Lab.fmt(w[j],2)}</td>`).join('')}</tr>`).slice(0,12).join('');
+    return {
+      proba: x => Lab.softmax(W.map(w=>Lab.dot(w,feat(x)))),
+      predict(x){ return Lab.argmax(this.proba(x)); },
+      overlay(ctx, plot, col){ if (K===2) Lab.contour(ctx, plot, x=>this.proba(x)[1], 0.5, {color:col.ink, width:2}); },
+      info: () => `<h3>Learned weights${d>12?' (first 12)':''}</h3><div class="scroll"><table class="plain"><tr><th>feature</th>${W.map((_,k)=>`<th><span class="cls" style="background:var(--c${k})"></span>${Lab.CLASS_NAMES[k]}</th>`).join('')}</tr>${rows}</table></div>`,
+      charts: [{ title:'Training loss (cross-entropy)', series:[{label:'loss', values:hist, color:'accent'}], xlabel:'step', yMin:0 }]
+    };
+  }
+});
+</script>
+</body>
+</html>

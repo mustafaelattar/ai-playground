@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kernel SVM Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 1: Classic supervised learning</a><span class="crumb">Algorithm 1.10 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">1.10 · Classification</p>
+<h1>Kernel SVM</h1>
+<p class="lead">The kernel trick lets an SVM draw curved boundaries. It measures similarity between points in a way that acts like lifting them into a higher dimension, where a flat cut works.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>A kernel K(a, b) scores how similar two points are. The RBF kernel is exp(−γ·distance²): close points score near 1, far points near 0.</li><li>The prediction is a weighted sum of similarities to the support vectors: f(x) = Σ αᵢ yᵢ K(xᵢ, x) + b.</li><li>Training (here with the SMO algorithm) finds the weights αᵢ. Most end up 0, and only support vectors keep a weight.</li><li>γ sets how far each support vector's influence reaches. C sets how hard the model fights training mistakes.</li></ol></div>
+<div><h2>Try this</h2><ul><li>On Circle in a ring, compare the linear kernel with RBF. The RBF finds the ring.</li><li>With RBF, set γ very high (100). Each point gets its own little island: overfitting. Set it very low (0.1): too smooth.</li><li>Find a γ and C pair that gives the best test accuracy on the Spiral.</li><li>Try the polynomial kernel with degree 2 on XOR corners.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script>
+function kernelFn(p){
+  if (p.kernel === 'rbf') return (a,b)=>Math.exp(-p.gamma*((a[0]-b[0])**2 + (a[1]-b[1])**2));
+  if (p.kernel === 'poly') return (a,b)=>Math.pow(p.gamma*(a[0]*b[0]+a[1]*b[1]) + 1, p.degree);
+  return (a,b)=>a[0]*b[0]+a[1]*b[1];
+}
+function smo(X, s, C, kf, rng){
+  const n = X.length, Km = X.map(a=>X.map(b=>kf(a,b))), al = new Array(n).fill(0);
+  let b = 0, passes = 0, iter = 0; const tol = 1e-3;
+  const f = i => { let v = b; for (let k = 0; k < n; k++) if (al[k] > 0) v += al[k]*s[k]*Km[k][i]; return v; };
+  while (passes < 6 && iter < 400) {
+    let changed = 0;
+    for (let i = 0; i < n; i++) {
+      const Ei = f(i) - s[i];
+      if ((s[i]*Ei < -tol && al[i] < C) || (s[i]*Ei > tol && al[i] > 0)) {
+        let j = Math.floor(rng()*(n-1)); if (j >= i) j++;
+        const Ej = f(j) - s[j], ai = al[i], aj = al[j];
+        let L, H;
+        if (s[i] !== s[j]) { L = Math.max(0, aj-ai); H = Math.min(C, C+aj-ai); } else { L = Math.max(0, ai+aj-C); H = Math.min(C, ai+aj); }
+        if (H - L < 1e-12) continue;
+        const eta = 2*Km[i][j] - Km[i][i] - Km[j][j];
+        if (eta >= 0) continue;
+        let nj = aj - s[j]*(Ei-Ej)/eta; nj = Math.min(H, Math.max(L, nj));
+        if (Math.abs(nj - aj) < 1e-6) continue;
+        const ni = ai + s[i]*s[j]*(aj - nj);
+        const b1 = b - Ei - s[i]*(ni-ai)*Km[i][i] - s[j]*(nj-aj)*Km[i][j];
+        const b2 = b - Ej - s[i]*(ni-ai)*Km[i][j] - s[j]*(nj-aj)*Km[j][j];
+        al[i] = ni; al[j] = nj;
+        b = (ni > 0 && ni < C) ? b1 : (nj > 0 && nj < C) ? b2 : (b1+b2)/2;
+        changed++;
+      }
+    }
+    iter++; passes = changed === 0 ? passes + 1 : 0;
+  }
+  const sv = []; for (let i = 0; i < n; i++) if (al[i] > 1e-7) sv.push({ x:X[i], c:al[i]*s[i], i });
+  return { sv, b, f: x => { let v = b; for (const q of sv) v += q.c*kf(q.x, x); return v; } };
+}
+Lab.page({ id:'kernel-svm', datasets:['circles','moons','xor','spiral','blobs','three'],
+  defaults:{ dataset:'circles', n:160, noise:0.3, test:0.3 },
+  params:[
+    { id:'kernel', label:'Kernel', type:'select', value:'rbf', options:[['rbf','RBF (Gaussian bumps)'],['poly','Polynomial'],['linear','Linear (no trick)']] },
+    { id:'gamma', label:'γ (gamma: reach of each point)', type:'range', min:-1, max:2.5, step:0.05, value:0.6, log:true, when:p=>p.kernel!=='linear' },
+    { id:'degree', label:'Polynomial degree', type:'range', min:2, max:6, step:1, value:2, when:p=>p.kernel==='poly' },
+    { id:'C', label:'C (penalty for mistakes)', type:'range', min:-2, max:2.5, step:0.1, value:0, log:true },
+    { id:'margins', label:'Show margins and support vectors', type:'check', value:true, live:true }
+  ],
+  train(X, y, p, c){
+    const K = c.K, kf = kernelFn(p), classes = K === 2 ? [1] : [...Array(K).keys()];
+    const ms = classes.map(k=>smo(X, y.map(v=>v===k?1:-1), p.C, kf, c.rng));
+    const scores = x => K === 2 ? [-ms[0].f(x), ms[0].f(x)] : ms.map(m=>m.f(x));
+    const svIdx = new Set(); ms.forEach(m=>m.sv.forEach(q=>svIdx.add(q.i)));
+    return {
+      proba: x => Lab.softmax(scores(x).map(v=>v*3)),
+      predict: x => Lab.argmax(scores(x)),
+      overlay(ctx, plot, col, d, pp){
+        if (K !== 2) { ms.forEach((m,k)=>Lab.contour(ctx, plot, m.f, 0, {color:col.classes[k], width:1.5, dash:[5,4]})); return; }
+        Lab.contour(ctx, plot, ms[0].f, 0, {color:col.ink, width:2.4});
+        if (pp.margins) { Lab.contour(ctx, plot, ms[0].f, 1, {color:col.ink, width:1.2, dash:[6,5]}); Lab.contour(ctx, plot, ms[0].f, -1, {color:col.ink, width:1.2, dash:[6,5]}); }
+      },
+      overlayTop(ctx, plot, col, d, pp){ if (!pp.margins) return; ctx.save(); ctx.strokeStyle = col.ink; ctx.lineWidth = 1.6; svIdx.forEach(i=>{ ctx.beginPath(); ctx.arc(plot.sx(X[i][0]), plot.sy(X[i][1]), 7.5, 0, 7); ctx.stroke(); }); ctx.restore(); },
+      info: () => `<h3>Support vectors</h3><p>${svIdx.size} of ${X.length} training points are support vectors (black rings). The boundary is built only from them; the other points could be deleted without changing it.</p>` + (K>2 ? `<p>With ${K} classes, one machine per class is trained against the rest.</p>` : '')
+    };
+  }
+});
+</script>
+</body>
+</html>

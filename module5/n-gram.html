@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>N-gram language models Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 5: Text and sequence models</a><span class="crumb">Lab 5.3 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">5.3 · Predicting the next word</p>
+<h1>N-gram language models</h1>
+<p class="lead">A language model guesses the next word. The oldest way is to count: after "once upon a", which words came next in the training text, and how often? An n-gram model looks back n − 1 words. Short memory gives nonsense; long memory starts copying the text word for word.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Slide a window over the training text and count every run of n words (or characters).</li><li>To predict, look at the last n − 1 words and turn the counts of what followed them into probabilities.</li><li>Generate by picking a next word with those probabilities, adding it, and repeating.</li><li>If the last n − 1 words never appeared in training, back off: use a shorter context instead (shown in orange).</li><li>Bigger n means more grammatical text, but also more copying: with so few examples per context, there is often only one option.</li><li>Large language models do the same job, predicting the next token, but with a network that generalises instead of a lookup table.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Generate with n = 1. Are the words at least the right ones? Is the order meaningful?</li><li>Go to n = 3 and n = 5. How much of the output is highlighted as copied word for word?</li><li>Switch to characters with n = 4. Does it invent new words?</li><li>Change the start words to something the text never says. What happens with backing off?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="seq.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "bag-of-words", "num": "5.1", "name": "Bag of words and TF-IDF"}, {"id": "tokenization", "num": "5.2", "name": "Tokenisation (BPE)"}, {"id": "n-gram", "num": "5.3", "name": "N-gram models"}, {"id": "word-embeddings", "num": "5.4", "name": "Word embeddings"}, {"id": "rnn", "num": "5.5", "name": "Recurrent networks"}, {"id": "lstm-gru", "num": "5.6", "name": "LSTM and GRU"}, {"id": "seq2seq", "num": "5.7", "name": "Encoder–decoder"}, {"id": "hmm", "num": "5.8", "name": "Hidden Markov models"}];
+Lab.MODULE_NAME = "Module 5: Text and sequence models";
+const PRESETS = {
+  story: { label: 'A short story', text: 'once upon a time a small fox lived at the edge of a dark forest . every morning the fox walked to the river to drink . one morning the fox met an old crow at the river . the crow said that the forest was full of food . the fox did not trust the crow . the fox walked back to the forest and found nothing . the next morning the fox met the crow again . this time the fox listened . the crow showed the fox a tree full of apples . the fox ate the apples and thanked the crow . from that day the fox and the crow were friends . every morning they walked to the river together .' },
+  weather: { label: 'Weather reports', gen: true },
+  recipes: { label: 'Recipe steps', gen: true } };
+function generated(key) {
+  const r = Lab.rng(key === 'weather' ? 5 : 9), pick = (a) => a[Math.floor(r() * a.length)], out = [];
+  for (let i = 0; i < 60; i++) {
+    if (key === 'weather') out.push(`${pick(['today', 'tomorrow', 'tonight', 'this morning'])} it will be ${pick(['cold', 'warm', 'wet', 'windy', 'sunny'])} in the ${pick(['north', 'south', 'east', 'west'])} with ${pick(['light rain', 'heavy rain', 'clear skies', 'strong winds', 'some cloud'])} .`);
+    else out.push(`${pick(['add', 'stir in', 'chop', 'mix'])} the ${pick(['onion', 'garlic', 'butter', 'flour', 'sugar', 'eggs'])} ${pick(['and cook for five minutes', 'and stir well', 'into the bowl', 'with a pinch of salt', 'until it is smooth'])} .`);
+  }
+  return out.join(' ');
+}
+Object.keys(PRESETS).forEach((k) => { if (PRESETS[k].gen) PRESETS[k].text = generated(k); });
+const sets = {}; Object.keys(PRESETS).forEach((k) => { sets[k] = { label: PRESETS[k].label, dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c, col) { c.fillStyle = col.ink; c.font = '14px "IBM Plex Mono", monospace'; const w = PRESETS[k].text.split(' '); for (let i = 0; i < 5; i++) c.fillText(w.slice(i * 2, i * 2 + 2).join(' ').slice(0, 14), 8, 26 + i * 26); } }; });
+let lastKey = null, G = null;
+const split = (t, lvl) => lvl === 'char' ? [...String(t).toLowerCase().replace(/\s+/g, ' ')] : String(t).toLowerCase().split(/\s+/).filter(Boolean);
+const J = (a) => a.join('\u0001');
+function counts(toks, n) { const C = []; for (let k = 0; k < n; k++) { const m = new Map(); for (let i = k; i < toks.length; i++) { const key = J(toks.slice(i - k, i)); let e = m.get(key); if (!e) m.set(key, e = new Map()); e.set(toks[i], (e.get(toks[i]) || 0) + 1); } C.push(m); } return C; }
+function nextDist(C, ctx, n) { for (let k = Math.min(n - 1, ctx.length); k >= 0; k--) { const e = C[k].get(J(ctx.slice(ctx.length - k))); if (e) return { e, k }; } return null; }
+function generate(toks, C, p, start, seed) {
+  const r = Lab.rng(seed), out = start.slice(), meta = start.map(() => ({ start: true }));
+  for (let i = 0; i < p.len; i++) {
+    const d = nextDist(C, out, p.n); if (!d) break; const items = [...d.e.entries()], tot = items.reduce((a, b) => a + b[1], 0);
+    let w; if (p.samp === 'greedy') w = items.sort((a, b) => b[1] - a[1])[0][0]; else { let u = r() * tot; for (const [t, c] of items) { u -= c; if (u <= 0) { w = t; break; } } if (w === undefined) w = items[0][0]; }
+    out.push(w); meta.push({ back: d.k < Math.min(p.n - 1, out.length - 1), opts: items.length });
+  }
+  const L = Math.max(4, p.n + 2), corpus = '\u0001' + J(toks) + '\u0001';
+  out.forEach((t, i) => { if (meta[i].start || i < L - 1) return; if (corpus.includes('\u0001' + J(out.slice(i - L + 1, i + 1)) + '\u0001')) for (let j = i - L + 1; j <= i; j++) if (!meta[j].start) meta[j].copy = true; });
+  return { out, meta };
+}
+Lab.unsup({ id: 'n-gram', sets, defaults: { dataset: 'story' }, auto: true,
+  dataFields: { hide: ['n', 'noise', 'test'], noReseed: true },
+  mainKind: 'custom', mainAspect: 0.62, mainTitle: (d, p) => `Generated text, ${p.n}-gram model on ${p.level === 'char' ? 'characters' : 'words'}`,
+  legend: () => '<span class="sw"><span class="dot" style="background:var(--muted)"></span>your start</span><span class="sw"><span class="dot" style="background:var(--c2)"></span>copied word for word</span><span class="sw"><span class="dot" style="background:var(--c1)"></span>backed off</span><span class="sw"><span class="dot" style="background:var(--accent)"></span>new combination</span>',
+  readout: () => 'Copied means this stretch of output appears exactly like this in the training text.',
+  params: [
+    { id: 'level', label: 'Tokens', type: 'select', value: 'word', options: [['word', 'Words'], ['char', 'Characters']] },
+    { id: 'n', label: 'n (looks back n − 1 tokens)', type: 'range', min: 1, max: 6, step: 1, value: 2, live: true },
+    { id: 'samp', label: 'Choosing the next token', type: 'select', value: 'sample', live: true, options: [['sample', 'Sample by probability'], ['greedy', 'Always the most likely']] },
+    { id: 'start', label: 'Start with', type: 'text', rows: 1, value: 'the fox', live: true },
+    { id: 'len', label: 'Tokens to generate', type: 'range', min: 10, max: 120, step: 5, value: 40, live: true },
+    { id: 'draw', label: 'Random draw', type: 'range', min: 1, max: 20, step: 1, value: 1, live: true, when: (p) => p.samp === 'sample' }
+  ],
+  drawMain(g, col, data, p) {
+    if (!G) return; const r = generate(G.toks, G.C(p.n), p, split(p.start, p.level).filter((t) => p.level === 'char' || t), p.draw), ch = p.level === 'char';
+    const toks = r.out.map((t, i) => { const m = r.meta[i]; return { text: ch ? (t === ' ' ? '␣' : t) : t, bg: m.start ? col.grid : m.back ? Lab.kcol(1, 0.3) : m.copy ? Lab.kcol(2, 0.28) : Lab.kcol(0, 0.2) }; });
+    Lab.chips(g.ctx, toks, 8, 8, g.w - 16, col, { size: ch ? 14 : 13, gap: ch ? 1 : 3 });
+  },
+  fit(X, p, ctx) {
+    if (ctx.key !== lastKey) { lastKey = ctx.key; }
+    const toks = split(PRESETS[ctx.key].text, p.level), cache = {};
+    G = { toks, C: (n) => cache[n] || (cache[n] = counts(toks, n)) };
+    const study = [1, 2, 3, 4, 5, 6].map((n) => { let cp = 0, tot = 0, bk = 0; for (let s = 1; s <= 5; s++) { const r = generate(toks, G.C(n), Object.assign({}, p, { n, len: 60, samp: 'sample' }), toks.slice(0, Math.min(n - 1, 2) || 1), s); r.meta.forEach((m) => { if (m.start) return; tot++; if (m.copy) cp++; if (m.back) bk++; }); } return { cp: cp / Math.max(1, tot), bk: bk / Math.max(1, tot) }; });
+    return {
+      results(data, pp) {
+        const C = G.C(pp.n), start = split(pp.start, pp.level), d = nextDist(C, start, pp.n), r = generate(toks, C, pp, start, pp.draw), gen = r.meta.filter((m) => !m.start);
+        const items = d ? [...d.e.entries()].sort((a, b) => b[1] - a[1]) : [], tot = items.reduce((a, b) => a + b[1], 0);
+        return `<div class="tiles"><div class="tile"><span class="k">Training text</span><span class="v">${toks.length}</span><span class="s">${pp.level === 'char' ? 'characters' : 'words'}, ${new Set(toks).size} distinct</span></div><div class="tile"><span class="k">Contexts seen</span><span class="v">${C[pp.n - 1].size}</span><span class="s">different runs of ${pp.n - 1} token${pp.n === 2 ? '' : 's'}</span></div>` +
+          `<div class="tile test"><span class="k">Copied word for word</span><span class="v">${Math.round(100 * gen.filter((m) => m.copy).length / Math.max(1, gen.length))}%</span><span class="s">of the generated tokens</span></div><div class="tile"><span class="k">Backed off</span><span class="v">${gen.filter((m) => m.back).length}</span><span class="s">times the context was new</span></div></div>` +
+          `<h3>What comes after "${Lab.esc(start.slice(-(pp.n - 1) || start.length).join(pp.level === 'char' ? '' : ' ').slice(-30))}"${d && d.k < pp.n - 1 ? ' (backed off)' : ''}</h3>` + (items.length ? Lab.probBars(items.map((x) => x[1] / tot), items.map((x) => Lab.esc(x[0] === ' ' ? '␣' : x[0])), 6) : '<p>Nothing: this start never appears.</p>');
+      },
+      info: (data, pp) => `<h3>The probability</h3><p class="mono">P(next | last ${pp.n - 1}) = count(last ${pp.n - 1} + next) ÷ count(last ${pp.n - 1})</p><p>Every probability comes straight from counts in the training text. There is no learning beyond counting, so the model can only ever produce runs of ${pp.n} tokens it has already seen.</p>`,
+      charts: [{ title: 'Share of output copied word for word, by n', series: [{ label: 'copied', values: study.map((s) => s.cp), color: 'c2' }, { label: 'backed off', values: study.map((s) => s.bk), color: 'c1' }], xs: [1, 2, 3, 4, 5, 6], xlabel: 'n', yMin: 0, yMax: 1, note: '<span class="cls" style="background:var(--c2)"></span>copied <span class="cls" style="background:var(--c1)"></span>backed off (5 samples of 60 tokens each)' }] };
+  },
+  statusText: () => 'Counted every run of tokens'
+});
+</script>
+</body>
+</html>

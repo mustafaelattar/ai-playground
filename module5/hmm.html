@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hidden Markov models Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 5: Text and sequence models</a><span class="crumb">Lab 5.8 · Plus</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">5.8 · Hidden causes</p>
+<h1>Hidden Markov models</h1>
+<p class="lead">Sometimes the thing you care about is hidden and you only see its effects: the weather from whether people carry umbrellas, or a cheating dealer from the dice. A hidden Markov model describes how the hidden state changes and what each state tends to produce, then works backwards from what you saw.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Hidden states (rain or dry) follow each other with transition probabilities, for example "the weather stays the same 70% of the time".</li><li>Each state produces observations with emission probabilities, for example "people carry umbrellas on 90% of rainy days".</li><li>Forward–backward: for every day, combine all the evidence before it and after it to get P(rain on that day).</li><li>Viterbi: find the single most likely sequence of hidden states, with dynamic programming over the trellis.</li><li>The sequence shown was generated from the true model. The sliders change what the decoder assumes, so you can see what happens when your model is wrong.</li><li>Click an observation to change it and watch the evidence spread to its neighbours.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Set "stays the same" to 0.5. Viterbi now just follows each day's observation. Why?</li><li>Raise it to 0.95. Which single odd days does Viterbi now ignore?</li><li>Click one day in the middle of a rainy run to "no umbrella". Does the decoder believe it?</li><li>Switch to the casino. How many rolls does it take before the decoder suspects the loaded die?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="seq.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "bag-of-words", "num": "5.1", "name": "Bag of words and TF-IDF"}, {"id": "tokenization", "num": "5.2", "name": "Tokenisation (BPE)"}, {"id": "n-gram", "num": "5.3", "name": "N-gram models"}, {"id": "word-embeddings", "num": "5.4", "name": "Word embeddings"}, {"id": "rnn", "num": "5.5", "name": "Recurrent networks"}, {"id": "lstm-gru", "num": "5.6", "name": "LSTM and GRU"}, {"id": "seq2seq", "num": "5.7", "name": "Encoder–decoder"}, {"id": "hmm", "num": "5.8", "name": "Hidden Markov models"}];
+Lab.MODULE_NAME = "Module 5: Text and sequence models";
+const SETS = { umbrella: { label: 'Umbrella and weather', states: ['dry', 'rain'], obs: ['–', '☂'], obsName: ['no umbrella', 'umbrella'], stay: 0.7, emit: 0.9, T: 18 },
+  casino: { label: 'Casino with a loaded die', states: ['fair', 'loaded'], obs: ['1', '2', '3', '4', '5', '6'], obsName: ['1', '2', '3', '4', '5', '6'], stay: 0.92, emit: 0.5, T: 36 } };
+const sets = {}; Object.keys(SETS).forEach((k) => { sets[k] = { label: SETS[k].label, dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c, col) { c.font = '20px "IBM Plex Mono", monospace'; c.fillStyle = col.ink; c.fillText(SETS[k].obs.slice(0, 2).concat(SETS[k].obs.slice(0, 2)).join(' '), 14, 60); c.fillStyle = col.accent; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(24 + i * 32, 100, 8, 0, 7); c.fill(); } } }; });
+function model(S, stay, emit) {
+  const A = [[stay, 1 - stay], [1 - stay, stay]];
+  const B = S.obs.length === 2 ? [[emit, 1 - emit], [1 - emit, emit]] : [[1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6], [0, 1, 2, 3, 4].map(() => (1 - emit) / 5).concat([emit])];
+  return { A, B, pi: [0.5, 0.5] };
+}
+function sample(S, m, T, r) { const h = [], o = []; let s = r() < 0.5 ? 0 : 1; for (let t = 0; t < T; t++) { if (t) s = r() < m.A[s][0] ? 0 : 1; h.push(s); let u = r(), k = 0; while (k < m.B[s].length - 1 && (u -= m.B[s][k]) > 0) k++; o.push(k); } return { h, o }; }
+function fb(m, o) {
+  const T = o.length, al = [], be = new Array(T), sc = [];
+  for (let t = 0; t < T; t++) { const a = [0, 1].map((j) => (t ? al[t - 1][0] * m.A[0][j] + al[t - 1][1] * m.A[1][j] : m.pi[j]) * m.B[j][o[t]]), s = a[0] + a[1] || 1e-300; sc.push(s); al.push(a.map((v) => v / s)); }
+  be[T - 1] = [1, 1]; for (let t = T - 2; t >= 0; t--) { const b = [0, 1].map((i) => [0, 1].reduce((a, j) => a + m.A[i][j] * m.B[j][o[t + 1]] * be[t + 1][j], 0)), s = b[0] + b[1] || 1e-300; be[t] = b.map((v) => v / s); }
+  const post = al.map((a, t) => { const g = [a[0] * be[t][0], a[1] * be[t][1]], s = g[0] + g[1]; return g.map((v) => v / s); });
+  return { post, ll: sc.reduce((a, s) => a + Math.log(s), 0) };
+}
+function viterbi(m, o) {
+  const T = o.length, lg = (x) => Math.log(Math.max(x, 1e-300)); let d = [0, 1].map((j) => lg(m.pi[j]) + lg(m.B[j][o[0]])); const bp = [];
+  for (let t = 1; t < T; t++) { const nd = [], b = []; for (let j = 0; j < 2; j++) { const c = [0, 1].map((i) => d[i] + lg(m.A[i][j])), k = c[0] >= c[1] ? 0 : 1; nd.push(c[k] + lg(m.B[j][o[t]])); b.push(k); } d = nd; bp.push(b); }
+  const path = [d[0] >= d[1] ? 0 : 1]; for (let t = T - 2; t >= 0; t--) path.unshift(bp[t][path[0]]); return path;
+}
+let SEQ = null, S = null, lay = null;
+Lab.unsup({ id: 'hmm', sets, defaults: { dataset: 'umbrella' }, auto: true,
+  dataFields: { hide: ['n', 'noise', 'test'] },
+  mainKind: 'custom', mainAspect: 0.5, mainTitle: () => 'The trellis: what you saw (top), what the model works out (circles), the truth (bottom)',
+  legend: () => '<span class="sw"><span class="dot" style="background:var(--accent)"></span>Viterbi path</span><span class="sw"><span class="dot" style="background:var(--c1)"></span>circle size = P(state)</span>',
+  readout: () => 'Click an observation in the top row to change it.',
+  params: [
+    { id: 'stay', label: 'Assumed P(state stays the same)', type: 'range', min: 0.5, max: 0.99, step: 0.01, value: 0.7, live: true },
+    { id: 'emit', label: 'Assumed strength of the evidence', type: 'range', min: 0.5, max: 0.99, step: 0.01, value: 0.9, live: true, hint: 'Umbrella: P(umbrella | rain). Casino: P(6 | loaded die).' },
+    { id: 'T', label: 'Length of the sequence', type: 'range', min: 8, max: 40, step: 1, value: 18 },
+    { id: 'reroll', label: 'Generate another sequence', type: 'range', min: 1, max: 20, step: 1, value: 1 }
+  ],
+  drawMain(g, col, data, p) {
+    if (!SEQ) return; const m = model(S, p.stay, p.emit), o = SEQ.o, T = o.length, F = fb(m, o), V = viterbi(m, o), ctx = g.ctx;
+    const L = 64, cw = (g.w - L - 10) / T, rowY = [g.h * 0.36, g.h * 0.64], R = Math.min(cw * 0.45, g.h * 0.12); lay = { L, cw, top: 6, h: 30 };
+    ctx.font = `${Math.min(20, cw * 0.85)}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center';
+    o.forEach((k, t) => { const x = L + (t + 0.5) * cw; ctx.fillStyle = col.grid; ctx.fillRect(x - cw / 2 + 1, 6, cw - 2, 30); ctx.fillStyle = col.ink; ctx.fillText(S.obs[k], x, 27); });
+    ctx.strokeStyle = col.accent; ctx.lineWidth = 3; ctx.beginPath(); V.forEach((s, t) => { const x = L + (t + 0.5) * cw; t ? ctx.lineTo(x, rowY[s]) : ctx.moveTo(x, rowY[s]); }); ctx.stroke();
+    F.post.forEach((pp, t) => [0, 1].forEach((s) => { const x = L + (t + 0.5) * cw; ctx.fillStyle = Lab.kcol(1, 0.85); ctx.beginPath(); ctx.arc(x, rowY[s], Math.max(1.5, R * Math.sqrt(pp[s])), 0, 7); ctx.fill(); if (V[t] === s) { ctx.strokeStyle = col.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, rowY[s], R + 2, 0, 7); ctx.stroke(); } }));
+    SEQ.h.forEach((s, t) => { const x = L + (t + 0.5) * cw; ctx.fillStyle = s === V[t] ? col.good : col.bad; ctx.fillRect(x - cw / 2 + 2, g.h - 26, cw - 4, 18); ctx.fillStyle = '#fff'; ctx.font = `${Math.min(11, cw * 0.4)}px "IBM Plex Mono", monospace`; ctx.fillText(S.states[s].slice(0, cw > 34 ? 6 : 1), x, g.h - 13); });
+    ctx.textAlign = 'left'; ctx.fillStyle = col.muted; ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.fillText('seen', 4, 26); ctx.fillText(S.states[0], 4, rowY[0] + 4); ctx.fillText(S.states[1], 4, rowY[1] + 4); ctx.fillText('truth', 4, g.h - 13);
+  },
+  pointer(type, e) { if (type !== 'pointerdown' || e.view !== 'main' || !lay || e.y > lay.top + lay.h + 4) return; const t = Math.floor((e.x - lay.L) / lay.cw); if (t < 0 || t >= SEQ.o.length) return; SEQ.o[t] = (SEQ.o[t] + 1) % S.obs.length; return 'results'; },
+  fit(X, p, ctx) {
+    S = SETS[ctx.key]; const truth = model(S, S.stay, S.emit); SEQ = sample(S, truth, p.T, Lab.rng(ctx.seed * 31 + p.reroll));
+    return {
+      results(data, pp) { const m = model(S, pp.stay, pp.emit), F = fb(m, SEQ.o), V = viterbi(m, SEQ.o), T = SEQ.o.length, vOk = V.filter((s, t) => s === SEQ.h[t]).length, pOk = F.post.filter((q, t) => (q[1] > q[0] ? 1 : 0) === SEQ.h[t]).length, oOk = SEQ.o.filter((k, t) => (S.obs.length === 2 ? k : k === 5 ? 1 : 0) === SEQ.h[t]).length;
+        return `<div class="tiles"><div class="tile test"><span class="k">Viterbi path right</span><span class="v">${vOk} / ${T}</span><span class="s">days that match the truth</span></div><div class="tile"><span class="k">Forward–backward right</span><span class="v">${pOk} / ${T}</span><span class="s">pick the likelier state each day</span></div>` +
+          `<div class="tile"><span class="k">Just trusting each observation</span><span class="v">${oOk} / ${T}</span><span class="s">${S.obs.length === 2 ? 'umbrella means rain' : 'a 6 means loaded'}</span></div><div class="tile"><span class="k">log P(observations)</span><span class="v">${F.ll.toFixed(1)}</span><span class="s">higher = assumed model fits better</span></div></div>` +
+          `<p class="status">True model: stays the same ${S.stay}, evidence strength ${S.emit}. You assume ${pp.stay.toFixed(2)} and ${pp.emit.toFixed(2)}.</p>`; },
+      info: (data, pp) => { const m = model(S, pp.stay, pp.emit); return `<h3>Assumed model</h3><p class="mono" style="line-height:1.7">P(${S.states[0]} → ${S.states[0]}) = ${m.A[0][0].toFixed(2)}<br>P(${S.states[1]} → ${S.states[1]}) = ${m.A[1][1].toFixed(2)}<br>${S.obs.length === 2 ? `P(umbrella | rain) = ${m.B[1][1].toFixed(2)}<br>P(no umbrella | dry) = ${m.B[0][0].toFixed(2)}` : `fair die: every face 1/6<br>loaded die: P(6) = ${m.B[1][5].toFixed(2)}, others ${(m.B[1][0]).toFixed(2)}`}</p><p><b>Viterbi in one line:</b></p><p class="mono">best(t, j) = max over i of best(t−1, i) · P(i → j) · P(obs | j)</p>`; },
+      second: { title: `P(${S.states[1]}) on each step, from forward–backward`, aspect: 0.5, draw(g, col, data, pp) {
+        const m = model(S, pp.stay, pp.emit), F = fb(m, SEQ.o), T = SEQ.o.length;
+        Lab.plotXY(g.ctx, { x: 0, y: 0, w: g.w, h: g.h }, { xr: [1, T], yr: [0, 1], xlabel: 'step', ylabel: `P(${S.states[1]})`, yfmt: (v) => v.toFixed(2), xfmt: (v) => Math.round(v),
+          series: [{ label: 'truth', points: SEQ.h.flatMap((s, t) => [[t + 0.5, s], [t + 1.5, s]]), color: 'muted', dash: [3, 3] }, { label: 'forward–backward', points: F.post.map((q, t) => [t + 1, q[1]]), color: 'c1', dots: true }] }, col);
+      } } };
+  },
+  statusText: () => 'Decoded the sequence'
+});
+</script>
+</body>
+</html>

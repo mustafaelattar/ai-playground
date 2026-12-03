@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linear SVM Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 1: Classic supervised learning</a><span class="crumb">Algorithm 1.9 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">1.9 · Classification</p>
+<h1>Linear SVM</h1>
+<p class="lead">Find the straight boundary with the widest possible street between the classes. Only the points on the edge of the street matter.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>The boundary is a line w·x + b = 0. The dashed lines w·x + b = ±1 are the edges of the "street" (the margin).</li><li>The SVM wants the street as wide as possible, which means keeping the weights w small.</li><li>Points inside the street or on the wrong side pay a penalty (the hinge loss). C sets how much those penalties count.</li><li>Points on or inside the edges are the support vectors. Move any other point and the boundary does not change.</li></ol></div>
+<div><h2>Try this</h2><ul><li>On Two blobs with low noise, find the support vectors (black rings). Count them.</li><li>Lower C to 0.01. The street gets wide and many points end up inside it. Raise C to 100: the street narrows to avoid mistakes.</li><li>Turn up the noise. Which C gives the best test accuracy now?</li><li>Try Two moons. A straight street cannot follow the curve. The kernel SVM (next page) can.</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other algorithms"></nav>
+</main>
+<script src="lab.js"></script>
+<script>
+function trainBinarySVM(X, s, C, epochs, rng){
+  // dual coordinate descent for the hinge-loss SVM; feature vector is [x1, x2, 1]
+  const n = X.length, F = X.map(x=>[x[0], x[1], 1]), Q = F.map(f=>Lab.dot(f,f));
+  const a = new Array(n).fill(0), w = [0,0,0], hist = [];
+  for (let e = 0; e < epochs; e++) {
+    const order = Lab.shuffle([...Array(n).keys()], rng);
+    for (const i of order) {
+      const G = s[i]*Lab.dot(w,F[i]) - 1;
+      const na = Math.min(Math.max(a[i] - G/Q[i], 0), C), d = na - a[i];
+      if (d !== 0) { for (let j = 0; j < 3; j++) w[j] += d*s[i]*F[i][j]; a[i] = na; }
+    }
+    let obj = 0.5*Lab.dot(w,w); for (let i = 0; i < n; i++) obj += C*Math.max(0, 1 - s[i]*Lab.dot(w,F[i]));
+    hist.push(obj);
+  }
+  return { w, a, hist, f: x => w[0]*x[0] + w[1]*x[1] + w[2] };
+}
+Lab.page({ id:'linear-svm', datasets:['blobs','three','moons','circles','xor'],
+  defaults:{ dataset:'blobs', n:160, noise:0.25, test:0.3 },
+  params:[
+    { id:'C', label:'C (penalty for points inside the street)', type:'range', min:-2, max:2, step:0.1, value:0, log:true, hint:'Small C: wide street, tolerates mistakes. Large C: narrow street, fights every mistake.' },
+    { id:'epochs', label:'Training passes over the data', type:'range', min:1, max:200, step:1, value:60 },
+    { id:'margins', label:'Show the street and support vectors', type:'check', value:true, live:true }
+  ],
+  train(X, y, p, c){
+    const K = c.K, machines = [];
+    const classes = K === 2 ? [1] : [...Array(K).keys()];
+    classes.forEach(k=>machines.push(trainBinarySVM(X, y.map(v=>v===k?1:-1), p.C, p.epochs, c.rng)));
+    const scores = x => K === 2 ? [-machines[0].f(x), machines[0].f(x)] : machines.map(m=>m.f(x));
+    const m0 = machines[0], sv = K === 2 ? X.filter((x,i)=>(y[i]===1?1:-1)*m0.f(x) <= 1 + 1e-6) : [];
+    const width = 2/Math.hypot(m0.w[0], m0.w[1]);
+    return {
+      proba: x => Lab.softmax(scores(x).map(v=>v*3)),
+      predict: x => Lab.argmax(scores(x)),
+      overlay(ctx, plot, col, d, pp){
+        if (K !== 2) { machines.forEach((m,k)=>Lab.contour(ctx, plot, m.f, 0, {color:col.classes[k], width:1.5, dash:[5,4]})); return; }
+        Lab.contour(ctx, plot, m0.f, 0, {color:col.ink, width:2.4});
+        if (!pp.margins) return;
+        Lab.contour(ctx, plot, m0.f, 1, {color:col.ink, width:1.3, dash:[6,5]});
+        Lab.contour(ctx, plot, m0.f, -1, {color:col.ink, width:1.3, dash:[6,5]});
+      },
+      overlayTop(ctx, plot, col, d, pp){ if (!pp.margins) return; ctx.save(); ctx.strokeStyle = col.ink; ctx.lineWidth = 1.6; sv.forEach(x=>{ ctx.beginPath(); ctx.arc(plot.sx(x[0]), plot.sy(x[1]), 7.5, 0, 7); ctx.stroke(); }); ctx.restore(); },
+      info: () => K === 2
+        ? `<h3>The street</h3><p class="eq">${Lab.fmt(m0.w[0],2)}·x₁ ${m0.w[1]<0?'−':'+'} ${Lab.fmt(Math.abs(m0.w[1]),2)}·x₂ ${m0.w[2]<0?'−':'+'} ${Lab.fmt(Math.abs(m0.w[2]),2)} = 0</p><p>Street width: ${Lab.fmt(width,2)}. Support vectors: ${sv.length} of ${X.length} training points.</p>`
+        : `<h3>One machine per class</h3><p>With ${K} classes the SVM trains ${K} lines, each separating one class from the rest (dashed, in the class colour). A point goes to the class whose line it is furthest on the right side of.</p>`,
+      charts: [{ title:'Training objective (lower is better)', series:[{label:'objective', values:m0.hist, color:'accent'}], xlabel:'pass', yMin:0 }]
+    };
+  }
+});
+</script>
+</body>
+</html>

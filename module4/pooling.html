@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pooling and stride Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Module 4: Convolutional networks and computer vision</a><span class="crumb">Lab 4.3 · Core</span></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">4.3 · Shrinking maps</p>
+<h1>Pooling and stride</h1>
+<p class="lead">Feature maps are big. Pooling shrinks them: look at a small window, keep one number (the largest, or the average), then jump ahead by the stride. The strong signals survive and the map gets much smaller.</p>
+</section>
+<div id="lab"></div>
+<section class="notes">
+<div><h2>How it works</h2><ol><li>Place a window (for example 2 × 2) on the top-left corner of the feature map.</li><li>Max pooling keeps the largest number in the window. Average pooling keeps the mean.</li><li>Move the window by the stride (for example 2 cells) and repeat, row by row.</li><li>Output size per side = ⌊(input − window) ÷ stride⌋ + 1. A 2 × 2 window with stride 2 halves each side, so it keeps 1 number in 4.</li><li>Because only the strongest value counts, a pattern that moves by one pixel usually gives the same result: the network becomes less fussy about exact positions.</li></ol></div>
+<div><h2>Try this</h2><ul><li>Drag the step slider and watch which value wins in each window.</li><li>Window 2, stride 1: the windows overlap. How much smaller is the output now?</li><li>Window 3, stride 3 on the 12 × 12 map: what is the output size? Check it with the formula.</li><li>Switch max to average on the edge map. Which one keeps thin edges brighter?</li></ul></div>
+</section>
+<nav class="pager" id="pager" aria-label="Other labs"></nav>
+</main>
+<script src="lab.js"></script>
+<script src="lab2.js"></script>
+<script src="cnn.js"></script>
+<script src="labkit.js"></script>
+<script>
+Lab.ALGOS = Lab.ALGOS2 = [{"id": "image-grid", "num": "4.1", "name": "Image as numbers"}, {"id": "convolution", "num": "4.2", "name": "Convolution"}, {"id": "pooling", "num": "4.3", "name": "Pooling and stride"}, {"id": "cnn", "num": "4.4", "name": "CNN (LeNet-style)"}, {"id": "deep-cnn", "num": "4.5", "name": "Deep CNNs and ResNet"}, {"id": "transfer-learning", "num": "4.6", "name": "Transfer learning"}, {"id": "object-detection", "num": "4.7", "name": "Object detection"}, {"id": "segmentation", "num": "4.8", "name": "Segmentation (U-Net)"}, {"id": "saliency", "num": "4.9", "name": "Saliency and Grad-CAM"}, {"id": "adversarial", "num": "4.10", "name": "Adversarial examples"}];
+Lab.MODULE_NAME = "Module 4: Convolutional networks and computer vision";
+function mk(key, r) {
+  if (key === 'numbers') { const n = 8, d = []; for (let i = 0; i < n * n; i++) d.push(Math.floor(r() * 10)); return { n, d }; }
+  const n = 12, src = key === 'edges' ? Lab.toGray(Lab.makePicture('shapes', 12)) : Lab.toGray(Lab.makePicture('smiley', 12));
+  const e = key === 'edges' ? Lab.conv2d(src, [-1, 0, 1, -2, 0, 2, -1, 0, 1], 3) : src;
+  const m = Math.max(...e.d.map(Math.abs)) || 1; return { n, d: Array.from(e.d, (v) => Math.round(Math.abs(v) / m * 9)) };
+}
+const sets = {
+  numbers: { label: 'Random numbers 8 × 8', dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c, col) { const t = mk('numbers', Lab.rng(3)); Lab.drawCells(c, t.d, 8, 8, 0, 0, 18, col, { lo: 0, hi: 9 }); } },
+  edges: { label: 'Edge map 12 × 12', dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c, col) { const t = mk('edges'); Lab.drawCells(c, t.d, 12, 12, 0, 0, 12, col, { lo: 0, hi: 9, grid: false }); } },
+  smiley: { label: 'Smiley 12 × 12', dim: 0, gen: () => ({ X: [0, 0], y: [0, 0] }), thumb(c, col) { const t = mk('smiley'); Lab.drawCells(c, t.d, 12, 12, 0, 0, 12, col, { lo: 0, hi: 9, grid: false }); } }
+};
+let map = null, lay = {}, L = null;
+function pool(p) {
+  const n = map.n, k = +p.win, s = +p.stride, on = Math.floor((n - k) / s) + 1, out = [], win = [];
+  for (let y = 0; y < on; y++) for (let x = 0; x < on; x++) {
+    let best = -1, bi = 0, sum = 0;
+    for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) { const i = (y * s + dy) * n + x * s + dx, v = map.d[i]; sum += v; if (v > best) { best = v; bi = i; } }
+    out.push(p.op === 'max' ? best : +(sum / (k * k)).toFixed(1)); win.push({ x: x * s, y: y * s, bi });
+  }
+  return { on, out, win };
+}
+function cur(p, P) { return Math.min(P.out.length - 1, Math.round(p.step / 100 * (P.out.length - 1))); }
+L = Lab.unsup({ id: 'pooling', statusText: () => 'Map pooled', sets, defaults: { dataset: 'numbers' }, auto: true,
+  dataFields: { hide: ['n', 'noise', 'test'] },
+  mainKind: 'custom', mainAspect: 1, mainTitle: (d, p) => 'Input feature map',
+  legend: () => '<span class="sw"><span class="ring" style="border-color:var(--accent)"></span>current window</span><span class="sw"><span class="ring" style="border-color:var(--c1)"></span>the value that wins</span>',
+  readout: () => 'Drag the step slider, or hover the output, to move the window.',
+  params: [
+    { id: 'op', label: 'Pooling', type: 'select', value: 'max', live: true, options: [['max', 'Max: keep the largest'], ['avg', 'Average: keep the mean']] },
+    { id: 'win', label: 'Window size', type: 'select', value: '2', live: true, options: [['2', '2 × 2'], ['3', '3 × 3']] },
+    { id: 'stride', label: 'Stride (how far the window jumps)', type: 'select', value: '2', live: true, options: [['1', '1 cell'], ['2', '2 cells'], ['3', '3 cells']] },
+    { id: 'step', label: 'Step through the windows', type: 'range', min: 0, max: 100, step: 1, value: 0, live: true, show: (v) => v === 0 ? 'start' : v === 100 ? 'end' : v + '%' }
+  ],
+  drawMain(g, col, data, p) {
+    if (!map) return; const P = pool(p), i = cur(p, P), w = P.win[i], n = map.n, cell = Math.floor(Math.min(g.w, g.h) / n), x0 = (g.w - cell * n) / 2, y0 = (g.h - cell * n) / 2;
+    Lab.drawCells(g.ctx, map.d, n, n, x0, y0, cell, col, { lo: 0, hi: 9, numbers: true });
+    const ctx = g.ctx, k = +p.win; ctx.strokeStyle = col.accent; ctx.lineWidth = 3.5; ctx.strokeRect(x0 + w.x * cell, y0 + w.y * cell, k * cell, k * cell);
+    if (p.op === 'max') { const bx = w.bi % n, by = Math.floor(w.bi / n); ctx.strokeStyle = col.c1; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x0 + (bx + 0.5) * cell, y0 + (by + 0.5) * cell, cell * 0.38, 0, 7); ctx.stroke(); }
+  },
+  pointer(type, e, api) {
+    if (e.view !== 'second' || type === 'pointerleave' || !lay.second) return;
+    const b = lay.second, x = Math.floor((e.x - b.x0) / b.cell), y = Math.floor((e.y - b.y0) / b.cell);
+    if (x < 0 || y < 0 || x >= b.on || y >= b.on) return;
+    const idx = y * b.on + x, pct = b.on * b.on > 1 ? Math.round(idx / (b.on * b.on - 1) * 100) : 0;
+    if (pct === api.p.step) return; api.setParam('step', pct); return 'results';
+  },
+  trainWord: 'New numbers',
+  fit(X, p, ctx) { map = mk(ctx.key, Lab.rng(ctx.seed)); return {
+    results(data, pp) {
+      const P = pool(pp), n = map.n, k = +pp.win, s = +pp.stride;
+      return `<div class="tiles"><div class="tile"><span class="k">Input</span><span class="v">${n} × ${n}</span><span class="s">${n * n} numbers</span></div>` +
+        `<div class="tile test"><span class="k">Output</span><span class="v">${P.on} × ${P.on}</span><span class="s">${P.on * P.on} numbers</span></div>` +
+        `<div class="tile"><span class="k">Kept</span><span class="v">${Math.round(100 * P.on * P.on / (n * n))}%</span><span class="s">of the numbers survive</span></div>` +
+        `<div class="tile"><span class="k">Windows overlap?</span><span class="v">${s < k ? 'yes' : 'no'}</span><span class="s">${s < k ? 'stride is smaller than the window' : s > k ? 'some cells are skipped' : 'they tile the map exactly'}</span></div></div>` +
+        `<p class="status">Output side = ⌊(${n} − ${k}) ÷ ${s}⌋ + 1 = ${P.on}.</p>`;
+    },
+    info(data, pp) {
+      const P = pool(pp), i = cur(pp, P), w = P.win[i], k = +pp.win, vals = [];
+      for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) vals.push(map.d[(w.y + dy) * map.n + w.x + dx]);
+      return `<h3>Window ${i + 1} of ${P.out.length}</h3><p class="mono">[ ${vals.join(', ')} ] → ${pp.op === 'max' ? 'largest' : 'mean'} = <b>${P.out[i]}</b></p><p>It starts at row ${w.y + 1}, column ${w.x + 1} of the input and becomes cell ${i + 1} of the output.</p>`;
+    },
+    second: { title: 'Pooled output (hover a cell)', aspect: 1, draw(g, col, data, pp) {
+      const P = pool(pp), i = cur(pp, P), cell = Math.floor(Math.min(g.w, g.h) / Math.max(P.on, 4)), x0 = (g.w - cell * P.on) / 2, y0 = (g.h - cell * P.on) / 2;
+      lay.second = { x0, y0, cell, on: P.on };
+      Lab.drawCells(g.ctx, P.out, P.on, P.on, x0, y0, cell, col, { lo: 0, hi: 9, numbers: true, fmt: (v) => String(v) });
+      g.ctx.strokeStyle = col.accent; g.ctx.lineWidth = 3.5; g.ctx.strokeRect(x0 + (i % P.on) * cell, y0 + Math.floor(i / P.on) * cell, cell, cell);
+    } }
+  }; }
+});
+</script>
+</body>
+</html>
