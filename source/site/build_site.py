@@ -76,17 +76,45 @@ def read_module(n):
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">')
 
-def head(title, desc, css, extra=''):
+AUTHOR = 'Mustafa Elattar'
+AUTHOR_URL = 'https://github.com/mustafaelattar'
+SITE = 'https://ai-playground.melattar.com/'
+CORE_KW = ['Mustafa Elattar', 'AI Playground', 'machine learning course', 'artificial intelligence', 'interactive AI labs', 'AI lecture notes']
+URLS = []  # every page, for sitemap.xml
+
+def kwlist(kw):
+    out, seen = [], set()
+    for k in list(kw) + CORE_KW:
+        k = strip(k).strip()
+        if k and k.lower() not in seen: seen.add(k.lower()); out.append(k)
+    return out
+
+def seo(title, desc, path, kw=(), kind='LearningResource'):
+    """Author, keywords, canonical URL, social cards and schema.org data for one page."""
+    url = SITE + ('' if path == 'index.html' else path); URLS.append(url)
+    desc = strip(desc); kws = kwlist(kw)
+    me = {'@type': 'Person', 'name': AUTHOR, 'url': AUTHOR_URL}
+    ld = {'@context': 'https://schema.org', '@type': kind, 'name': title, 'description': desc, 'url': url,
+          'inLanguage': 'en', 'keywords': ', '.join(kws), 'author': me, 'isAccessibleForFree': True}
+    if kind == 'Course': ld['provider'] = me
+    else: ld['isPartOf'] = {'@type': 'Course', 'name': 'AI Playground', 'url': SITE, 'provider': me}
+    js = json.dumps(ld, ensure_ascii=False).replace('</', '<\\/')
+    return (f'<meta name="author" content="{AUTHOR}">\n<meta name="keywords" content="{esc(", ".join(kws))}">\n'
+            f'<link rel="canonical" href="{url}">\n<meta property="og:type" content="website">\n'
+            f'<meta property="og:site_name" content="AI Playground by {AUTHOR}">\n<meta property="og:url" content="{url}">\n'
+            f'<meta name="twitter:card" content="summary">\n<script type="application/ld+json">{js}</script>\n')
+
+def head(title, desc, css, extra='', path='', kw=(), kind='LearningResource'):
     return f'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
-<meta name="description" content="{esc(desc)}">
+<meta name="description" content="{esc(strip(desc))}">
 <meta property="og:title" content="{esc(title)}">
-<meta property="og:description" content="{esc(desc)}">
-{FONTS}
+<meta property="og:description" content="{esc(strip(desc))}">
+{seo(title, desc, path, kw, kind)}{FONTS}
 <link rel="stylesheet" href="{css}">
 {extra}</head>
 '''
@@ -97,9 +125,14 @@ def topbar(base, active):
     return (f'<header class="site"><div class="site-in"><a class="logo" href="{base}index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a>'
             f'<nav aria-label="Site">{links}</nav></div></header>')
 
-FOOT = lambda base: (f'<footer class="site-foot"><div class="site-in"><span>AI Playground: interactive lecture notes and labs for learning how AI works.</span>'
-                     f'<span><a href="{base}index.html">Course home</a> · <a href="{base}playground.html">All labs in one file</a> · '
-                     f'<a href="https://github.com/mustafaelattar/ai-playground">Source</a></span></div></footer>')
+def FOOT(base, kw=()):
+    tags = ''.join(f'<li>{esc(k)}</li>' for k in kwlist(kw) if k != AUTHOR)
+    return (f'<footer class="site-foot"><div class="site-in"><div class="foot-about">'
+            f'<p>AI Playground: interactive lecture notes and labs for learning how AI works, created by '
+            f'<a rel="author" href="{AUTHOR_URL}"><b>{AUTHOR}</b></a>.</p>'
+            f'<p class="foot-kw-h">Topics on this page</p><ul class="foot-kw">{tags}</ul></div>'
+            f'<p class="foot-links"><a href="{base}index.html">Course home</a> · <a href="{base}playground.html">All labs in one file</a> · '
+            f'<a href="https://github.com/mustafaelattar/ai-playground">Source</a><br>© 2026 {AUTHOR}</p></div></footer>')
 
 PRINT_JS = '<script>addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));</script>'
 
@@ -132,7 +165,9 @@ def topic_page(n, M, mod, order, i):
     pager += '</nav>'
     labhref = f'{base}module{n}/{T["id"]}.html'
     title = f'{lab["num"]} {lab["title"]}: lecture notes · AI Playground'
-    return head(title, strip(T['idea']), '../notes.css', '<link rel="stylesheet" href="../katex/katex.min.css">\n') + f'''<body>
+    kw = [lab['title'], M.MODULE['title']] + [t for t, _ in T['terms']]
+    return head(title, strip(T['idea']), '../notes.css', '<link rel="stylesheet" href="../katex/katex.min.css">\n',
+                f'notes/module{n}/{T["id"]}.html', kw) + f'''<body>
 {topbar(base, 'course')}
 <div class="doc">
 <aside class="toc" aria-label="Module {n} lectures">
@@ -161,7 +196,7 @@ def topic_page(n, M, mod, order, i):
   {pager}
 </main>
 </div>
-{FOOT(base)}
+{FOOT(base, kw)}
 {PRINT_JS}
 </body>
 </html>
@@ -186,7 +221,8 @@ def module_page(n, M, mod, order):
     pn = f'<a class="prev" href="../module{n-1}/index.html"><span>Previous module</span>Module {n-1}</a>' if n - 1 in MODS else '<a class="prev" href="../../index.html"><span>Back to</span>Course home</a>'
     nx = f'<a class="next" href="../module{n+1}/index.html"><span>Next module</span>Module {n+1}</a>' if n + 1 in MODS else ''
     title = f'Module {n}: {M.MODULE["title"]} · AI Playground lecture notes'
-    return head(title, M.MODULE['summary'], '../notes.css') + f'''<body>
+    kw = [M.MODULE['title']] + [mod['labs'][t['id']]['title'] for t in order]
+    return head(title, M.MODULE['summary'], '../notes.css', '', f'notes/module{n}/index.html', kw) + f'''<body>
 {topbar(base, 'course')}
 <main class="wide">
   <p class="crumbs"><a href="{base}index.html">Course</a> / Module {n}</p>
@@ -206,7 +242,7 @@ def module_page(n, M, mod, order):
   {groups}
   <nav class="pager">{pn}{nx}</nav>
 </main>
-{FOOT(base)}
+{FOOT(base, kw)}
 </body>
 </html>
 '''
@@ -215,6 +251,7 @@ def module_page(n, M, mod, order):
 def home_page(allmods):
     nlec = sum(len(o) for _, _, _, o in allmods)
     hours = sum(t['minutes'] for _, _, _, o in allmods for t in o) / 60
+    kw = [M.MODULE['title'] for _, M, _, _ in allmods] + ['neural networks', 'deep learning', 'learn AI online']
     mods = ''
     for n, M, mod, order in allmods:
         labs = mod['labs']
@@ -238,7 +275,7 @@ def home_page(allmods):
                     f'<span><span class="num">{lab_by[(n, lid)]["num"]}</span> <b>{esc(lab_by[(n, lid)]["title"])}</b><br>{esc(txt)}</span></a>' for n, lid, txt in feat)
     return head('AI Playground: learn how AI works, hands-on',
                 f'A free course of {nlec} lectures, each paired with an interactive lab that runs in your browser: from data and loss functions to CNNs and sequence models.',
-                'notes/notes.css') + f'''<body class="home">
+                'notes/notes.css', '', 'index.html', kw, 'Course') + f'''<body class="home">
 {topbar('', '')}
 <main>
 <section class="hero"><div class="hero-in">
@@ -271,7 +308,7 @@ def home_page(allmods):
   <p><b>Works offline.</b> <a href="playground.html">The all-in-one playground</a> is a single HTML file with every lab inside. Save it once and it runs without internet.</p>
 </div></section>
 </main>
-{FOOT('')}
+{FOOT('', kw)}
 </body>
 </html>
 '''
@@ -310,6 +347,21 @@ def inject_playground():
     assert s2 != s
     wr(p, s2)
 
+SEO_RE = re.compile(r'<!--seo-->.*?<!--/seo-->\n?', re.S)
+def inject_seo(p, title, desc, kw, kind='LearningResource', footer=False):
+    """Add author/keyword metadata (and optionally a visible credit footer) to a page we don't generate."""
+    s = SEO_RE.sub('', rd(p))
+    i = s.index('</head>')
+    s = s[:i] + f'<!--seo-->\n<meta name="description" content="{esc(strip(desc))}">\n{seo(title, desc, p, kw, kind)}<!--/seo-->\n' + s[i:]
+    if footer:
+        tags = ', '.join(esc(k) for k in kwlist(kw) if k != AUTHOR)
+        f = (f'<!--seo--><footer style="max-width:1120px;margin:40px auto 0;padding:20px 16px 36px;border-top:1px solid var(--line);'
+             f'color:var(--muted);font-size:13.5px;line-height:1.6"><p style="margin:0 0 6px">AI Playground: interactive labs and lecture notes for learning how AI works, '
+             f'created by <a rel="author" href="{AUTHOR_URL}" style="color:inherit"><b>{AUTHOR}</b></a>.</p>'
+             f'<p style="margin:0"><b>Topics:</b> {tags}</p></footer><!--/seo-->\n')
+        i = s.rindex('</body>'); s = s[:i] + f + s[i:]
+    wr(p, s)
+
 CAPS = {}
 def main():
     CAPS.update(json.load(open(os.path.join(ROOT, 'notes', 'fig', 'captions.json'), encoding='utf-8')))
@@ -330,11 +382,21 @@ def main():
         for i, T in enumerate(order):
             wr(f'notes/module{n}/{T["id"]}.html', topic_page(n, M, mod, order, i))
             inject_lab(n, T['id'])
+            L = mod['labs'][T['id']]
+            inject_seo(f'module{n}/{T["id"]}.html', f'{L["num"]} {L["title"]} lab · AI Playground',
+                       L['lablead'] or T['idea'], [L['title'], M.MODULE['title'], 'interactive demo'] + [t for t, _ in T['terms']])
         wr(f'notes/module{n}/index.html', module_page(n, M, mod, order))
         inject_module_index(n)
+        inject_seo(f'module{n}/index.html', f'Module {n}: {M.MODULE["title"]} labs · AI Playground', M.MODULE['summary'],
+                   [M.MODULE['title']] + [mod['labs'][t['id']]['title'] for t in order], footer=True)
     wr('notes/notes.css', open(os.path.join(HERE, 'notes.css'), encoding='utf-8').read())
     wr('index.html', home_page(allmods))
     inject_playground()
+    inject_seo('playground.html', 'AI Playground: every lab in one page', f'All {sum(len(o) for *_, o in allmods)} interactive AI labs in one page, from vectors and loss functions to neural networks, CNNs and sequence models.',
+               [M.MODULE['title'] for _, M, _, _ in allmods] + ['interactive demo'])
+    wr('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+       + ''.join(f'<url><loc>{u}</loc></url>\n' for u in URLS) + '</urlset>\n')
+    wr('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n')
     # list of every lab for the screenshot script
     wr('source/site/labs.json', json.dumps([f'module{n}/{t["id"]}' for n, _, _, o in allmods for t in o], indent=0))
     print('built', sum(len(o) for *_, o in allmods), 'lectures')
