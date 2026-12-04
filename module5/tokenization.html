@@ -6,6 +6,17 @@
 <title>Tokenisation and byte-pair encoding Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="lab.css">
+<!--seo-->
+<meta name="description" content="Language models do not read letters or whole words: they read tokens, pieces in between. Byte-pair encoding (BPE) builds those pieces from data by repeatedly gluing together the two symbols that most often sit side by side. Common words end up as one token, rare words as a few.">
+<meta name="author" content="Mustafa Elattar">
+<meta name="keywords" content="Tokenisation (BPE), Text and sequence models, interactive demo, Token, BPE, Sub-word, Mustafa Elattar, AI Playground, machine learning course, artificial intelligence, interactive AI labs, AI lecture notes">
+<link rel="canonical" href="https://ai-playground.melattar.com/module5/tokenization.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Playground by Mustafa Elattar">
+<meta property="og:url" content="https://ai-playground.melattar.com/module5/tokenization.html">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "5.2 Tokenisation (BPE) lab · AI Playground", "description": "Language models do not read letters or whole words: they read tokens, pieces in between. Byte-pair encoding (BPE) builds those pieces from data by repeatedly gluing together the two symbols that most often sit side by side. Common words end up as one token, rare words as a few.", "url": "https://ai-playground.melattar.com/module5/tokenization.html", "inLanguage": "en", "keywords": "Tokenisation (BPE), Text and sequence models, interactive demo, Token, BPE, Sub-word, Mustafa Elattar, AI Playground, machine learning course, artificial intelligence, interactive AI labs, AI lecture notes", "author": {"@type": "Person", "name": "Mustafa Elattar", "url": "https://github.com/mustafaelattar"}, "isAccessibleForFree": true, "isPartOf": {"@type": "Course", "name": "AI Playground", "url": "https://ai-playground.melattar.com/", "provider": {"@type": "Person", "name": "Mustafa Elattar", "url": "https://github.com/mustafaelattar"}}}</script>
+<!--/seo-->
 </head>
 <body>
 <header class="top"><a href="index.html">← Module 5: Text and sequence models</a><span class="crumb">Lab 5.2 · Core</span></header>
@@ -91,5 +102,6 @@ Lab.unsup({ id: 'tokenization', sets, defaults: { dataset: 'english' }, auto: tr
   statusText: () => 'Learned the merges'
 });
 </script>
+<script data-notes-link>(function(){function add(){if(document.querySelector(".wb-notes"))return true;var h=document.querySelector(".wb-head");if(!h)return false;var a=document.createElement("a");a.className="wb-back wb-notes";a.href="../notes/module5/tokenization.html";a.title="Lecture notes for this lab";a.textContent="Notes";h.insertBefore(a,h.querySelector(".wb-pager"));return true;}var k=0;(function t(){if(!add()&&k++<100)setTimeout(t,100);})();})();</script>
 </body>
 </html>

@@ -6,6 +6,17 @@
 <title>Recurrent neural networks (RNN) Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="lab.css">
+<!--seo-->
+<meta name="description" content="Bag of words cannot tell &quot;not good&quot; from &quot;good, not bad&quot;. A recurrent network reads one word at a time and carries a memory, the hidden state, from each word to the next. The catch: the memory fades, so a &quot;not&quot; far back is easily forgotten.">
+<meta name="author" content="Mustafa Elattar">
+<meta name="keywords" content="Recurrent networks, Text and sequence models, interactive demo, Hidden state, Unrolling, BPTT, Mustafa Elattar, AI Playground, machine learning course, artificial intelligence, interactive AI labs, AI lecture notes">
+<link rel="canonical" href="https://ai-playground.melattar.com/module5/rnn.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Playground by Mustafa Elattar">
+<meta property="og:url" content="https://ai-playground.melattar.com/module5/rnn.html">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "5.5 Recurrent networks lab · AI Playground", "description": "Bag of words cannot tell \"not good\" from \"good, not bad\". A recurrent network reads one word at a time and carries a memory, the hidden state, from each word to the next. The catch: the memory fades, so a \"not\" far back is easily forgotten.", "url": "https://ai-playground.melattar.com/module5/rnn.html", "inLanguage": "en", "keywords": "Recurrent networks, Text and sequence models, interactive demo, Hidden state, Unrolling, BPTT, Mustafa Elattar, AI Playground, machine learning course, artificial intelligence, interactive AI labs, AI lecture notes", "author": {"@type": "Person", "name": "Mustafa Elattar", "url": "https://github.com/mustafaelattar"}, "isAccessibleForFree": true, "isPartOf": {"@type": "Course", "name": "AI Playground", "url": "https://ai-playground.melattar.com/", "provider": {"@type": "Person", "name": "Mustafa Elattar", "url": "https://github.com/mustafaelattar"}}}</script>
+<!--/seo-->
 </head>
 <body>
 <header class="top"><a href="index.html">← Module 5: Text and sequence models</a><span class="crumb">Lab 5.5 · Core</span></header>
@@ -86,5 +97,6 @@ Lab.unsup({ id: 'rnn', sets, defaults: { dataset: 'neg', n: 600, noise: 0, test:
   statusText: () => 'Trained the RNN, tested on 400 new sentences'
 });
 </script>
+<script data-notes-link>(function(){function add(){if(document.querySelector(".wb-notes"))return true;var h=document.querySelector(".wb-head");if(!h)return false;var a=document.createElement("a");a.className="wb-back wb-notes";a.href="../notes/module5/rnn.html";a.title="Lecture notes for this lab";a.textContent="Notes";h.insertBefore(a,h.querySelector(".wb-pager"));return true;}var k=0;(function t(){if(!add()&&k++<100)setTimeout(t,100);})();})();</script>
 </body>
 </html>
