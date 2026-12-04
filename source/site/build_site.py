@@ -44,6 +44,15 @@ def collect_tex(MATH):
             if isinstance(c, list): keys.add((aligned(c), True))
             else: keys.update((m, False) for m in re.findall(r'\$(.+?)\$', c))
     return keys
+def collect_expl(EX):
+    keys = set()
+    def txt(t): keys.update((m, False) for m in re.findall(r'\$(.+?)\$', t))
+    for d in EX.values():
+        for t in d.get('more', []) + [d.get('intro', '')]: txt(t)
+        for before, syms, after in d['eqs']:
+            txt(before); txt(after)
+            for sym, mean in syms: keys.add((sym, False)); txt(mean)
+    return keys
 def render_tex(keys):
     import subprocess
     keys = sorted(keys); env = dict(os.environ)
@@ -147,9 +156,17 @@ def topic_page(n, M, mod, order, i):
     X = M.MATH[T['id']]; key = f'm{n}/{T["id"]}'
     figure = (f'<figure class="fig"><img src="../fig/m{n}-{T["id"]}.svg" alt="{esc(CAPS[key])}" loading="lazy">'
               f'<figcaption><b>Figure {lab["num"]}.</b> {esc(CAPS[key])}</figcaption></figure>')
-    paras = [f'<p>{p}</p>' for p in T['body']]
+    E = M.EXPL[T['id']]
+    paras = [f'<p>{inline(p)}</p>' for p in T['body'] + E['more']]
     body = paras[0] + figure + ''.join(paras[1:])
-    maths = ''.join(f'<div class="eq"><span class="eq-l">{esc(l)}</span><div class="eq-f">{tex(e, True)}</div></div>' for l, e in X['eqs'])
+    assert len(E['eqs']) == len(X['eqs']), T['id']
+    def step(le, ex):
+        (l, e), (before, syms, after) = le, ex
+        dl = ''.join(f'<div><dt>{tex(sy, False)}</dt><dd>{inline(m)}</dd></div>' for sy, m in syms)
+        return (f'<div class="eq-step">' + (f'<p>{inline(before)}</p>' if before else '') +
+                f'<div class="eq"><span class="eq-l">{esc(l)}</span><div class="eq-f">{tex(e, True)}</div></div>'
+                + (f'<dl class="sym"><p class="sym-h">where</p>{dl}</dl>' if syms else '') + (f'<p>{inline(after)}</p>' if after else '') + '</div>')
+    maths = (f'<p>{inline(E["intro"])}</p>' if E.get('intro') else '') + ''.join(step(a, b) for a, b in zip(X['eqs'], E['eqs']))
     calc = ''.join(f'<div class="calc-m">{tex(aligned(c), True)}</div>' if isinstance(c, list) else f'<p>{inline(c)}</p>' for c in X['calc'])
     tries = ''.join(f'<li>{t}</li>' for t in lab['tries'])
     pit = ''.join(f'<li>{p}</li>' for p in T['pitfalls'])
@@ -186,7 +203,7 @@ def topic_page(n, M, mod, order, i):
     <span class="demo-cap"><span class="demo-k">Live demo · Lab {lab['num']}</span><b>{esc(lab['desc'])}</b><span class="demo-knobs">You control: {esc(lab['knobs'])}</span><span class="btn">Open the lab →</span></span>
   </a>
   <section><h2>The idea</h2>{body}</section>
-  <section><h2>The maths</h2><div class="eqs">{maths}</div></section>
+  <section class="maths"><h2>The maths</h2>{maths}</section>
   <section><h2>Worked example</h2><div class="example">{calc}</div></section>
   <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="{labhref}">{esc(lab['title'])} lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol>{tries}</ol>
     <p class="also"><a class="btn" href="{labhref}">Open the lab</a> <a class="btn ghost" href="{base}playground.html#/m{n}/{T['id']}">Open in the all-in-one playground</a></p></section>
@@ -362,6 +379,10 @@ def inject_seo(p, title, desc, kw, kind='LearningResource', footer=False):
         i = s.rindex('</body>'); s = s[:i] + f + s[i:]
     wr(p, s)
 
+def load_expl(n):
+    sp = importlib.util.spec_from_file_location(f'expl{n}', os.path.join(HERE, 'content', f'expl{n}.py')); ee = importlib.util.module_from_spec(sp); sp.loader.exec_module(ee)
+    return ee.EXPL
+
 CAPS = {}
 def main():
     CAPS.update(json.load(open(os.path.join(ROOT, 'notes', 'fig', 'captions.json'), encoding='utf-8')))
@@ -369,11 +390,14 @@ def main():
     for n in MODS:
         sp = importlib.util.spec_from_file_location(f'math{n}', os.path.join(HERE, 'content', f'math{n}.py')); mm = importlib.util.module_from_spec(sp); sp.loader.exec_module(mm)
         keys |= collect_tex(mm.MATH)
+        keys |= collect_expl(load_expl(n))
+        for T in load_content(n).TOPICS: keys |= {(m, False) for p in T['body'] for m in re.findall(r'\$(.+?)\$', p)}
     render_tex(keys)
     allmods = []
     for n in MODS:
         M = load_content(n); mod = read_module(n)
         sp = importlib.util.spec_from_file_location(f'math{n}', os.path.join(HERE, 'content', f'math{n}.py')); mm = importlib.util.module_from_spec(sp); sp.loader.exec_module(mm)
+        M.EXPL = load_expl(n); assert set(M.EXPL) == {t['id'] for t in M.TOPICS}, (n, set(M.EXPL) ^ {t['id'] for t in M.TOPICS})
         M.MATH = mm.MATH; assert set(M.MATH) == {t['id'] for t in M.TOPICS}, n
         ids = set(mod['labs']); tids = [t['id'] for t in M.TOPICS]
         assert ids == set(tids), (n, ids ^ set(tids))
