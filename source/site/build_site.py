@@ -31,6 +31,26 @@ def load_content(n):
     spec = importlib.util.spec_from_file_location(f'm{n}', os.path.join(HERE, 'content', f'm{n}.py'))
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
 
+TEXC = {}
+def aligned(lines): return r'\begin{aligned}' + r' \\[4pt] '.join(lines) + r'\end{aligned}'
+def tex(src, disp):
+    return TEXC[(src, disp)]
+def inline(t): return re.sub(r'\$(.+?)\$', lambda m: tex(m.group(1), False), t)
+def collect_tex(MATH):
+    keys = set()
+    for d in MATH.values():
+        for _, e in d['eqs']: keys.add((e, True))
+        for c in d['calc']:
+            if isinstance(c, list): keys.add((aligned(c), True))
+            else: keys.update((m, False) for m in re.findall(r'\$(.+?)\$', c))
+    return keys
+def render_tex(keys):
+    import subprocess
+    keys = sorted(keys); env = dict(os.environ)
+    out = subprocess.run(['node', os.path.join(HERE, 'katex_render.js')], input=json.dumps(keys), capture_output=True, text=True, env=env)
+    if out.returncode: raise SystemExit(out.stderr)
+    TEXC.update(zip(keys, json.loads(out.stdout)))
+
 def numkey(num): a, b = num.split('.'); return (int(a), int(b))
 
 # ---------- read the existing labs ----------
@@ -91,8 +111,13 @@ def topic_page(n, M, mod, order, i):
     side = ''.join(
         f'<li><a href="{t["id"]}.html"{cur(t is T)}><span class="n">{labs[t["id"]]["num"]}</span>{esc(labs[t["id"]]["title"])}</a></li>'
         for t in order)
-    body = ''.join(f'<p>{p}</p>' for p in T['body'])
-    maths = ''.join(f'<div class="eq"><span class="eq-l">{esc(l)}</span><span class="eq-f">{f}</span></div>' for l, f in T['math'])
+    X = M.MATH[T['id']]; key = f'm{n}/{T["id"]}'
+    figure = (f'<figure class="fig"><img src="../fig/m{n}-{T["id"]}.svg" alt="{esc(CAPS[key])}" loading="lazy">'
+              f'<figcaption><b>Figure {lab["num"]}.</b> {esc(CAPS[key])}</figcaption></figure>')
+    paras = [f'<p>{p}</p>' for p in T['body']]
+    body = paras[0] + figure + ''.join(paras[1:])
+    maths = ''.join(f'<div class="eq"><span class="eq-l">{esc(l)}</span><div class="eq-f">{tex(e, True)}</div></div>' for l, e in X['eqs'])
+    calc = ''.join(f'<div class="calc-m">{tex(aligned(c), True)}</div>' if isinstance(c, list) else f'<p>{inline(c)}</p>' for c in X['calc'])
     tries = ''.join(f'<li>{t}</li>' for t in lab['tries'])
     pit = ''.join(f'<li>{p}</li>' for p in T['pitfalls'])
     quiz = ''.join(f'<details><summary><span class="qn">Q{k+1}</span>{q}</summary><p>{a}</p></details>' for k, (q, a) in enumerate(T['quiz']))
@@ -107,7 +132,7 @@ def topic_page(n, M, mod, order, i):
     pager += '</nav>'
     labhref = f'{base}module{n}/{T["id"]}.html'
     title = f'{lab["num"]} {lab["title"]}: lecture notes · AI Playground'
-    return head(title, strip(T['idea']), '../notes.css') + f'''<body>
+    return head(title, strip(T['idea']), '../notes.css', '<link rel="stylesheet" href="../katex/katex.min.css">\n') + f'''<body>
 {topbar(base, 'course')}
 <div class="doc">
 <aside class="toc" aria-label="Module {n} lectures">
@@ -127,7 +152,7 @@ def topic_page(n, M, mod, order, i):
   </a>
   <section><h2>The idea</h2>{body}</section>
   <section><h2>The maths</h2><div class="eqs">{maths}</div></section>
-  <section><h2>Worked example</h2><div class="example">{T['example']}</div></section>
+  <section><h2>Worked example</h2><div class="example">{calc}</div></section>
   <section class="try"><h2>Try it in the lab</h2><p>Open the <a href="{labhref}">{esc(lab['title'])} lab</a> beside these notes and work through these experiments. Every lab follows the same three steps: choose the data, set the parameters, then train and test.</p><ol>{tries}</ol>
     <p class="also"><a class="btn" href="{labhref}">Open the lab</a> <a class="btn ghost" href="{base}playground.html#/m{n}/{T['id']}">Open in the all-in-one playground</a></p></section>
   <section><h2>Common mistakes</h2><ul class="pit">{pit}</ul></section>
@@ -285,10 +310,19 @@ def inject_playground():
     assert s2 != s
     wr(p, s2)
 
+CAPS = {}
 def main():
+    CAPS.update(json.load(open(os.path.join(ROOT, 'notes', 'fig', 'captions.json'), encoding='utf-8')))
+    keys = set()
+    for n in MODS:
+        sp = importlib.util.spec_from_file_location(f'math{n}', os.path.join(HERE, 'content', f'math{n}.py')); mm = importlib.util.module_from_spec(sp); sp.loader.exec_module(mm)
+        keys |= collect_tex(mm.MATH)
+    render_tex(keys)
     allmods = []
     for n in MODS:
         M = load_content(n); mod = read_module(n)
+        sp = importlib.util.spec_from_file_location(f'math{n}', os.path.join(HERE, 'content', f'math{n}.py')); mm = importlib.util.module_from_spec(sp); sp.loader.exec_module(mm)
+        M.MATH = mm.MATH; assert set(M.MATH) == {t['id'] for t in M.TOPICS}, n
         ids = set(mod['labs']); tids = [t['id'] for t in M.TOPICS]
         assert ids == set(tids), (n, ids ^ set(tids))
         order = sorted(M.TOPICS, key=lambda t: numkey(mod['labs'][t['id']]['num']))

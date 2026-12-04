@@ -177,3 +177,21 @@ header.site nav a:hover, header.site nav a[aria-current] { color: var(--ink); ba
 }
 .toc a.toc-mod { display: block; padding: 0; margin: 0 0 12px; border: 0; color: var(--ink); }
 .article { padding-top: 14px; }
+
+/* Figures and typeset maths */
+.fig { margin: 22px 0 24px; }
+.fig img { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.fig figcaption { font-size: 14px; line-height: 1.5; color: var(--muted); margin-top: 10px; }
+.fig figcaption b { color: var(--ink); }
+.eq { display: block; }
+.eq-l { display: block; margin-bottom: 2px; }
+.eq-f { font: inherit; overflow-x: auto; overflow-y: hidden; padding-block: 2px; }
+.eq-f .katex-display { margin: .3em 0; text-align: left; }
+.katex { font-size: 1.12em; }
+.example p { margin: 0 0 6px; }
+.calc-m { overflow-x: auto; overflow-y: hidden; margin: 2px 0 12px; padding-left: 4px; }
+.calc-m .katex-display { margin: .4em 0; text-align: left; }
+.calc-m .katex-display > .katex { text-align: left; }
+@media (max-width: 600px) { .katex { font-size: 1em; } .fig img { padding: 6px; } }
+@media print { .fig, .calc-m, .eq { break-inside: avoid; } .eq-f, .calc-m { overflow: visible; } }
+.eqs { grid-template-columns: minmax(0, 1fr); } .eq { min-width: 0; }
