@@ -2,10 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-theme-js src="../theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gaussian mixtures (EM) Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="lab.css">
+<!--seo-->
+<meta name="description" content="Model the data as a mix of k bell-shaped clouds that can stretch and tilt. Each point belongs to every cloud a little, with a probability.">
+<meta name="author" content="Mustafa Elattar">
+<meta name="keywords" content="Gaussian mixtures (EM), Unsupervised learning, interactive demo, Covariance, Soft assignment, Log-likelihood, Mustafa Elattar, AI Playground, machine learning course, artificial intelligence, interactive AI labs, AI lecture notes">
+<link rel="canonical" href="https://ai-playground.melattar.com/module2/gmm.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Playground by Mustafa Elattar">
+<meta property="og:url" content="https://ai-playground.melattar.com/module2/gmm.html">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "2.4 Gaussian mixtures (EM) lab · AI Playground", "description": "Model the data as a mix of k bell-shaped clouds that can stretch and tilt. Each point belongs to every cloud a little, with a probability.", "url": "https://ai-playground.melattar.com/module2/gmm.html", "inLanguage": "en", "keywords": "Gaussian mixtures (EM), Unsupervised learning, interactive demo, Covariance, Soft assignment, Log-likelihood, Mustafa Elattar, AI Playground, machine learning course, artificial intelligence, interactive AI labs, AI lecture notes", "author": {"@type": "Person", "name": "Mustafa Elattar", "url": "https://github.com/mustafaelattar"}, "isAccessibleForFree": true, "isPartOf": {"@type": "Course", "name": "AI Playground", "url": "https://ai-playground.melattar.com/", "provider": {"@type": "Person", "name": "Mustafa Elattar", "url": "https://github.com/mustafaelattar"}}}</script>
+<!--/seo-->
 </head>
 <body>
 <header class="top"><a href="index.html">← Module 2: Unsupervised learning</a><span class="crumb">Algorithm 2.4 · Stretch</span></header>
@@ -66,5 +78,7 @@ Lab.unsup({ id:'gmm', sets: Lab.CLUSTER_SETS, defaults:{ dataset:'stretched', n:
   }
 });
 </script>
+<script data-notes-link>(function(){var L={"prev": ["../notes/module2/dbscan.html", "Lecture 2.3", "DBSCAN"], "next": ["../notes/module2/pca.html", "Lecture 2.5", "PCA"]};function add(){var h=document.querySelector(".wb-head"),pg=h&&h.querySelector(".wb-pager");if(!h||!pg||!pg.querySelector("a"))return false;if(!h.querySelector(".theme-tg")&&window.aipThemeBtn)h.insertBefore(window.aipThemeBtn(),h.firstChild);if(!h.querySelector(".wb-notes")){var a=document.createElement("a");a.className="wb-back wb-notes";a.href="../notes/module2/gmm.html";a.title="Lecture notes for this lab";a.textContent="Notes";h.insertBefore(a,pg);}[["prev","← "],["next",""]].forEach(function(k){var a=pg.querySelector("a."+k[0]),v=L[k[0]];if(!a)return;a.href=v[0];a.title=v[1]+": "+v[2]+" (lecture notes)";a.innerHTML="<span>"+(k[0]=="prev"?"← "+v[1]:v[1]+" →")+"</span>"+v[2];});return true;}var k=0;(function t(){if(!add()&&k++<100)setTimeout(t,100);})();})();</script>
+<!--seo--><footer class="lab-credit" style="flex:none;max-width:1720px;width:100%;margin:6px auto 0;padding:0 16px;box-sizing:border-box;font-size:11.5px;line-height:1.4;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">AI Playground by <a rel="author" href="https://github.com/mustafaelattar" style="color:inherit"><b>Mustafa Elattar</b></a> · Gaussian mixtures (EM), Unsupervised learning, interactive demo, Covariance, Soft assignment, Log-likelihood</footer><!--/seo-->
 </body>
 </html>
