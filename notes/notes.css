@@ -219,3 +219,6 @@ header.site nav a:hover, header.site nav a[aria-current] { color: var(--ink); ba
 .sym dt { font-weight: 400; overflow-x: auto; }
 .sym dd { margin: 0; color: var(--ink); }
 @media print { .sym, .eq-step { break-inside: avoid; } }
+
+/* ---------- Theme switch (top left) ---------- */
+header.site .site-l { display: flex; align-items: center; gap: 10px; min-width: 0; }

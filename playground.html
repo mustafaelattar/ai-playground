@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-theme-js src="theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI Playground</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -109,7 +110,7 @@ iframe { border: 0; width: 100%; height: 100%; display: block; background: var(-
 <nav class="rail" aria-label="Playground"><button id="railBtn" type="button" title="Show all labs" aria-controls="side" aria-expanded="false">☰</button><a href="#/" title="Playground home">⌂</a></nav>
 <aside id="side">
   <a class="brand" href="#/"><b>AI Playground</b><span>Interactive AI labs</span></a>
-  <a data-notes-link href="index.html" style="display:block;margin:-4px 10px 12px;font:600 13px var(--f-body);color:var(--accent);text-decoration:none">← Course home and lecture notes</a><div id="tree"></div>
+  <div data-notes-link style="display:flex;align-items:center;gap:10px;margin:-4px 10px 12px"><span data-theme-slot></span><a href="index.html" style="font:600 13px var(--f-body);color:var(--accent);text-decoration:none">← Course home and notes</a></div><div id="tree"></div>
 </aside>
 <main>
   <div id="home"><div class="inner">

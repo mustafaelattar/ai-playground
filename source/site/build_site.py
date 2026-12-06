@@ -120,6 +120,7 @@ def head(title, desc, css, extra='', path='', kw=(), kind='LearningResource'):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
+<script src="{css.rsplit('notes/', 1)[0] if 'notes/' in css else '../../'}theme.js"></script>
 <meta name="description" content="{esc(strip(desc))}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(strip(desc))}">
@@ -131,7 +132,7 @@ def head(title, desc, css, extra='', path='', kw=(), kind='LearningResource'):
 def topbar(base, active):
     items = [('Course', f'{base}index.html#syllabus', 'course'), ('Labs', f'{base}module0/index.html', 'labs'), ('Playground', f'{base}playground.html', 'play')]
     links = ''.join(f'<a href="{h}"{cur(k == active)}>{t}</a>' for t, h, k in items)
-    return (f'<header class="site"><div class="site-in"><a class="logo" href="{base}index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a>'
+    return (f'<header class="site"><div class="site-in"><div class="site-l"><span data-theme-slot></span><a class="logo" href="{base}index.html"><span class="mark" aria-hidden="true"></span>AI Playground</a></div>'
             f'<nav aria-label="Site">{links}</nav></div></header>')
 
 def FOOT(base, kw=()):
@@ -332,34 +333,53 @@ def home_page(allmods):
 
 # ---------- injections into existing pages ----------
 NOTE_MARK = 'data-notes-link'
-def inject_lab(n, lid):
-    """Add a "Notes" button to the lab's header bar (built by Lab.workbench at runtime)."""
-    p = f'module{n}/{lid}.html'; s = rd(p)
+THEME_TAG = '<script data-theme-js src="../theme.js"></script>\n'
+def add_theme_head(s):
+    s = re.sub(r'<script data-theme-js[^>]*></script>\n', '', s)
+    i = s.index('<meta charset="utf-8">\n') + len('<meta charset="utf-8">\n')
+    return s[:i] + THEME_TAG + s[i:]
+
+def inject_lab(n, lid, prev, nxt, labs):
+    """Add a theme switch and a "Notes" button to the lab's header bar (built by Lab.workbench at runtime),
+    and point its previous/next buttons at the neighbouring lectures' notes."""
+    p = f'module{n}/{lid}.html'; s = add_theme_head(rd(p))
     s = re.sub(r'<script data-notes-link>.*?</script>\n', '', s)  # replace an older version
     href = f'../notes/module{n}/{lid}.html'
-    js = (f'<script {NOTE_MARK}>(function(){{function add(){{if(document.querySelector(".wb-notes"))return true;'
-          f'var h=document.querySelector(".wb-head");if(!h)return false;var a=document.createElement("a");'
-          f'a.className="wb-back wb-notes";a.href="{href}";a.title="Lecture notes for this lab";a.textContent="Notes";'
-          f'h.insertBefore(a,h.querySelector(".wb-pager"));return true;}}'
+    def lec(t): return (f'../notes/module{n}/{t["id"]}.html', f'Lecture {labs[t["id"]]["num"]}', labs[t['id']]['title'])
+    P = lec(prev) if prev else (f'../notes/module{n}/index.html', f'Module {n}', 'Lecture notes overview')
+    N = lec(nxt) if nxt else ((f'../notes/module{n+1}/index.html', f'Module {n+1}', 'Lecture notes overview') if n + 1 in MODS
+                               else (f'../notes/module{n}/index.html', f'Module {n}', 'Lecture notes overview'))
+    pj = json.dumps({'prev': P, 'next': N}).replace('</', '<\\/')
+    js = (f'<script {NOTE_MARK}>(function(){{var L={pj};function add(){{'
+          f'var h=document.querySelector(".wb-head"),pg=h&&h.querySelector(".wb-pager");if(!h||!pg||!pg.querySelector("a"))return false;'
+          f'if(!h.querySelector(".theme-tg")&&window.aipThemeBtn)h.insertBefore(window.aipThemeBtn(),h.firstChild);'
+          f'if(!h.querySelector(".wb-notes")){{var a=document.createElement("a");a.className="wb-back wb-notes";a.href="{href}";'
+          f'a.title="Lecture notes for this lab";a.textContent="Notes";h.insertBefore(a,pg);}}'
+          f'[["prev","← "],["next",""]].forEach(function(k){{var a=pg.querySelector("a."+k[0]),v=L[k[0]];if(!a)return;'
+          f'a.href=v[0];a.title=v[1]+": "+v[2]+" (lecture notes)";a.innerHTML="<span>"+(k[0]=="prev"?"← "+v[1]:v[1]+" →")+"</span>"+v[2];}});return true;}}'
           f'var k=0;(function t(){{if(!add()&&k++<100)setTimeout(t,100);}})();}})();</script>\n')
     i = s.rindex('</body>')
     wr(p, s[:i] + js + s[i:])
 
 def inject_module_index(n):
-    p = f'module{n}/index.html'; s = rd(p)
-    if NOTE_MARK in s: return
-    bar = (f'<p {NOTE_MARK} style="margin:0;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 18px">'
-           f'<a href="../index.html">← Course home</a><a href="../notes/module{n}/index.html">Lecture notes for this module</a>'
+    p = f'module{n}/index.html'; s = add_theme_head(rd(p))
+    s = re.sub(r'<p data-notes-link[^>]*>.*?</p>', '', s, count=1)
+    bar = (f'<p {NOTE_MARK} style="margin:0;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px">'
+           f'<span data-theme-slot></span><a href="../index.html">← Course home</a><a href="../notes/module{n}/index.html">Lecture notes for this module</a>'
            f'<a href="../playground.html">All labs in one file</a></p>')
     s2 = s.replace('<div class="wrap">', '<div class="wrap">' + bar, 1)
     assert s2 != s, p
     wr(p, s2)
 
 def inject_playground():
-    p = 'playground.html'; s = rd(p)
-    if NOTE_MARK in s: return
-    link = (f'<a {NOTE_MARK} href="index.html" style="display:block;margin:-4px 10px 12px;font:600 13px var(--f-body);color:var(--accent);text-decoration:none">'
-            f'← Course home and lecture notes</a>')
+    p = 'playground.html'; s = rd(p).replace('<script data-theme-js src="../theme.js"></script>\n', '')
+    s = re.sub(r'<script data-theme-js[^>]*></script>\n', '', s)
+    i = s.index('<meta charset="utf-8">\n') + len('<meta charset="utf-8">\n')
+    s = s[:i] + '<script data-theme-js src="theme.js"></script>\n' + s[i:]
+    s = re.sub(r'<div data-notes-link[^>]*>.*?</div>', '', s, count=1, flags=re.S)
+    s = re.sub(r'<a data-notes-link[^>]*>.*?</a>', '', s, count=1)
+    link = (f'<div {NOTE_MARK} style="display:flex;align-items:center;gap:10px;margin:-4px 10px 12px"><span data-theme-slot></span>'
+            f'<a href="index.html" style="font:600 13px var(--f-body);color:var(--accent);text-decoration:none">← Course home and notes</a></div>')
     s2 = s.replace('<div id="tree"></div>', link + '<div id="tree"></div>', 1)
     assert s2 != s
     wr(p, s2)
@@ -370,12 +390,18 @@ def inject_seo(p, title, desc, kw, kind='LearningResource', footer=False):
     s = SEO_RE.sub('', rd(p))
     i = s.index('</head>')
     s = s[:i] + f'<!--seo-->\n<meta name="description" content="{esc(strip(desc))}">\n{seo(title, desc, p, kw, kind)}<!--/seo-->\n' + s[i:]
-    if footer:
+    if footer is True:
         tags = ', '.join(esc(k) for k in kwlist(kw) if k != AUTHOR)
         f = (f'<!--seo--><footer style="max-width:1120px;margin:40px auto 0;padding:20px 16px 36px;border-top:1px solid var(--line);'
              f'color:var(--muted);font-size:13.5px;line-height:1.6"><p style="margin:0 0 6px">AI Playground: interactive labs and lecture notes for learning how AI works, '
              f'created by <a rel="author" href="{AUTHOR_URL}" style="color:inherit"><b>{AUTHOR}</b></a>.</p>'
              f'<p style="margin:0"><b>Topics:</b> {tags}</p></footer><!--/seo-->\n')
+        i = s.rindex('</body>'); s = s[:i] + f + s[i:]
+    if footer == 'lab':
+        tags = ', '.join(esc(k) for k in kwlist(kw)[:6] if k != AUTHOR)
+        f = (f'<!--seo--><footer class="lab-credit" style="flex:none;max-width:1720px;width:100%;margin:6px auto 0;padding:0 16px;box-sizing:border-box;'
+             f'font-size:11.5px;line-height:1.4;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
+             f'AI Playground by <a rel="author" href="{AUTHOR_URL}" style="color:inherit"><b>{AUTHOR}</b></a> · {tags}</footer><!--/seo-->\n')
         i = s.rindex('</body>'); s = s[:i] + f + s[i:]
     wr(p, s)
 
@@ -405,14 +431,15 @@ def main():
         allmods.append((n, M, mod, order))
         for i, T in enumerate(order):
             wr(f'notes/module{n}/{T["id"]}.html', topic_page(n, M, mod, order, i))
-            inject_lab(n, T['id'])
+            inject_lab(n, T['id'], order[i - 1] if i else None, order[i + 1] if i + 1 < len(order) else None, mod['labs'])
             L = mod['labs'][T['id']]
             inject_seo(f'module{n}/{T["id"]}.html', f'{L["num"]} {L["title"]} lab · AI Playground',
-                       L['lablead'] or T['idea'], [L['title'], M.MODULE['title'], 'interactive demo'] + [t for t, _ in T['terms']])
+                       L['lablead'] or T['idea'], [L['title'], M.MODULE['title'], 'interactive demo'] + [t for t, _ in T['terms']], footer='lab')
         wr(f'notes/module{n}/index.html', module_page(n, M, mod, order))
         inject_module_index(n)
         inject_seo(f'module{n}/index.html', f'Module {n}: {M.MODULE["title"]} labs · AI Playground', M.MODULE['summary'],
                    [M.MODULE['title']] + [mod['labs'][t['id']]['title'] for t in order], footer=True)
+    wr('theme.js', open(os.path.join(HERE, 'theme.js'), encoding='utf-8').read())
     wr('notes/notes.css', open(os.path.join(HERE, 'notes.css'), encoding='utf-8').read())
     wr('index.html', home_page(allmods))
     inject_playground()
